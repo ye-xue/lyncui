@@ -69,8 +69,6 @@ class HeadlessWindow(IWindow):
         self._cursor: Optional[CursorType] = None
         self._cursor_override: Optional[CursorType] = None
         self._size_constraints: Optional[dict] = None
-        self._drag_regions: Any = None
-        self._drag_exclusions: Any = None
         self._file_drop_enabled: bool = False
 
         # === DPI / 显示器 ===
@@ -427,17 +425,6 @@ class HeadlessWindow(IWindow):
 
     def start_drag(self):
         self._record("start_drag")
-
-    def set_drag_region(self, rects, exclude=None):
-        self._drag_regions = list(rects) if rects and not callable(rects) else rects
-        self._drag_exclusions = exclude
-        count = len(self._drag_regions) if isinstance(self._drag_regions, list) else -1
-        self._record("set_drag_region", count=count, has_exclude=exclude is not None)
-
-    def clear_drag_region(self):
-        self._drag_regions = None
-        self._drag_exclusions = None
-        self._record("clear_drag_region")
 
     # ==================== 状态持久化 ====================
 

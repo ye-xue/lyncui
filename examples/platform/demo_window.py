@@ -21,13 +21,14 @@
   - 显示器/缩放：get_refresh_rate、set/get_scale_factor
   - IME：set_ime_allowed/purpose/cursor_area（通过输入框联动演示）
   - 任务栏：set_taskbar_progress/state、clear_taskbar_progress、flash/stop_flash_taskbar
-  - 拖拽/文件拖放：start_drag、set_drag_region/clear_drag_region、enable_file_drop
+  - 拖拽/文件拖放：DragArea、start_drag / begin_drag、enable_file_drop
           （构造时提供 on_drop_files 自动启用；禁用时悬停显示禁止光标；
-          无边框窗口用 Window(title_bar=False) + 自绘标题栏，在标题栏
-          MOUSE_DOWN 中调用 start_drag()；Input 演示组件级 DROP_FILES）
+          无边框窗口用 Window(title_bar=False) + DragArea 自绘标题栏：
+          位移超阈值才拖、子按钮自动排除、双击最大化；Input 演示组件级
+          DROP_FILES）
   - 无边框/圆角：title_bar（系统标题栏）与 frame（系统边框 / 缩放 / 投影 /
           Aero Snap）正交组合；无 caption 时客户区铺满、最大化贴工作区、
-          四边/四角缩放、标题栏双击由平台层处理
+          四边/四角缩放、标题栏双击由 DragArea 处理
   - 重绘调度：invalidate_rect/schedule_repaint/update_window（通过 request_repaint 间接触发）
 """
 
@@ -42,11 +43,11 @@ from tiny_gui import (
     Window,
     create_signal,
 )
-from tiny_gui.core import Rect
 from tiny_gui.core.events import EventType, ImePurpose
 from tiny_gui.platform import get_system
 from tiny_gui.platform.window import CursorType, TaskbarProgressState
 from tiny_gui.theme import theme_manager
+from tiny_gui.ui import DragArea
 
 # ---- 状态信号 ----
 pos_text, set_pos_text = create_signal("位置: --")
@@ -724,7 +725,8 @@ def demo_window_features():
 
     # ==================== 拖拽区与文件拖放 ====================
     # 无边框窗口（Window(title_bar=False)）由组件自绘标题栏：
-    # 标题栏 MOUSE_DOWN 调 start_drag()；set_drag_region() 是无需回调的静态方案。
+    # DragArea 用事件期拖拽（位移超阈值才调 window.begin_drag()），
+    # 因此盖在标题栏上的浮层照常接收点击 —— 静态 HTCAPTION 区域会吞掉它们。
     drop_input = Input(placeholder="将文件拖到这里，自动填入路径（组件级 DROP_FILES）")
 
     def on_input_drop(event):
@@ -740,23 +742,16 @@ def demo_window_features():
 
     drop_input.on(EventType.DROP_FILES, on_input_drop)
 
-    drag_handle = Container(
-        height=44,
-        color=theme_manager.current_theme.fill_tertiary,
-        border_radius=4,
-        alignment="center",
-        child=Text("按住此处拖动窗口（MOUSE_DOWN -> start_drag）", font_size=12),
+    drag_handle = DragArea(
+        child=Container(
+            width=360,
+            height=44,
+            color=theme_manager.current_theme.fill_tertiary,
+            border_radius=4,
+            alignment="center",
+            child=Text("按住此处拖动窗口（DragArea：超阈值拖拽 + 双击最大化）", font_size=12),
+        )
     )
-    drag_handle.on(EventType.MOUSE_DOWN, lambda event: win.start_drag())
-
-    def set_static_drag_region(event):
-        x, y = drag_handle.get_absolute_position()
-        win.set_drag_region([Rect(x, y, drag_handle.width, drag_handle.height)])
-        set_status("已设置静态拖拽区：该区域 WM_NCHITTEST 返回 HTCAPTION")
-
-    def clear_static_drag_region(event):
-        win.clear_drag_region()
-        set_status("已清除静态拖拽区")
 
     def enable_file_drop(event):
         win.enable_file_drop(True)
@@ -769,7 +764,7 @@ def demo_window_features():
     drag_drop_section = Column(
         children=[
             Text(
-                "拖拽与文件拖放（start_drag / set_drag_region / enable_file_drop）",
+                "拖拽与文件拖放（DragArea / start_drag / enable_file_drop）",
                 font_size=18,
                 strong=True,
             ),
@@ -783,8 +778,6 @@ def demo_window_features():
             drag_handle,
             Row(
                 children=[
-                    Button(text="设置静态拖拽区", on_click=set_static_drag_region),
-                    Button(text="清除拖拽区", on_click=clear_static_drag_region),
                     Button(text="启用文件拖放", on_click=enable_file_drop),
                     Button(text="关闭文件拖放", on_click=disable_file_drop),
                 ],
@@ -792,7 +785,8 @@ def demo_window_features():
             ),
             Text(drop_text, font_size=12, color="info"),
             Text(
-                "无边框窗口：Window(title_bar=False) 隐藏系统标题栏，用组件自绘标题栏并在 MOUSE_DOWN 中调用 start_drag()。",
+                "无边框窗口：Window(title_bar=False) 隐藏系统标题栏；DragArea 包装自绘标题栏，"
+                "位移超过 4px 才调 begin_drag()，因此双击最大化、子按钮点击、浮层交互都不受影响。",
                 font_size=12,
                 color="info",
             ),
@@ -809,24 +803,15 @@ def demo_window_features():
     # ==================== 15. 无边框窗口与圆角 ====================
     _frameless_radius = [12]
 
-    def _frameless_drag_rects():
-        """拖拽区：跟随拖拽条布局（滚动 / 缩放后仍准确）"""
-        try:
-            x, y = drag_strip.get_absolute_position()
-        except Exception:
-            return []
-        return [Rect(x, y, drag_strip.width, drag_strip.height)]
-
     def on_enable_frameless(event=None):
         win.hide_title_bar()
         win.frame = True  # 保留系统边框：仍有投影 / Aero Snap / 四边缩放
         win.corner_radius = _frameless_radius[0]
-        win.set_drag_region(_frameless_drag_rects)
+        # 拖拽由下方 drag_strip（DragArea）在事件期发起，无需声明静态区域
         set_frameless_text(f"无边框：开（保留系统边框）· 圆角 {_frameless_radius[0]:g}px")
         set_status("已切到无边框：客户区铺满 / 最大化贴工作区 / 四边可缩放")
 
     def on_disable_frameless(event=None):
-        win.clear_drag_region()
         win.corner_radius = 0
         win.frame = True
         win.show_title_bar()
@@ -847,17 +832,20 @@ def demo_window_features():
         state = "开" if not win.is_title_bar_visible() else "关（切到无边框后可见）"
         set_frameless_text(f"无边框：{state} · 圆角 {radius}px")
 
-    drag_strip = Container(
-        height=38,
-        padding=(12, 0, 12, 0),
-        color=theme_manager.current_theme.fill_tertiary,
-        border_radius=4,
-        alignment="center",
-        child=Text(
-            "无边框模式下按住此条拖动窗口（双击最大化 / 还原；四边四角可缩放）",
-            font_size=12,
-            color="secondary",
-        ),
+    drag_strip = DragArea(
+        child=Container(
+            width=520,
+            height=38,
+            padding=(12, 0, 12, 0),
+            color=theme_manager.current_theme.fill_tertiary,
+            border_radius=4,
+            alignment="center",
+            child=Text(
+                "无边框模式下按住此条拖动窗口（双击最大化 / 还原；四边四角可缩放）",
+                font_size=12,
+                color="secondary",
+            ),
+        )
     )
 
     frameless_section = Column(
@@ -865,9 +853,9 @@ def demo_window_features():
             Text("无边框窗口与圆角（title_bar / frame / corner_radius）", font_size=18, strong=True),
             Text(
                 "平台层负责：WM_NCCALCSIZE 客户区铺满、WM_GETMINMAXINFO 最大化贴工作区、"
-                "WM_NCHITTEST 四边缩放 + 拖拽区、CS_DBLCLKS 双击最大化、SetWindowRgn 圆角；"
-                "应用只需声明拖拽区与圆角。title_bar（系统标题栏）与 frame（系统边框 / 缩放 / "
-                "投影 / Aero Snap）是两个独立维度，可自由组合。",
+                "WM_NCHITTEST 四边缩放、SetWindowRgn 圆角；拖拽由 DragArea 在事件期发起"
+                "（取代静态 HTCAPTION 区域，浮层盖在标题栏上仍可交互）。title_bar（系统标题栏）"
+                "与 frame（系统边框 / 缩放 / 投影 / Aero Snap）是两个独立维度，可自由组合。",
                 font_size=12,
                 color="info",
             ),

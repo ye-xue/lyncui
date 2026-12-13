@@ -18,6 +18,8 @@
 
 > 📦 **0.21 非破坏性升级**：ComponentToken 全量铺开（全部 metrics / 颜色 schema 可经 `components` 覆盖）、raw style 颜色接受主题 token 名、与 `ant.design/design.md` 对账后的默认内边距 / 圆角 / 缓动曲线调整。无需改代码，行为与默认外观变化见 [MIGRATION_0.21.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.21.md)。
 
+> - **0.22**：删除静态拖拽区 `Window.set_drag_region()` / `clear_drag_region()`（`WM_NCHITTEST` 返回 `HTCAPTION` 会吞掉盖在标题栏上的浮层事件），改用 `tiny_gui.ui.DragArea` 事件期拖拽。升级前请阅读 [MIGRATION_0.22.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.22.md)。
+
 > ⚠️ **平台支持：** 当前仅支持 **Windows 7+**（Windows 8.1+ 默认 DirectComposition 分层合成，Win7 回退 Direct2D 硬件加速）。平台抽象层（`ISystem` / `IWindow` / `IRenderer`）已就绪，但暂无 macOS / Linux 后端实现。详见 [平台支持现状](#-平台支持现状)。
 
 ## ✨ 核心特性
@@ -1290,6 +1292,7 @@ tiny_gui/
 │   ├── MIGRATION_0.14.md  # 0.13 → 0.14 布局词汇恢复 Flutter 语义
 │   ├── MIGRATION_0.20.md  # 0.19 → 0.20 动效体系与 Menu 交互对齐
 │   ├── MIGRATION_0.21.md  # 0.20 → 0.21 ComponentToken 全量铺开
+│   ├── MIGRATION_0.22.md  # 0.21 → 0.22 拖拽区改为事件期（DragArea）
 │   └── adr/README.md      # 架构决策记录索引
 └── tests/                 # 单元测试
 ```
@@ -1299,7 +1302,7 @@ tiny_gui/
 - 完整教程：`docs/GUIDE_*.md`（实时性能浮层见 [GUIDE_perf_overlay.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_perf_overlay.md)）
 - 设计规范：[视觉设计规范](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_design.md)（所有组件：全局规则 + 自研组件逐项规范，antd 对应组件按 antd 官方组件级细节）
 - 速查表：`docs/CHEATSHEET_*.md`
-- 迁移指南：[MIGRATION_0.8.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.8.md) / [MIGRATION_0.9.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.9.md) / [MIGRATION_0.10.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.10.md) / [MIGRATION_0.11.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.11.md) / [MIGRATION_0.12.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.12.md) / [MIGRATION_0.13.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.13.md) / [MIGRATION_0.20.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.20.md) / [MIGRATION_0.21.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.21.md)
+- 迁移指南：[MIGRATION_0.8.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.8.md) / [MIGRATION_0.9.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.9.md) / [MIGRATION_0.10.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.10.md) / [MIGRATION_0.11.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.11.md) / [MIGRATION_0.12.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.12.md) / [MIGRATION_0.13.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.13.md) / [MIGRATION_0.20.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.20.md) / [MIGRATION_0.21.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.21.md) / [MIGRATION_0.22.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.22.md)
 - 架构决策：[docs/adr/](https://github.com/ye-xue/tiny_gui/blob/main/docs/adr/README.md)
 
 ---

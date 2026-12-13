@@ -3,7 +3,8 @@
 覆盖 A 方案移入库内的四项系统行为：
 - WM_NCCALCSIZE：客户区铺满整个窗口（不再留系统边框缝）
 - WM_GETMINMAXINFO：最大化贴合窗口所在显示器的工作区（不盖任务栏）
-- WM_NCHITTEST：四边/四角缩放热区 + 拖拽区 HTCAPTION（最大化时仍可拖拽）
+- WM_NCHITTEST：仅四边/四角缩放热区；客户区其余位置一律 HTCLIENT
+  （窗口拖拽走事件期 ``start_drag()``，不在命中测试里声明 HTCAPTION 区域）
 - SetWindowRgn 圆角：普通状态裁切，最大化/最小化/恢复标题栏时取消
 
 需交互式桌面：``--windows-gui`` 或 ``TINY_GUI_REAL_WINDOW_TESTS=1`` 启用。
@@ -14,12 +15,9 @@ from ctypes import wintypes
 
 import pytest
 
-from tiny_gui.core import Rect
-
 pytestmark = pytest.mark.windows_gui
 
 WM_NCHITTEST = 0x0084
-WM_NCLBUTTONDBLCLK = 0x00A3
 HTCLIENT = 1
 HTCAPTION = 2
 HTLEFT = 10
@@ -120,8 +118,8 @@ def test_maximize_fits_monitor_work_area(frameless_window):
     assert (width, height) == (int(work.width), int(work.height))
 
 
-def test_hit_test_edges_and_drag_region(frameless_window):
-    """WM_NCHITTEST：边框缩放优先，拖拽区返回 HTCAPTION，其余 HTCLIENT"""
+def test_hit_test_edges_and_client_area(frameless_window):
+    """WM_NCHITTEST：仅四边/四角缩放，客户区其余位置（含标题栏）一律 HTCLIENT"""
     _, _, width, height = _window_rect(frameless_window)
 
     assert _hit_test(frameless_window, 2, height // 2) == HTLEFT
@@ -132,26 +130,22 @@ def test_hit_test_edges_and_drag_region(frameless_window):
     assert _hit_test(frameless_window, 2, height - 3) == HTBOTTOMLEFT
     assert _hit_test(frameless_window, width - 3, height - 3) == HTBOTTOMRIGHT
     assert _hit_test(frameless_window, width // 2, height // 2) == HTCLIENT
-
-    frameless_window.set_drag_region([Rect(0, 0, 360, 40)])
-    # 标题栏中部：可拖拽；边框仍优先返回缩放
-    assert _hit_test(frameless_window, 100, 20) == HTCAPTION
-    assert _hit_test(frameless_window, 2, 20) == HTLEFT
-    assert _hit_test(frameless_window, 100, height // 2) == HTCLIENT
-
-    # 排除区（标题栏按钮 / 输入框）保持客户区语义
-    frameless_window.set_drag_region([Rect(0, 0, 360, 40)], exclude=[Rect(0, 0, 80, 40)])
-    assert _hit_test(frameless_window, 20, 20) == HTCLIENT
-    assert _hit_test(frameless_window, 200, 20) == HTCAPTION
-
-    # 回调形式：随布局求值
-    frameless_window.set_drag_region(lambda: [Rect(0, 0, 360, 40)])
-    assert _hit_test(frameless_window, 100, 20) == HTCAPTION
-    assert _hit_test(frameless_window, 2, height // 2) == HTLEFT
+    # 标题栏区域（自绘拖拽条位置）也是客户区：静态 HTCAPTION 会让盖在上面的
+    # 浮层连 hover / 点击都收不到（回归：浮层覆盖拖拽区不可交互）
+    assert _hit_test(frameless_window, 100, 20) == HTCLIENT
+    assert _hit_test(frameless_window, width // 2, 20) == HTCLIENT
 
 
-def test_empty_callable_drag_region_on_titled_window():
-    """回调返回空列表时，带标题栏窗口必须回退系统默认处理（拖拽/缩放不丢失）"""
+def test_title_bar_area_never_returns_caption(frameless_window):
+    """无边框窗口的命中测试不得返回 HTCAPTION（拖拽由 UI 事件期发起）"""
+    _, _, width, height = _window_rect(frameless_window)
+    for x in (2, width // 4, width // 2, width - 3):
+        for y in (1, 10, 20, 39):
+            assert _hit_test(frameless_window, x, y) != HTCAPTION
+
+
+def test_titled_window_keeps_system_hit_test():
+    """有系统标题栏时 WM_NCHITTEST 交回默认处理（拖拽 / 缩放仍由系统提供）"""
     from tiny_gui.platform.windows import WindowsWindow
 
     window = WindowsWindow("titled-hit-test", 360, 240)
@@ -160,23 +154,21 @@ def test_empty_callable_drag_region_on_titled_window():
         _pump()
         _, _, width, height = _window_rect(window)
 
-        window.set_drag_region(lambda: [])
         assert _hit_test(window, 2, height // 2) == HTLEFT
         assert _hit_test(window, width // 2, height // 2) == HTCLIENT
     finally:
         window.destroy()
 
 
-def test_maximized_keeps_caption_drag_but_no_resize(frameless_window):
-    """最大化后不提供缩放热区，但拖拽区仍为 HTCAPTION（双击还原依赖它）"""
-    frameless_window.set_drag_region([Rect(0, 0, 360, 40)])
+def test_maximized_has_no_resize_hotspots(frameless_window):
+    """最大化后不提供缩放热区（拖拽仍由 UI 事件期发起）"""
     frameless_window.maximize()
     _pump()
 
     _, _, width, height = _window_rect(frameless_window)
-    assert _hit_test(frameless_window, 100, 20) == HTCAPTION
     assert _hit_test(frameless_window, 2, height // 2) == HTCLIENT
     assert _hit_test(frameless_window, width - 3, height // 2) == HTCLIENT
+    assert _hit_test(frameless_window, width // 2, 20) == HTCLIENT
 
 
 def test_corner_region_lifecycle(frameless_window):
@@ -197,21 +189,6 @@ def test_corner_region_lifecycle(frameless_window):
     frameless_window.set_title_bar_visible(True)
     _pump()
     assert _region_type(frameless_window) == 0
-
-
-def test_caption_double_click_toggles_maximize(frameless_window):
-    """拖拽区命中 HTCAPTION 后，系统双击最大化 / 还原生效"""
-    frameless_window.set_drag_region([Rect(0, 0, 360, 40)])
-    left, top, _, _ = _window_rect(frameless_window)
-    lparam = ((top + 20) << 16) | ((left + 100) & 0xFFFF)
-
-    _user32().SendMessageW(frameless_window.handle, WM_NCLBUTTONDBLCLK, HTCAPTION, lparam)
-    _pump()
-    assert frameless_window.is_maximized() is True
-
-    _user32().SendMessageW(frameless_window.handle, WM_NCLBUTTONDBLCLK, HTCAPTION, lparam)
-    _pump()
-    assert frameless_window.is_maximized() is False
 
 
 def test_frameless_declares_appwindow_for_taskbar(frameless_window):

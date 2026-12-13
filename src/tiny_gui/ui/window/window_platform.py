@@ -556,31 +556,12 @@ class WindowPlatformFacade:
     def start_drag(self):
         """启动无边框窗口拖拽（由系统接管，窗口跟随鼠标移动）
 
-        应在自定义标题栏组件的 MOUSE_DOWN 事件回调中调用。
-        也可以改用 ``set_drag_region()`` 声明静态可拖拽区域（无需事件回调）。
+        **阻塞**到拖拽结束，期间鼠标事件由系统 move 循环消费，不会再派发给
+        UI。优先使用 ``DragArea`` 组件（自动处理阈值 / 子组件守卫 / 双击
+        最大化）；手写事件处理时请改用 :meth:`begin_drag` 而不是本方法。
         """
         if self._platform_window is not None:
             self._platform_window.start_drag()
-
-    def set_drag_region(self, rects, exclude=None):
-        """设置可拖拽区域（区域内 ``WM_NCHITTEST`` 返回 HTCAPTION，窗口可被拖动）
-
-        通常用于无边框窗口的自定义标题栏；区域为逻辑像素、客户区坐标。
-        由系统接管拖拽，同时获得贴边分屏与双击最大化 / 还原。
-
-        Args:
-            rects: 可拖拽矩形列表（``Rect``，逻辑像素），或返回矩形列表的
-                无参回调（标题栏随布局变化时按需计算）
-            exclude: 可选排除矩形列表或回调；落在其中的点击保持客户区语义
-                （标题栏内的按钮 / 输入框不参与拖拽）
-        """
-        if self._platform_window is not None:
-            self._platform_window.set_drag_region(rects, exclude)
-
-    def clear_drag_region(self):
-        """清除可拖拽区域（恢复默认命中测试）"""
-        if self._platform_window is not None:
-            self._platform_window.clear_drag_region()
 
     # ==================== IME 输入法控制 ====================
 

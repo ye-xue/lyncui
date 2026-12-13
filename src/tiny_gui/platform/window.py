@@ -781,29 +781,17 @@ class IWindow(ABC):
 
         通过 ReleaseCapture + SendMessage(WM_NCLBUTTONDOWN, HTCAPTION) 实现，
         调用后由系统接管鼠标拖拽流程，窗口跟随鼠标移动。
-        应在自定义标题栏组件的 MOUSE_DOWN 事件中调用。
+        由 UI 层在客户区事件中调用（``DragArea`` 组件 / ``Window.begin_drag()``）。
+
+        语义（调用方必须知情）：
+
+        - **阻塞**：调用直到用户结束拖拽才返回；
+        - 拖拽由系统接管，期间的按下 / 移动 / 释放**不再派发给 UI**，
+          因此调用前应清空按下态（``DragArea`` 已处理）；
+        - 返回后光标可能已不在原组件上，悬停状态需要重新同步；
+        - 系统拖拽自带贴边分屏 / 拖到顶部最大化，但**不含**双击最大化
+          （那需要客户区双击事件，由 UI 层合成）。
         """
-        pass
-
-    @abstractmethod
-    def set_drag_region(self, rects: Any, exclude: Any = None):
-        """设置可拖拽区域
-
-        在指定矩形区域内，``WM_NCHITTEST`` 返回 HTCAPTION，使窗口可被拖动。
-        通常用于无边框窗口的自定义标题栏；系统据此同时提供贴边分屏、
-        双击最大化 / 还原等原生行为。
-
-        Args:
-            rects: 可拖拽矩形列表（逻辑像素，客户区坐标），或返回矩形列表的
-                无参回调（随布局变化的标题栏可传回调，命中时按需求值）
-            exclude: 可选排除矩形列表或回调；命中这些矩形的点击保持客户区
-                语义（标题栏内的按钮 / 输入框不参与拖拽）
-        """
-        pass
-
-    @abstractmethod
-    def clear_drag_region(self):
-        """清除可拖拽区域"""
         pass
 
     # === 状态持久化 ===

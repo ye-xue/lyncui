@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.22.0 - 未发布
+
+> **破坏性**：删除静态拖拽区 API（`set_drag_region` / `clear_drag_region`），
+> 改为事件期拖拽 `DragArea`。
+
+### 修复：浮层盖住标题栏拖拽区时内容不可交互
+
+静态拖拽区在 `WM_NCHITTEST` 返回 `HTCAPTION`，该区域的鼠标消息全部变成非客户区
+消息，不进入 UI 命中链——不只是点击，hover / ENTER-LEAVE / CLICK / 右键菜单都
+失效，盖在标题栏上的 Modal / Dropdown / Tooltip 因此完全点不动。排除区只能覆盖
+应用事先已知的矩形，无法跟随浮层开合。
+
+- 新增 `DragArea`（`tiny_gui.ui.DragArea`）：客户区事件期拖拽，位移超过
+  `_metrics.DRAG_THRESHOLD`（4px，< 双击容差 5px）才调 `window.begin_drag()`；
+  拖拽区内的按钮 / 输入框自动排除，纯展示组件（含默认 `selectable` 的 `Text`）
+  仍可拖动；双击切换最大化 / 还原。
+- 新增 `Window.begin_drag()`：清按下态 + 释放逻辑捕获 + 拖拽结束后重同步悬停
+  （`start_drag()` 保留为裸平台入口）。
+- 删除 `Window` / `IWindow` / 各后端的 `set_drag_region()` / `clear_drag_region()`；
+  无边框窗口的 `WM_NCHITTEST` 客户区一律返回 `HTCLIENT`（四边/四角缩放不变）。
+- `WindowsWindow.start_drag()` 的 `lParam` 改传当前光标屏幕坐标（负坐标副屏 /
+  非 100% DPI 下不再把窗口拽向主屏原点）。
+
+迁移见 [docs/MIGRATION_0.22.md](docs/MIGRATION_0.22.md)。
+
 ## 0.21.0 - 2026-12-07
 
 > 组件级设计令牌（ComponentToken）从试点铺到全量：全部 metrics / 颜色 schema 可经

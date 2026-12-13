@@ -7,6 +7,7 @@ from .align import Align, Alignment
 from .center import Center
 from .column import Column
 from .container import Container, LinearGradient, RadialGradient
+from .drag_area import DragArea
 from .flexible import Expanded, Flexible
 from .grid_view import GridView
 from .list_view import ListView, ScrollController
@@ -25,6 +26,7 @@ __all__ = [
     "Row",
     "SizedBox",
     "Container",
+    "DragArea",
     "ListView",
     "ScrollController",
     "Stack",

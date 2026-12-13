@@ -123,29 +123,20 @@ class TestPlatformCapabilityForwarding:
         win.enable_file_drop(False)
         win._platform_window.enable_file_drop.assert_called_with(False)
 
-    def test_drag_entrypoints_forward(self):
-        from tiny_gui.core import Rect
-
+    def test_start_drag_forwards(self):
         win = self._make_window()
         win.start_drag()
         win._platform_window.start_drag.assert_called_once()
 
-        rects = [Rect(0, 0, 100, 40)]
-        win.set_drag_region(rects)
-        win._platform_window.set_drag_region.assert_called_once_with(rects, None)
-
-        win.clear_drag_region()
-        win._platform_window.clear_drag_region.assert_called_once()
-
-    def test_drag_region_callable_and_exclude_forward(self):
-        """标题栏拖拽区支持回调 + 排除区（按钮/输入框不参与拖拽）"""
-        from tiny_gui.core import Rect
-
+    def test_begin_drag_clears_pointer_state(self):
+        """事件期拖拽入口：先清按下态 / 捕获，再交给平台，返回后重同步悬停"""
         win = self._make_window()
-        provider = lambda: [Rect(0, 0, 100, 40)]  # noqa: E731 - 仅作转发断言
-        exclude = lambda: [Rect(0, 0, 20, 20)]  # noqa: E731
-        win.set_drag_region(provider, exclude)
-        win._platform_window.set_drag_region.assert_called_once_with(provider, exclude)
+        win._click_synthesizer.record_down("left", object())
+
+        win.begin_drag()
+
+        win._platform_window.start_drag.assert_called_once()
+        assert win._click_synthesizer._mouse_down_targets == {}
 
     def test_get_size_divides_by_total_scale(self):
         """get_size 的逻辑换算与 _on_paint 一致：除系统 DPI × 自定义缩放"""
@@ -163,8 +154,7 @@ class TestPlatformCapabilityForwarding:
         assert win.restore_state(None) is False
         win.enable_file_drop()
         win.start_drag()
-        win.set_drag_region([])
-        win.clear_drag_region()
+        win.begin_drag()  # 无平台窗口时安全跳过
 
 
 class TestFinalizePlatformSetup:

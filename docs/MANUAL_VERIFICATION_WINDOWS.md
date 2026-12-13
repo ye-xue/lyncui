@@ -172,7 +172,9 @@ uv run pytest tests/platform/test_real_backend.py tests/platform/test_dcomp_rend
 | Dialog 内容/按钮 | 截图可见标题、正文、关闭按钮、确定按钮，居中布局 |
 | ESC 关闭 | `SendMessage(WM_KEYDOWN, VK_ESCAPE)` → `dialog.visible is False`，遮罩消失、base 恢复红色 |
 | 窗口 resize | 500×350 → 700×450 逻辑（物理 974×629 → 1374×829）：内容铺满新客户区，无白边/残影 |
-| 无边框窗口（`title_bar=False`） | 客户区 = 窗口矩形；最大化 = 所在显示器工作区；四边/四角缩放；拖拽区 `HTCAPTION`；圆角最大化时取消 | `tests/platform/windows_gui/test_frameless_window.py`（`--windows-gui`） |
+| 无边框窗口（`title_bar=False`） | 客户区 = 窗口矩形；最大化 = 所在显示器工作区；四边/四角缩放；**客户区任意位置 `WM_NCHITTEST` 不返回 `HTCAPTION`**（拖拽走 `DragArea` 事件期）；圆角最大化时取消 | `tests/platform/windows_gui/test_frameless_window.py`（`--windows-gui`） |
+| 无边框窗口拖拽（事件期） | 按住 `DragArea` 拖动跟手；拖到屏幕左右边缘贴边分屏、拖到顶部最大化；拖动已最大化窗口还原；双击最大化 / 还原；拖拽结束后悬停高亮正常 | 手工（真实窗口） |
+| 浮层盖住拖拽区 | 标题栏上弹出 Modal / Dropdown / Tooltip 后，浮层内容可正常 hover 与点击，窗口不移动（**0.22 修复的回归**） | headless：`tests/ui/layouts/test_drag_area.py::test_overlay_covering_area_receives_press_instead_of_drag` |
 | 无边框窗口任务栏条目 / 图标 | 任务栏出现程序图标（默认 `L` 或 `icon_path` 指定图标），不是 `python.exe` 图标；最小化 / 还原正常 | 同上 + `test_frameless_declares_appwindow_for_taskbar`、`test_window_creation_ensures_taskbar_identity`（`--windows-gui`） |
 | 服务视觉 | `notification` / `loading` 在 base 之上绘制白色表面；`window.overlays` 同时包含 Loading/Message/Notification 条目 |
 | 示例真实窗口 | `demo_overlay_host` / `demo_dialog` / `demo_message` / `demo_notification` / `demo_select` / `demo_menu` 逐一在 DComp 真实窗口运行 0.9s，无崩溃 |

@@ -850,6 +850,33 @@ class Window(WindowPlatformFacade, Component, IRootHost):
             fallback=self,
         )
 
+    # ==================== 事件期窗口拖拽 ====================
+
+    def begin_drag(self) -> None:
+        """从组件事件中启动原生窗口拖拽（事件期拖拽的安全入口）
+
+        与 :meth:`start_drag` 的区别：调用前清空按下态并释放逻辑鼠标捕获，
+        调用返回后重新同步悬停状态。原生拖拽期间系统 move 循环消费掉
+        按下 / 移动 / 释放，不清理会留下"按下未抬起"的幽灵状态
+        （下一次释放可能合成意外 CLICK）。
+
+        普通场景直接用 ``DragArea`` 组件，无需手写事件：它已内置阈值门控
+        （区分拖拽与双击）、子组件交互守卫与双击最大化。
+
+        Note:
+            本方法**阻塞**到拖拽结束。应在 ``MOUSE_MOVE`` 超过阈值后调用，
+            不要在 ``MOUSE_DOWN`` 立即调用——那会让随后的双击（其合成依赖
+            MOUSE_UP）永远收不到第二次抬起，双击最大化失效。
+        """
+        if self._platform_window is None:
+            return
+        self._click_synthesizer.clear_all_down()
+        self.focus_manager.release_mouse_capture()
+        self._platform_window.start_drag()
+        # 拖拽中窗口整体移动，旧悬停路径已不对应光标下的组件：清空后由
+        # 下一次 MOUSE_MOVE 重新派发 ENTER。
+        self.handle_mouse_leave()
+
     # ==================== 浮层宿主 API（公开入口） ====================
 
     @staticmethod

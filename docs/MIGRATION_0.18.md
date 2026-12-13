@@ -27,6 +27,10 @@
 
 ## 2. 声明标题栏拖拽区（含排除区）
 
+> **0.22 已删除**：`set_drag_region()` / `clear_drag_region()` 在 0.22 移除，
+> 静态 `HTCAPTION` 区域会吞掉盖在标题栏上的浮层事件。改用 `DragArea` 组件
+> （事件期拖拽），见 [MIGRATION_0.22.md](MIGRATION_0.22.md)。本节仅作历史记录。
+
 ```python
 from tiny_gui.core import Rect
 

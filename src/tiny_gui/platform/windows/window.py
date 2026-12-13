@@ -296,9 +296,6 @@ class WindowsWindow(IWindow):
         # 是否由本窗口补的 WS_EX_APPWINDOW（恢复标题栏时只撤销自己补的那一个）
         self._appwindow_added = False
         self._corner_radius = 0.0
-        # 拖拽区：静态矩形或其回调（回调用于随布局变化的标题栏）
-        self._drag_regions: Optional[Union[List[Rect], Callable[[], List[Rect]]]] = None
-        self._drag_exclusions: Optional[Union[List[Rect], Callable[[], List[Rect]]]] = None
         self._file_drop_enabled = False
         # 禁用拖放时的 OLE 拒绝目标：让外部拖拽悬停显示“禁止”光标
         self._drop_reject_target: Optional[DropRejectTarget] = None
@@ -1465,15 +1462,16 @@ class WindowsWindow(IWindow):
         return 0
 
     def _frameless_hit_test(self, lparam: int) -> int:
-        """无 caption 窗口的 WM_NCHITTEST：先四边/四角缩放，再拖拽区，其余客户区
+        """无 caption 窗口的 WM_NCHITTEST：四边/四角缩放，其余按客户区处理
 
         ``_frameless`` 让 ``WM_NCCALCSIZE`` 把客户区铺满整窗，系统原有缩放
         热区随之消失，因此**被保留**的系统边框（``_frame_visible=True``）
         必须由这里自绘热区补回；边框被移除时（``_frame_visible=False``）
         窗口按设计变为固定尺寸，不再提供缩放。
 
-        最大化状态不提供缩放手柄，但保留拖拽区为 HTCAPTION——系统据此处理
-        标题栏双击还原与「拖拽最大化窗口还原」。
+        最大化状态不提供缩放手柄。客户区**一律返回 HTCLIENT**：标题栏拖拽
+        走事件期拖拽（``DragArea`` → ``start_drag()``），不在命中测试里声明
+        静态 ``HTCAPTION`` 区域——那会让盖在标题栏上的浮层连点击都收不到。
         """
         x, y = self._screen_point_from_lparam(lparam)
         if self._frame_visible and not bool(user32.IsZoomed(self._hwnd)):
@@ -1501,9 +1499,6 @@ class WindowsWindow(IWindow):
                     return HTTOP
                 if bottom:
                     return HTBOTTOM
-        regions = self._drag_regions
-        if regions and self._hit_drag_region(x, y):
-            return HTCAPTION
         return HTCLIENT
 
     # === 约束/焦点 ===
@@ -1845,53 +1840,22 @@ class WindowsWindow(IWindow):
 
         通过 ReleaseCapture + SendMessage(WM_NCLBUTTONDOWN, HTCAPTION) 实现，
         调用后由系统接管鼠标拖拽流程，窗口跟随鼠标移动。
-        应在自定义标题栏组件的 MOUSE_DOWN 事件中调用。
+
+        lParam 传**当前光标的屏幕坐标**（而非 0）：负坐标副屏 / 非 100% DPI 下
+        系统按该点计算拖拽起始偏移，传 0 会把窗口拽向主屏原点。
+
+        本方法阻塞到拖拽结束；期间的鼠标消息由系统 move 循环消费，
+        不会再到达客户区（UI 层须在调用前清空按下态）。
         """
         if not self._hwnd:
             return
+        point = wintypes.POINT()
+        if user32.GetCursorPos(byref(point)):
+            lparam = ((point.y & 0xFFFF) << 16) | (point.x & 0xFFFF)
+        else:
+            lparam = 0
         user32.ReleaseCapture()
-        user32.SendMessageW(self._hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)
-
-    def set_drag_region(self, rects: Any, exclude: Any = None):
-        """设置可拖拽区域（逻辑像素，客户区坐标）
-
-        在指定矩形区域内，WM_NCHITTEST 返回 HTCAPTION，使窗口可被拖动，
-        并由系统提供贴边分屏、双击最大化 / 还原。标题栏随布局变化时
-        可传回调（每次命中测试按需求值）。
-
-        Args:
-            rects: 可拖拽矩形列表，或返回列表的无参回调
-            exclude: 可选排除矩形列表（或回调）：落在其中的点击保持客户区语义
-        """
-        self._drag_regions = rects if rects else []
-        self._drag_exclusions = exclude
-
-    def clear_drag_region(self):
-        """清除可拖拽区域"""
-        self._drag_regions = None
-        self._drag_exclusions = None
-
-    @staticmethod
-    def _resolve_drag_rects(source: Any) -> List[Rect]:
-        """把静态矩形列表 / 回调统一解析为列表（回调异常按空处理）。"""
-        if not source:
-            return []
-        try:
-            value = source() if callable(source) else source
-        except Exception:
-            logger.debug("Drag region resolver failed", exc_info=True)
-            return []
-        return list(value) if value else []
-
-    def _hit_drag_region(self, x: float, y: float) -> bool:
-        """命中拖拽区且不在排除区（按钮 / 输入框）内。"""
-        for rect in self._resolve_drag_rects(self._drag_regions):
-            if rect.x <= x < rect.right and rect.y <= y < rect.bottom:
-                for blocked in self._resolve_drag_rects(self._drag_exclusions):
-                    if blocked.x <= x < blocked.right and blocked.y <= y < blocked.bottom:
-                        return False
-                return True
-        return False
+        user32.SendMessageW(self._hwnd, WM_NCLBUTTONDOWN, HTCAPTION, lparam)
 
     # === 状态持久化 ===
 
@@ -2157,19 +2121,12 @@ class WindowsWindow(IWindow):
             # 全屏：不提供缩放 / 拖拽语义，全部按客户区处理
             if self._fullscreen_state is not None:
                 return HTCLIENT
-            # 无边框窗口自行负责四边缩放 + 拖拽区（客户区已铺满，无系统框）
+            # 无边框窗口自行负责四边缩放（客户区已铺满，无系统框）。
+            # 拖拽不在命中测试里声明：静态 HTCAPTION 会吞掉客户区事件，
+            # 让盖在标题栏上的浮层无法交互；改由 UI 事件期调用 start_drag()。
             if self._frameless_active():
                 return self._frameless_hit_test(lparam)
-            # 仅当窗口设置有实际拖拽矩形时拦截；回调返回空列表时交回默认处理
-            # （否则会夺走系统标题栏的拖拽 / 边框缩放）
-            regions = self._resolve_drag_rects(self._drag_regions)
-            if regions:
-                # lparam 为屏幕坐标（有符号），统一解码 → 客户区逻辑像素
-                lx, ly = self._screen_point_from_lparam(lparam)
-                if self._hit_drag_region(lx, ly):
-                    return HTCAPTION  # 命中可拖拽区域
-                return HTCLIENT  # 客户区其他位置
-            # 无拖拽区域：交给默认处理
+            # 有系统标题栏：拖拽 / 缩放交给默认处理
             return None
 
         # === WM_DPICHANGED - DPI 变化（应用系统建议的新矩形）===
@@ -2338,7 +2295,6 @@ class WindowsWindow(IWindow):
             clock.stop()
             self._frame_clock = None
         self._frame_timer_active = False
-        self._drag_regions = None
         self._file_drop_enabled = False
         self._current_dpi = 96
         self._last_monitor = None

@@ -773,7 +773,16 @@ _SWITCH_SIZE = {
     _LARGE: {"width": 56, "height": 28, "thumb_size": 24},
 }
 #: antd ``switchHandleActiveInset: '-30%'``：按下时拇指沿轴向拉伸的额外宽度比例。
-SWITCH_HANDLE_STRETCH = 0.3#: antd Slider：railSize 固定 4、dotSize 8（均不随 size 档变化）
+SWITCH_HANDLE_STRETCH = 0.3
+
+#: ``DragArea`` 判定"开始拖拽"的位移阈值（逻辑像素）。
+#:
+#: 必须**小于** ``ClickSynthesizer.CLICK_DISTANCE``（5px）：双击合成的抖动
+#: 容差是 5px，阈值若 ≥5 就会把双击手势判成拖拽。取 4px 与 Windows 的
+#: ``SM_CXDRAG`` 一致，同时给双击留 1px 余量。
+DRAG_THRESHOLD = 4.0
+
+#: antd Slider：railSize 固定 4、dotSize 8（均不随 size 档变化）
 _SLIDER_RAIL_SIZE = 4
 _SLIDER_DOT_SIZE = 8
 _RATE_SIZE = {
@@ -3548,6 +3557,7 @@ __all__ = [
     "COMPONENT_METRICS_PENDING",
     "COMPONENT_OVERRIDE_ALIASES",
     "METRICS_SCHEMAS",
+    "DRAG_THRESHOLD",
     "component_metric_keys",
     "control_metrics",
     "input_number_metrics",
