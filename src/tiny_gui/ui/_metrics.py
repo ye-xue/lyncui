@@ -1653,8 +1653,9 @@ def _build(theme: Theme) -> Dict[str, _Metrics]:
                 "icon_slot": theme.font_size_base + 4,
                 "shortcut_gap": 16,
                 "hover_inset": 4,
-                # antd v6 inline 菜单不再用 inlineIndent 做层级缩进（hover/选中靠内缩背景）
-                "indent": 0,
+                # antd `inlineIndent`（默认 24）：inline 子项每级 `paddingLeft` 递增
+                # （rc-menu useDirectionStyle）；首级内容起点仍由 base_indent 承担
+                "indent": 24,
                 "base_indent": 20,
                 "bar_item_min_width": 40,
                 # antd `dropdownWidth: 160`（es/menu/style/index.js:377）

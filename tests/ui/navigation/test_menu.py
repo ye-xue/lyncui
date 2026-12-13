@@ -2079,7 +2079,8 @@ class TestMenuCallbacksAndIndent:
         custom_runner = headless_runner(custom_win)
         custom_x = child_label_x(custom_menu, custom_runner)
 
-        assert custom_x - default_x == 40
+        # 默认每级 indent=24；inline_indent=40 时子项相对默认右移 16px
+        assert custom_x - default_x == pytest.approx(40 - menu_metrics()["indent"])
 
 
 class TestMenuVerticalMode:

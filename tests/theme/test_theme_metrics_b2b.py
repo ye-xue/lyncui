@@ -168,7 +168,7 @@ class TestMetricsDefaults:
         assert tooltip_metrics()["min_width"] == 28
         assert loading_metrics()["gap"] == 8
 
-    def test_navigation_defaults_match_pre_migration_literals(self):
+    def test_navigation_defaults(self):
         menu = menu_metrics()
         assert {
             key: menu[key]
@@ -191,7 +191,8 @@ class TestMetricsDefaults:
             "icon_gap": 6,
             "shortcut_gap": 16,
             "hover_inset": 4,
-            "indent": 0,
+            # indent 已按 antd inlineIndent 对齐为 24（P1-18 曾误设为 0）
+            "indent": 24,
             "base_indent": 20,
             "bar_item_min_width": 40,
             "popup_min_width": 160,
@@ -496,13 +497,31 @@ class TestTooltipMetrics:
 class TestMenuMetrics:
     def test_menu_default_indent_and_icon_gap(self):
         menu = Menu(
-            items=[MenuItem("p", "Parent", children=[MenuItem("c", "Child")])],
+            items=[
+                MenuItem(
+                    "p",
+                    "Parent",
+                    children=[
+                        MenuItem(
+                            "c",
+                            "Child",
+                            children=[MenuItem("g", "Grandchild")],
+                        )
+                    ],
+                )
+            ],
             mode="inline",
-            open_keys=["p"],
+            open_keys=["p", "c"],
         )
         context = _render(menu, 300, 300)
-        # 子项：antd v6 inline 无层级 indent，base_indent(20) + font_size+8
-        assert _text_rect(context, "Child").x == pytest.approx(20 + 14 + 8)
+        # 子项：base_indent(20) + depth×indent(24) + 无图标时补 icon 槽(font_size+8)
+        parent_x = _text_rect(context, "Parent").x
+        child_x = _text_rect(context, "Child").x
+        grandchild_x = _text_rect(context, "Grandchild").x
+        assert parent_x == pytest.approx(20)
+        assert child_x == pytest.approx(20 + 24 + 14 + 8)
+        # 逐级 +inlineIndent(24)，不再退化为 0
+        assert grandchild_x - child_x == pytest.approx(24)
 
         bar = Menu(items=[MenuItem("a", "A", icon="*")], mode="horizontal")
         context = _render(bar, 300, 300)

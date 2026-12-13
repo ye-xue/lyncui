@@ -120,7 +120,7 @@ MENU_EXTRA = {
     "icon_slot": 18,
     "shortcut_gap": 16,
     "hover_inset": 4,
-    "indent": 0,
+    "indent": 24,
     "base_indent": 20,
     "bar_item_min_width": 40,
     # antd dropdownWidth / collapsedWidth / horizontalLineHeight

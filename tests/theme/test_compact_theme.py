@@ -167,7 +167,7 @@ class TestCompactMetrics:
     def test_menu_context_tree(self, compact_theme):
         theme_manager.set_theme(compact_theme.name)
         assert menu_metrics()["item_height"] == 32
-        assert menu_metrics()["indent"] == 0
+        assert menu_metrics()["indent"] == 24
         assert tree_metrics()["indent"] == 20
 
     def test_tooltip_popover_alert(self, compact_theme):

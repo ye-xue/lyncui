@@ -1091,10 +1091,15 @@ antd 的四个价值观不是口号，可以直接转成所有组件的评审问
 | Result | 图标 / 间距 / 内容区 | 图标 64→**72**；图标→标题 **24**、标题→副标题 **8**；副标题→**`text_tertiary`**；children 容器 **`fill_quaternary` + 24/40 + marginTop 24** |
 | Cascader / TreeSelect | 面板 | Cascader 列宽 **111**、触发器 **184**、面板高 **180**、行内边距 **12**、行距 **8**、选项圆角 **4**、选中 **600**、展开图标 `text_tertiary`；TreeSelect padding 拆为 **垂直 8 / 水平 4** |
 | Picker | 触发器 / 面板 / RangePicker | Picker 圆角按档 **4/6/8**、large padding **15**；RangePicker 聚焦 **2px primary 下划条**（0.3s ease-out）；日期面板 **288** / 水平 padding **18** |
-| Menu | 缩进 / 指示条 / 过渡 | inline indent 20→**0**；水平指示条左右内缩 **16**；hover 背景 **0.3s** 过渡 |
+| Menu | 缩进 / 指示条 / 过渡 | inline indent 20→**24**（2026-12-13 复核修正，原 P1-18 误设为 0）；水平指示条左右内缩 **16**；hover 背景 **0.3s** 过渡 |
 
 > 已知偏差：Picker 日历格子 `background-color 0.2s` 过渡尚未实现（需逐格颜色动画）；
 > Modal 仍居中而非 antd 默认 top 100px。两项留待独立批次评估。
+>
+> 2026-12-13 勘误：P1-18 的「antd v6 inline 不再层级缩进」结论不成立。antd 6.7.2 的
+> rc-menu 1.6.2 仍在 inline 模式对 `MenuItem` / `SubMenu` 标题应用
+> `paddingLeft = level × inlineIndent`（默认 24），故 `menu.indent` 恢复为 **24**；
+> `base_indent` 保持 **20**（首级内容基准），`inline_indent` 实例覆盖继续生效。
 
 **第七批（P2 低风险项；2026-12-10）**
 
