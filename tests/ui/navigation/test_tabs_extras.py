@@ -1,5 +1,7 @@
 """Tabs P1：closable / type / tabPosition / tab_bar_extra_content / icon 测试。"""
 
+import pytest
+
 from tiny_gui.platform.headless import HeadlessRunner
 from tiny_gui.theme import theme_manager
 from tiny_gui.ui import Row, TabItem, Tabs, Text, Window
@@ -216,6 +218,121 @@ class TestTabsPositions:
                 title.offset_x + title.width / 2, title.offset_y + title.height / 2
             )
             assert hit is title
+        finally:
+            runner.teardown()
+
+
+class TestTabsVerticalIndicator:
+    """回归：竖向 ink bar 贴标签栏与内容区边界（antd ``right: 0`` / ``left: 0``）。
+
+    旧实现按标题内缩矩形（``bar_w - 2 * vertical_pad_x``）定位，ink bar 会掉进内容区
+    22px（还会切到内容文字），分割线 / 内容区也被同一内缩宽度带偏。
+    """
+
+    @staticmethod
+    def _ink_rect(ctx):
+        color = theme_manager.current_theme.primary
+        for call in ctx.find_calls("draw_rectangle"):
+            if call["fill"] == color:
+                return call["rect"]
+        return None
+
+    @staticmethod
+    def _divider_x(ctx) -> float:
+        vertical = [call for call in ctx.find_calls("draw_line") if call["x1"] == call["x2"]]
+        assert len(vertical) == 1, "竖向 Tabs 只应有一条竖直分割线"
+        return vertical[0]["x1"]
+
+    def test_left_indicator_hugs_nav_right_edge(self):
+        tabs = Tabs(items=_items(), tab_position="left")
+        _, runner = _mount(tabs)
+        try:
+            bar = tabs._bar_width
+            assert bar > 0
+            title = tabs._title_rects[0]
+            rect = tabs._active_indicator_rect()
+            assert rect is not None
+            x, y, width, height = rect
+            # 横向固定贴标签栏右沿，纵向覆盖激活标题
+            assert x + width == pytest.approx(bar)
+            assert y == pytest.approx(title[1])
+            assert height == pytest.approx(title[3])
+            # 标题仍保留 vertical_pad_x 内缩，ink bar 不跟内缩矩形
+            assert title[0] > 0
+            # 内容区从标签栏外沿开始，ink bar 不侵入内容
+            content = tabs.items[0].children
+            assert content is not None
+            assert content.offset_x == pytest.approx(bar)
+            assert x + width <= content.offset_x
+            assert tabs._content_rect[0] == pytest.approx(bar)
+            assert tabs._content_rect[2] == pytest.approx(tabs.width - bar)
+
+            ctx = runner.pump_frame()
+            assert self._divider_x(ctx) == pytest.approx(bar)
+            ink = self._ink_rect(ctx)
+            assert ink is not None
+            assert ink.x == pytest.approx(x)
+            assert ink.width == pytest.approx(width)
+        finally:
+            runner.teardown()
+
+    def test_right_indicator_hugs_nav_left_edge(self):
+        tabs = Tabs(items=_items(), tab_position="right")
+        _, runner = _mount(tabs)
+        try:
+            boundary = tabs.width - tabs._bar_width
+            title = tabs._title_rects[0]
+            rect = tabs._active_indicator_rect()
+            assert rect is not None
+            x, y, width, height = rect
+            assert x == pytest.approx(boundary)
+            assert y == pytest.approx(title[1])
+            assert height == pytest.approx(title[3])
+            # 标题在标签栏内左右各缩 vertical_pad_x
+            from tiny_gui.ui._metrics import tabs_metrics
+
+            assert title[0] == pytest.approx(boundary + tabs_metrics(tabs.size)["vertical_pad_x"])
+            content = tabs.items[0].children
+            assert content is not None
+            assert content.offset_x == 0
+            assert tabs._content_rect[0] == 0
+            assert tabs._content_rect[2] == pytest.approx(boundary)
+            assert x >= tabs._content_rect[0] + tabs._content_rect[2]
+
+            ctx = runner.pump_frame()
+            assert self._divider_x(ctx) == pytest.approx(boundary)
+            ink = self._ink_rect(ctx)
+            assert ink is not None
+            assert ink.x == pytest.approx(x)
+        finally:
+            runner.teardown()
+
+    def test_vertical_switch_keeps_x_moves_y(self):
+        tabs = Tabs(items=_items(), tab_position="left")
+        _, runner = _mount(tabs)
+        try:
+            first = tabs._active_indicator_rect()
+            tabs._on_tab_click(1)
+            runner.pump_frame()
+            second = tabs._active_indicator_rect()
+            assert first is not None and second is not None
+            assert second[0] == pytest.approx(first[0])
+            assert second[2] == pytest.approx(first[2])
+            assert second[1] > first[1]
+        finally:
+            runner.teardown()
+
+    def test_horizontal_indicator_geometry_unchanged(self):
+        tabs = Tabs(items=_items(), tab_position="top")
+        _, runner = _mount(tabs)
+        try:
+            title = tabs._title_rects[0]
+            ind = float(tabs.effective_indicator_height)
+            indicator = tabs._active_indicator_rect()
+            assert indicator == pytest.approx(
+                (title[0], title[1] + title[3] - ind, title[2], ind)
+            )
+            assert tabs._bar_width == 0
         finally:
             runner.teardown()
 

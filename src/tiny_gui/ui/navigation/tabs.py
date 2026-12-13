@@ -435,6 +435,8 @@ class Tabs(FocusableMixin, Component):
     _focus_index: int
     #: 标题布局快照：索引 → (x, y, width, height)（layout 后写入，render / 焦点环只读）
     _title_rects: Dict[int, Tuple[float, float, float, float]]
+    #: 竖向标签栏宽度（layout 结果；水平标签为 0）——分割线 / 内容区 / ink bar 同源
+    _bar_width: float
 
     @property
     def type(self) -> TabType:
@@ -693,6 +695,9 @@ class Tabs(FocusableMixin, Component):
         self._tab_titles: List[_TabTitle] = []
         self._title_rects = {}
         self._content_rect: Tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+        # 竖向标签栏宽度（layout 后写入）：分割线 / 内容区 / ink bar 只读此出口，
+        # 不得再用 _title_rects 的内缩宽度换算（会与 vertical_pad_x 的留白混淆）。
+        self._bar_width = 0.0
         self._on_edit = on_edit
         self._tab_bar_extra_content: Optional[Component] = None
         self._add_button: Optional[_TabAddButton] = None
@@ -900,9 +905,12 @@ class Tabs(FocusableMixin, Component):
             return (x, y + h - ind, w, ind)
         if position is TabPosition.BOTTOM:
             return (x, y, w, ind)
+        # antd `.ant-tabs-left ... .ant-tabs-ink-bar { right: 0 }` /
+        # `.ant-tabs-right ... { left: 0 }`：竖向 ink bar 贴着标签栏与内容区的边界，
+        # 而不是标题文字矩形（标题矩形两侧还留有 vertical_pad_x 内边距）。
         if position is TabPosition.LEFT:
-            return (x + w - ind, y, ind, h)
-        return (x, y, ind, h)
+            return (max(0.0, self._bar_width - ind), y, ind, h)
+        return (max(0.0, self.width - self._bar_width), y, ind, h)
 
     def _sync_indicator(self) -> None:
         """layout 完成后对齐 ink bar。
@@ -1046,6 +1054,7 @@ class Tabs(FocusableMixin, Component):
             float(tabs_metrics(self._size)["horizontal_margin"]) if horizontal_bar else 0.0
         )
         self._title_rects.clear()
+        self._bar_width = 0.0
         if horizontal_bar:
             extra_gap = float(tabs_metrics(self._size)["extra_gap"])
             avail = max(0.0, self.width - extra_w - add_w - (extra_gap if extra_w else 0))
@@ -1071,6 +1080,7 @@ class Tabs(FocusableMixin, Component):
         else:
             metrics = tabs_metrics(self._size)
             bar_w = min(160.0, max(80.0, self.width * 0.3))
+            self._bar_width = bar_w
             # antd `verticalItemPadding: paddingXS(8)px paddingLG(24)px` +
             # `verticalItemMargin: margin(16)px 0 0 0`：竖向标签左右留白、项间 16px 间距
             title_h = bar
@@ -1146,17 +1156,19 @@ class Tabs(FocusableMixin, Component):
                 assert child is not None
                 child.set_bounds_internal(0.0, 0.0, child.width, child.height)
         else:
+            bar_w = self._bar_width
             if self._tab_bar_extra_content is not None:
-                bar_w_est = self._title_rects[0][2] if self._title_rects else 120.0
-                ew, eh = self._tab_bar_extra_content.layout(BoxConstraints.loose(bar_w_est, 40))
-                x = 0.0 if position is TabPosition.LEFT else self.width - bar_w_est
+                ew, eh = self._tab_bar_extra_content.layout(BoxConstraints.loose(bar_w, 40))
+                x = 0.0 if position is TabPosition.LEFT else self.width - bar_w
                 self._tab_bar_extra_content.set_bounds_internal(x, n * bar, ew, eh)
             if self._add_button is not None:
                 add_y = (n + (1 if self._tab_bar_extra_content is not None else 0)) * bar
                 add_x = 0.0 if position is TabPosition.LEFT else self.width - self._add_button.width
                 self._add_button.set_bounds_internal(add_x, add_y, self._add_button.width, bar)
-            content_w = max(0.0, self.width - (self._title_rects[0][2] if self._title_rects else 120))
-            content_x = self._title_rects[0][2] if (self._title_rects and position is TabPosition.LEFT) else 0.0
+            # 内容区从标签栏外沿开始：不能用标题内缩矩形（bar_w - 2 * vertical_pad_x），
+            # 否则内容会压进标签栏、ink bar 也随之落进内容区。
+            content_w = max(0.0, self.width - bar_w)
+            content_x = bar_w if position is TabPosition.LEFT else 0.0
             self._content_rect = (content_x, 0.0, content_w, self.height)
             if 0 <= active_idx < n and self._items[active_idx].children:
                 child = self._items[active_idx].children
@@ -1185,8 +1197,8 @@ class Tabs(FocusableMixin, Component):
             line_y = bar if position is TabPosition.TOP else self.height - bar
             context.draw_line(0, line_y, self.width, line_y, separator_color, separator_width)
         else:
-            bar_w = self._title_rects[0][2] if self._title_rects else 120
-            line_x = bar_w if position is TabPosition.LEFT else self.width - bar_w
+            # 分割线在标签栏与内容区的边界（标签栏外沿），与竖向 ink bar 同源
+            line_x = self._bar_width if position is TabPosition.LEFT else self.width - self._bar_width
             context.draw_line(line_x, 0, line_x, self.height, separator_color, separator_width)
 
         # 指示条（line 外观）：绘制期 Tween 插值矩形（动画帧不触发布局）
