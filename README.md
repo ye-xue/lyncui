@@ -313,7 +313,7 @@ if __name__ == "__main__":
 | Slider | 滑块（区间双滑块 / 刻度） | `Slider(value=50, min=0, max=100, on_change=func)`；`Slider(range=True, value=(20, 80), marks={0: "0", 100: "100"})` |
 | Switch | 开关（loading） | `Switch(checked=True)`；`Switch(checked=True, loading=True)`（表单开关；顶层 `tiny_gui.Switch` 与 `tiny_gui.ui.Switch` 一致） |
 | Select | 下拉选择（单选 / multiple / tags / 分组 / 远程搜索 / 自定义选项 / 受控 open） | `Select(options=[{"label": "苹果", "value": "apple"}], on_change=func)`；`Select(mode="multiple", value=["a"], max_tag_count=3, allow_clear=True)`；`Select(show_search=True, on_search=func)`；`Select(open=signal, on_open_change=setter)` |
-| Rate | 评分 | `Rate(value=3, count=5)` |
+| Rate | 评分（半星 / 自定义图标字符或组件模板） | `Rate(value=3, count=5)`；`Rate(value=3, character=Icon(text="♥"))` |
 | DatePicker | 日期 / 日期时间选择（show_time / date-month-year 视图 / disabled_date / allow_clear） | `DatePicker(value="2024-06-15", on_change=func)`；`DatePicker(show_time=True, value="2024-06-15 13:45:30")`；`DatePicker(disabled_date=lambda d: d.weekday() >= 5)` |
 | RangePicker | 日期区间选择（双月历同面板 / presets / disabled_date / allow_clear） | `RangePicker(value=("2024-06-01", "2024-06-15"), presets=[{"label": "最近 7 天", "value": (...)}])` |
 | TimePicker | 时间选择（面板选择 / 直接键入 / need_confirm / show_now） | `TimePicker(value="13:45:30", format="HH:mm:ss", on_change=func)`；`TimePicker(need_confirm=True)` |

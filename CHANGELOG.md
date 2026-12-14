@@ -23,6 +23,22 @@
 - `WindowsWindow.start_drag()` 的 `lParam` 改传当前光标屏幕坐标（负坐标副屏 /
   非 100% DPI 下不再把窗口拽向主屏原点）。
 
+### 新增：Rate 支持组件模板自定义图标（antd `character` 语义）
+
+`Rate.character` 除单字符（默认 `★`）外，还可传入**未挂载**的组件模板
+（`Icon` / `Svg` / 任意静态组件）：Rate 按 `count` 为每颗星复制独立实例，颜色与
+尺寸随星色 / `star_size` 同步，半星裁剪、`read_only` / `disabled` 语义不变。
+模板必须未挂载、无响应式属性绑定、无 `on_click`（图标仅作装饰，交互由 Rate 处理）。
+
+```python
+Rate(value=3, character=Icon(text="♥"))
+Rate(value=3.5, allow_half=True, character=Heart())   # 内置图标库
+```
+
+- 运行期可在字符与组件模板之间切换；`count` 变化重建图标实例，主题 / `star_size`
+  变化在布局中同步字号。
+- 传入已挂载 / 有响应式绑定 / 带点击回调的模板会抛 `ValueError`，不静默降级。
+
 迁移见 [docs/MIGRATION_0.22.md](docs/MIGRATION_0.22.md)。
 
 ## 0.21.0 - 2026-12-07

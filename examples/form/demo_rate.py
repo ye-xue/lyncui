@@ -5,7 +5,8 @@ Rate 评分组件完整功能演示
 展示基础评分、半星、只读、自定义数量等效果
 """
 
-from tiny_gui.ui import Column, ComponentSize, ListView, Rate, SizedBox, Text, Window
+from tiny_gui.ui import Column, ComponentSize, Icon, ListView, Rate, SizedBox, Text, Window
+from tiny_gui.ui.display.icons import Heart
 
 
 def create_demo_window():
@@ -120,6 +121,25 @@ def create_demo_window():
                 spacing=5,
             ),
             SizedBox(height=30),
+            Text(text="7  自定义图标（antd character 语义）", font_size=18, strong=True),
+            SizedBox(height=10),
+            Text(
+                text="character 接受字符或未挂载组件模板（Icon / Svg）；图标颜色与尺寸由 Rate 接管",
+                color="info",
+                font_size=12,
+            ),
+            SizedBox(height=15),
+            Column(
+                children=[
+                    Text(text="Icon 文本图标：♥"),
+                    Rate(value=3, character=Icon(text="♥")),
+                    SizedBox(height=15),
+                    Text(text="Icon 库图标：Heart()，半星"),
+                    Rate(value=3.5, allow_half=True, character=Heart()),
+                ],
+                spacing=5,
+            ),
+            SizedBox(height=30),
         ],
         spacing=10,
     )
@@ -147,6 +167,7 @@ if __name__ == "__main__":
     print("  4. 自定义最大分值")
     print("  5. 不同尺寸")
     print("  6. 禁用状态 - 不可交互（星色保留分值对比）")
+    print("  7. 自定义图标 - character 传 Icon / 内置图标组件")
     print()
     print("=" * 70)
     print()

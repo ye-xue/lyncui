@@ -4,6 +4,7 @@ Rate 评分组件
 """
 
 import builtins
+import copy
 import math
 from typing import Callable, List, Optional, Tuple, Union, cast
 
@@ -18,6 +19,8 @@ from .._hit_area import contains_hit, expand_hit_rect
 from .._metrics import rate_metrics, resolve_component_tokens
 from ..attributes import color_attr, reactive_attr
 from ..core import BoxConstraints, Component
+from ..display.icon import Icon
+from ..display.svg import Svg
 from ..enums import ComponentSize
 from ..motion import MotionValue, lerp_color
 
@@ -34,7 +37,7 @@ class Rate(FocusableMixin, Component):
 
     特性：
     - 支持半星
-    - 支持自定义图标字符
+    - 支持自定义图标（单字符，或未挂载的组件模板：Icon / Svg / 任意静态组件）
     - 支持最大分值
     - 支持只读模式
     - 支持自定义颜色
@@ -43,6 +46,7 @@ class Rate(FocusableMixin, Component):
     用法：
         Rate(value=3, on_change=lambda v: print(v))
         Rate(value=3.5, allow_half=True, count=10)
+        Rate(value=3, character=Icon(text="♥"))        # 组件模板：每颗星复制一份
     """
 
     # ── 声明式属性（reactive_attr）──
@@ -53,21 +57,41 @@ class Rate(FocusableMixin, Component):
     void_color: Optional[Color] = color_attr(default=None)
     star_size: Optional[int] = reactive_attr(default=None, invalidates="layout")
     gap: Optional[int] = reactive_attr(default=None, invalidates="layout")
-    # character 保留手写 property：图标字符参与 render 文本绘制；旧实现另有未使用的
-    # icon reactive_attr（与 character 重复），已删除。
-    _character: str
+    # character 保留手写 property：图标既可以是单字符（绘制文本），也可以是一个
+    # **未挂载**的组件模板（antd 的 character 节点语义）；组件模式按 count 复制
+    # N 份实例作为本组件的子组件，旧实现的 icon reactive_attr 已删除。
+    _character: Union[str, Component]
+    _character_widgets: List[Component]
+    _character_backdrops: List[Component]
 
     @property
-    def character(self) -> str:
-        """评分图标字符（默认 ★）。"""
+    def character(self) -> Union[str, Component]:
+        """评分图标：单字符（默认 ★），或用作模板的未挂载 Component。"""
         return self._character
 
     @character.setter
-    def character(self, value: str):
-        text = "★" if value is None else str(value)
-        if getattr(self, "_character", None) == text:
+    def character(self, value: Union[str, Component, None]):
+        if isinstance(value, Component):
+            if value is self._character:
+                return
+            self._validate_character_template(value)
+            self._character = value
+            self._rebuild_character_widgets()
+            self.request_layout()
+            self.request_repaint()
+            return
+        if value is None:
+            text = "★"
+        elif isinstance(value, str):
+            text = value
+        else:
+            raise TypeError(
+                "Rate.character 只接受 str 或未挂载的 Component 模板（如 Icon(text='♥')）"
+            )
+        if isinstance(getattr(self, "_character", None), str) and self._character == text:
             return
         self._character = text
+        self._rebuild_character_widgets()
         self.request_repaint()
 
     # value / count 保留手写 property：setter 含范围钳制（value → [0, count]，count → >= 1）
@@ -109,6 +133,7 @@ class Rate(FocusableMixin, Component):
     def count(self, value: int):
         self._max = builtins.max(1, int(value))
         self._rebuild_star_motions()
+        self._rebuild_character_widgets()
         self.request_layout()
 
     @property
@@ -129,7 +154,7 @@ class Rate(FocusableMixin, Component):
         disabled: bool = False,
         color: Optional[ColorLike] = None,
         void_color: Optional[ColorLike] = None,
-        character: str = "★",
+        character: Union[str, Component] = "★",
         on_change: Optional[Callable[[float], None]] = None,
         size: Union[ComponentSize, str] = ComponentSize.MEDIUM,
         star_size: Optional[int] = None,
@@ -145,7 +170,9 @@ class Rate(FocusableMixin, Component):
             disabled: 是否禁用
             color: 星星颜色（None 时使用主题预设色板 yellow6，antd starColor）
             void_color: 未选中星星颜色（None 时使用主题 fill_secondary，antd starBg）
-            character: 星星图标字符
+            character: 星星图标：单字符，或未挂载的组件模板（如 Icon(text="♥") / Svg(...)，
+                每个星会复制一份实例；Icon / Svg 的颜色与尺寸由 Rate 接管，
+                其他静态组件只负责布局定位）
             on_change: 评分变化回调，参数为当前评分值
             size: 组件尺寸（ComponentSize 或字符串 small/medium/large），决定星星尺寸/间距的默认值
             star_size: 星星尺寸（None 使用 size 档位默认值）
@@ -162,6 +189,10 @@ class Rate(FocusableMixin, Component):
         # value / count setter 在首次赋值前会读取这些字段（依赖字段先初始化）
         self._value = 0.0
         self._max = 5
+        # character setter / count setter 读取的每星实例（先于首次 setter 初始化）
+        self._character = "★"
+        self._character_widgets = []
+        self._character_backdrops = []
         # 绘制期过渡进度（antd Rate：hover 星 scale(1.1) + 颜色 0.2s 过渡）；
         # 降级（未挂载 / 无 animation_manager / 动效关闭）由 MotionValue 直接落终值。
         self._hover_scale = MotionValue(self, initial=0.0, duration="base", curve="default")
@@ -236,6 +267,69 @@ class Rate(FocusableMixin, Component):
             for index in range(self._max)
         ]
         self._motion_values = [self._hover_scale] + self._star_motions
+
+    # ==================== 自定义图标（character 组件模式） ====================
+
+    def _validate_character_template(self, template: Component) -> None:
+        """校验字符图标模板：必须是未挂载、无响应式绑定、无交互回调的静态组件。"""
+        if template.parent is not None or template._is_mounted:
+            raise ValueError(
+                "Rate.character 图标模板必须是未挂载的独立组件实例（每个星会复制一份）"
+            )
+        if template._reactive_bindings or template._detached_bindings:
+            raise ValueError(
+                "Rate.character 图标模板不支持响应式属性绑定；请在运行期整体替换 character"
+            )
+        if template.on_click is not None:
+            raise ValueError(
+                "Rate.character 图标仅作装饰（交互由 Rate 处理），不支持 on_click"
+            )
+
+    def _clone_character(self, template: Component) -> Component:
+        """由模板复制一份独立图标实例（antd 克隆 character 节点语义）。"""
+        clone = copy.deepcopy(template)
+        clone.parent = None
+        clone._owner_window = None
+        clone._is_mounted = False
+        # deepcopy 会原样复制便捷事件转发器的闭包（仍指回模板实例）：剔除后
+        # 按副本自身重新注册，避免副本事件写入模板。
+        for callbacks in clone._event_callbacks.values():
+            callbacks[:] = [
+                cb for cb in callbacks if not getattr(cb, "_is_convenience_handler", False)
+            ]
+        clone._auto_register_convenience_callbacks()
+        # 图标随 Rate 的星尺寸缩放（antd 的 character 继承星字号）；主题 / star_size
+        # 在 layout 中同步。复制品不继承模板的标识，避免同一棵树出现重复 id/key。
+        clone.id = None
+        clone._key = None
+        if isinstance(clone, Icon):
+            clone.size = float(self.effective_star_size)
+        return clone
+
+    def _rebuild_character_widgets(self) -> None:
+        """按 count 重建每颗星的图标组件；字符模式只清理旧组件。
+
+        每颗星两份实例：``_character_widgets`` 画星色层，
+        ``_character_backdrops`` 只在半星时充当未选中色底——若复用同一实例
+        交替写两种颜色，setter 的 request_repaint 会让半星在空闲时也逐帧
+        重绘。
+        """
+        for widget in list(self._character_widgets):
+            self.remove_child(widget)
+        for widget in list(self._character_backdrops):
+            self.remove_child(widget)
+        self._character_widgets = []
+        self._character_backdrops = []
+        if not isinstance(self._character, Component):
+            return
+        template = self._character
+        for _ in range(self._max):
+            widget = self._clone_character(template)
+            self._character_widgets.append(widget)
+            self.add_child(widget)
+            backdrop = self._clone_character(template)
+            self._character_backdrops.append(backdrop)
+            self.add_child(backdrop)
 
     def _hovered_star_index(self) -> int:
         """指针悬停星索引（-1 = 无悬停）；半星落在该星的后半侧仍算同一颗。"""
@@ -355,7 +449,68 @@ class Rate(FocusableMixin, Component):
         pref_w, pref_h = self.get_preferred_size()
         self.width = max(constraints.min_width, min(pref_w, constraints.max_width))
         self.height = max(constraints.min_height, min(pref_h, constraints.max_height))
+
+        # 自定义图标：每颗星把图标组件摆进自己的方形星格（居中），命中仍由
+        # Rate 自身矩形决定（AGENTS §18 / §19）。
+        if self._character_widgets:
+            star_size = float(self.effective_star_size)
+            step_w = star_size + float(self.effective_gap)
+            for index, widget in enumerate(self._character_widgets):
+                self._place_character_widget(widget, index, star_size, step_w)
+            for index, backdrop in enumerate(self._character_backdrops):
+                self._place_character_widget(backdrop, index, star_size, step_w)
         return (self.width, self.height)
+
+    @staticmethod
+    def _place_character_widget(
+        widget: Component, index: int, star_size: float, step_w: float
+    ) -> None:
+        """把一个图标实例摆进第 index 个方形星格（居中）。"""
+        if isinstance(widget, Icon) and widget.size != star_size:
+            widget.size = star_size  # 主题 / star_size 变化时同步字号
+        child_w, child_h = widget.layout(BoxConstraints.loose(star_size, star_size))
+        star_x = index * step_w
+        widget.set_bounds_internal(
+            star_x + (star_size - child_w) / 2.0,
+            (star_size - child_h) / 2.0,
+            child_w,
+            child_h,
+        )
+
+    def _tint_character(self, widget: Component, color: Color) -> None:
+        """把星色同步给 Icon / Svg（相等时零写入；任意组件不自适应主题色）。"""
+        if isinstance(widget, (Icon, Svg)) and widget.color != color:
+            widget.color = color
+
+    def _paint_character_star(
+        self,
+        context: IGraphicsContext,
+        index: int,
+        rect: Rect,
+        star_color: Color,
+        void_color: Color,
+        active_val: float,
+    ) -> None:
+        """绘制一颗自定义图标星（与文本模式的填充 / 半星裁剪语义一致）。"""
+        widget = self._character_widgets[index]
+        whole = int(active_val)
+        if index < whole:
+            self._tint_character(widget, star_color)
+            widget.paint(context)
+        elif index == whole and active_val > whole and self.allow_half:
+            # 半星：未选中色整颗打底（独立底图实例，避免同实例交替写色的
+            # request_repaint 在空闲时逐帧重绘），再按左半矩形裁剪叠加选中色
+            backdrop = self._character_backdrops[index]
+            self._tint_character(backdrop, void_color)
+            backdrop.paint(context)
+            context.save_clip()
+            context.clip_rect(rect.x, rect.y, rect.width / 2.0, rect.height)
+            self._tint_character(widget, star_color)
+            widget.paint(context)
+            context.restore_clip()
+        else:
+            self._tint_character(widget, star_color)
+            widget.paint(context)
 
     def render(self, context: IGraphicsContext):
         self._sync_motion_targets()
@@ -394,18 +549,22 @@ class Rate(FocusableMixin, Component):
                 context.scale(hover_scale, hover_scale)
                 context.translate(-center_x, -center_y)
             try:
-                if i < int(active_val):
-                    context.draw_text(self.character, star_rect, font, star_color)
+                if self._character_widgets:
+                    self._paint_character_star(
+                        context, i, star_rect, star_color, void_color, active_val
+                    )
+                elif i < int(active_val):
+                    context.draw_text(str(self.character), star_rect, font, star_color)
                 elif i == int(active_val) and active_val > int(active_val) and self.allow_half:
                     # 半星：底色保持未选中色，左半裁剪叠加过渡后的选中色
-                    context.draw_text(self.character, star_rect, font, void_color)
+                    context.draw_text(str(self.character), star_rect, font, void_color)
 
                     context.save_clip()
                     context.clip_rect(star_x, star_y, star_size / 2, star_size)
-                    context.draw_text(self.character, star_rect, font, star_color)
+                    context.draw_text(str(self.character), star_rect, font, star_color)
                     context.restore_clip()
                 else:
-                    context.draw_text(self.character, star_rect, font, star_color)
+                    context.draw_text(str(self.character), star_rect, font, star_color)
             finally:
                 if scaled:
                     context.restore()
