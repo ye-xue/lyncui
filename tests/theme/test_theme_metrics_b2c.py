@@ -300,8 +300,8 @@ class TestTreeSearchAndIndentMetrics:
         monkeypatch.setattr(tree_module, "paint_glyph_cached", lambda *args, **kwargs: None)
         metrics = tree_metrics()
         assert (metrics["search_pad_y"], metrics["search_height"]) == (4, 36)
-        # antd：switcher 字形 10；勾选框 16
-        assert (metrics["text_gap"], metrics["checkbox_gap"], metrics["arrow_size"]) == (20, 4, 10)
+        # antd：switcher 字形 10；勾选框 16；switcher / checkbox 右侧间距 = (24 - 16) / 2 = 4
+        assert (metrics["text_gap"], metrics["checkbox_gap"], metrics["arrow_size"]) == (4, 4, 10)
 
         tree = Tree(tree_data=_tree_nodes(), show_search=True, checkable=True)
         tree.layout(BoxConstraints(0, 420, 0, 320))
@@ -313,8 +313,8 @@ class TestTreeSearchAndIndentMetrics:
         tree.layout(BoxConstraints(0, 420, 0, 320))
         context = SpyContext()
         tree.render(context)
-        # 勾选框行：文字 x = text_gap + checkbox_gap
-        assert _text_calls(context, "root")[0]["rect"].x == 20 + 4
+        # antd：switcher 24 + text_gap 4 + checkbox 16 + checkbox_gap 4 + wrapper paddingInline 8
+        assert _text_calls(context, "root")[0]["rect"].x == 24 + 4 + 16 + 4 + 8
 
     def test_component_overrides_drive_search_and_indent(self, monkeypatch):
         captured: List[float] = []
@@ -347,7 +347,7 @@ class TestTreeSearchAndIndentMetrics:
             tree.layout(BoxConstraints(0, 420, 0, 320))
             context = SpyContext()
             tree.render(context)
-            assert _text_calls(context, "root")[0]["rect"].x == 30 + 26
+            assert _text_calls(context, "root")[0]["rect"].x == 24 + 30 + 16 + 26 + 8
             assert captured == [16.0]
             # 勾选框尺寸 = controlHeight/2 = 16（antd controlInteractiveSize）
             assert any(

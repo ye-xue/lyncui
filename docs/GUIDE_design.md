@@ -1118,6 +1118,12 @@ antd 的四个价值观不是口号，可以直接转成所有组件的评审问
 > 首项到上边框的距离明显小于左右；现首行 / 末行到边框、相邻行之间均为 4px
 > （metrics `item_margin_y`，Menu 与 ContextMenu 共用）。
 
+> 2026-12-14 Tree 行结构：高亮背景是 `node-content-wrapper` 自身（`paddingInline` 8 +
+> 圆角 6），位于 `indent → switcher(24) → checkbox(16)` 之后，默认随内容宽度收缩；
+> 不再按整行内缩 8px 绘制（会切到箭头 / 勾选框）。switcher / checkbox 的
+> `marginInlineEnd` 均为 `(24 − 16) / 2 = 4`（metrics `text_gap` 20 → 4），箭头字形在
+> 24px switcher 槽位内居中。`Tree.block_node=True`（TreeSelect 面板）时 wrapper 铺满剩余行宽。
+
 ---
 
 ## 8. 验收与回归

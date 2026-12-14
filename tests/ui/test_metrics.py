@@ -147,7 +147,8 @@ MENU_EXTRA = {
 TREE_EXTRA = {
     "search_pad_y": 4,
     "search_height": 36,
-    "text_gap": 20,
+    # antd：switcher / checkbox 的 marginInlineEnd = (switcherSize 24 - 16) / 2 = 4
+    "text_gap": 4,
     "checkbox_gap": 4,
     # antd：勾选框 = controlHeight/2 = 16；switcher 字形 10
     "checkbox_size": 16,

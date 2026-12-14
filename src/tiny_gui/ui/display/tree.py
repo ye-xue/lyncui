@@ -26,10 +26,6 @@ from .icons import Down, Right
 if TYPE_CHECKING:  # pragma: no cover
     from ..layouts.scrollbar import Scrollbar
 
-#: 展开箭头在行内的视觉内缩（render 的 glyph 定位与命中外扩同源，AGENTS §18）
-_ARROW_INSET = 4.0
-
-
 class TreeNode:
     """树节点（``key`` 为显式稳定身份；展开/选中状态由 Tree 持有）。"""
 
@@ -59,6 +55,7 @@ class Tree(FocusableMixin, Component):
     _expanded_keys: List[str]
     _search_value: str
     _multiple: bool
+    _block_node: bool
     scrollbar: Optional["Scrollbar"]
     scroll_offset: float
     #: 键盘焦点所在节点 key（roving focus；-1 语义由 None 表示未同步）
@@ -104,6 +101,19 @@ class Tree(FocusableMixin, Component):
         self._multiple = value
         if not value and len(self._selected_keys) > 1:
             self._selected_keys = self._selected_keys[:1]
+        self.request_repaint()
+
+    @property
+    def block_node(self) -> bool:
+        """节点内容包装是否铺满剩余行宽（antd ``blockNode``，TreeSelect 面板使用）。"""
+        return self._block_node
+
+    @block_node.setter
+    def block_node(self, value: bool):
+        value = bool(value)
+        if self._block_node == value:
+            return
+        self._block_node = value
         self.request_repaint()
 
     @property
@@ -251,6 +261,7 @@ class Tree(FocusableMixin, Component):
         search_value: str = "",
         load_data: Optional[Callable[[TreeNode], Any]] = None,
         multiple: bool = False,
+        block_node: bool = False,
         **kwargs,
     ):
         """初始化树组件。
@@ -271,12 +282,14 @@ class Tree(FocusableMixin, Component):
             search_value: 初始搜索文本
             load_data: 懒加载回调 ``fn(node) -> 子节点列表``
             multiple: 是否多选
+            block_node: 节点高亮背景是否铺满剩余行宽（antd ``blockNode``；TreeSelect 面板为 True）
             **kwargs: 基类 ``Component`` 参数（如 ``key`` / ``id``）
         """
         super().__init__(**kwargs)
 
         # multiple 需在 tree_data/selected_keys setter 之前就绪
         self._multiple = bool(multiple)
+        self._block_node = bool(block_node)
 
         # scrollbar_mode setter 访问 self.scrollbar，setter 调用前初始化
         self.scrollbar = None
@@ -550,10 +563,56 @@ class Tree(FocusableMixin, Component):
         return (0.0, row_y, self.width, row_h)
 
     def _arrow_visual_rect(self, depth: int, row_y: float) -> Tuple[float, float, float, float]:
-        """展开箭头视觉矩形（render 与命中外扩同源，AGENTS §18）。"""
+        """展开箭头字形矩形（在 switcher 槽位内居中；render 与命中同源，AGENTS §18）。"""
         indent_x = depth * self.effective_indent
         arrow_size = float(tree_metrics()["arrow_size"])
-        return (indent_x + _ARROW_INSET, row_y, arrow_size, self.effective_row_height)
+        slot_w = self._switcher_width()
+        return (
+            indent_x + (slot_w - arrow_size) / 2.0,
+            row_y + (self.effective_row_height - arrow_size) / 2.0,
+            arrow_size,
+            arrow_size,
+        )
+
+    def _switcher_width(self) -> float:
+        """展开按钮槽位宽度（antd ``switcherSize`` 默认等于 ``titleHeight`` / 行高）。"""
+        return self.effective_row_height
+
+    def _switcher_hit_rect(self, depth: int, row_y: float) -> Tuple[float, float, float, float]:
+        """switcher 命中矩形 = 整个槽位（antd switcher 宽 ``switcherSize`` × 行高）。"""
+        return (
+            float(depth * self.effective_indent),
+            float(row_y),
+            self._switcher_width(),
+            self.effective_row_height,
+        )
+
+    def _checkbox_visual_rect(self, depth: int, row_y: float) -> Tuple[float, float, float, float]:
+        """复选框视觉矩形：位于 switcher 之后（``text_gap`` 对应 antd marginInlineEnd）。"""
+        metrics = tree_metrics()
+        size = float(metrics["checkbox_size"])
+        x = depth * self.effective_indent + self._switcher_width() + float(metrics["text_gap"])
+        y = row_y + (self.effective_row_height - size) / 2.0
+        return (x, y, size, size)
+
+    def _row_content_x(self, depth: int) -> float:
+        """node-content-wrapper 左边界：indent + switcher 槽 + 间距 (+ checkbox 槽)。"""
+        metrics = tree_metrics()
+        x = depth * self.effective_indent + self._switcher_width() + float(metrics["text_gap"])
+        if self._checkable:
+            x += float(metrics["checkbox_size"]) + float(metrics["checkbox_gap"])
+        return x
+
+    def _content_wrapper_rect(self, depth: int, row_y: float, text_width: float) -> Rect:
+        """node-content-wrapper 背景矩形（antd：圆角 + paddingInline；非 blockNode 随内容收缩）。"""
+        pad = float(tree_metrics()["highlight_inset_x"])
+        x = self._row_content_x(depth)
+        available = max(0.0, self.width - x)
+        if self._block_node:
+            width = available
+        else:
+            width = min(max(0.0, text_width + pad * 2.0), available)
+        return Rect(x, row_y, width, self.effective_row_height)
 
     def _paint_focus_ring(self, context: IGraphicsContext) -> None:
         """聚焦节点所在行绘制统一焦点环（绘制期属性，仅聚焦时）。"""
@@ -802,21 +861,18 @@ class Tree(FocusableMixin, Component):
 
             row_h = self.effective_row_height
             row_y = self._search_height + idx * row_h - self.scroll_offset
-            arrow_x = depth * self.effective_indent
             has_arrow = bool(node.children) or (node.children is None and self._load_data is not None)
-            # 命中外扩到 ≥24（视觉不变，AGENTS §18）：勾选区先判（避免与箭头外扩区
-            # 重叠时把勾选点击误判成展开），再判箭头区，最后整行选中。
+            # 几何与 antd 同源：switcher 占槽位（行高宽），checkbox 在 switcher 之后，
+            # hit 外扩到 ≥24（视觉不变，AGENTS §18）。勾选区先判，再判 switcher 槽位，
+            # 最后整行选中。
             if self._checkable:
-                checkbox_size = float(tree_metrics()["checkbox_size"])
-                checkbox_x = arrow_x + float(tree_metrics()["text_gap"])
-                checkbox_y = row_y + (row_h - checkbox_size) / 2
-                checkbox_hit = expand_hit_rect(checkbox_x, checkbox_y, checkbox_size, checkbox_size)
+                checkbox_hit = expand_hit_rect(*self._checkbox_visual_rect(depth, row_y))
                 if contains_hit(checkbox_hit, local_x, local_y):
                     self._toggle_check(node, event)
                     self.request_repaint()
                     return
             if has_arrow:
-                arrow_hit = expand_hit_rect(*self._arrow_visual_rect(depth, row_y))
+                arrow_hit = self._switcher_hit_rect(depth, row_y)
                 if contains_hit(arrow_hit, local_x, local_y):
                     if node.children is None and self._load_data is not None:
                         self._start_load(node)
@@ -970,9 +1026,7 @@ class Tree(FocusableMixin, Component):
         visible = self._visible_nodes()
         font = Font(size=int(tokens["font_size"]), weight=int(tokens["font_weight"]))
         metrics = tree_metrics()
-        text_gap = metrics["text_gap"]
-        checkbox_gap = metrics["checkbox_gap"]
-        arrow_size = metrics["arrow_size"]
+        content_pad_x = float(metrics["highlight_inset_x"])
 
         primary_color = tokens["selected_color"]
         text_color = tokens["text"]
@@ -980,6 +1034,7 @@ class Tree(FocusableMixin, Component):
         # 行状态：hover 用 fill 系列（colorFillTertiary），选中用 primary_bg
         hover_bg_color = tokens["hover_bg"]
         selected_bg_color = tokens["selected_bg"]
+        band_radius = float(tokens["item_border_radius"])
 
         context.save_clip()
         context.clip_rect(0, search_h, self.width, max(0.0, self.height - search_h))
@@ -993,37 +1048,34 @@ class Tree(FocusableMixin, Component):
             if row_y > self.height:
                 break
 
-            # antd：高亮是 node-content-wrapper（paddingInline 8、borderRadius 6）的
-            # 内缩圆角块，不是整行直角色带
-            band_x = float(tree_metrics()["highlight_inset_x"])
-            band_w = max(0.0, self.width - band_x * 2)
-            band_radius = float(resolve_component_tokens("Tree")["item_border_radius"])
+            # antd：switcher（24）与 checkbox 在内容包装之外；高亮是 content wrapper
+            # 自身（圆角 6 + paddingInline 8），不能压住 / 切到左侧箭头与勾选框。
+            text_width, text_height = context.measure_text(node.title, font)
+            wrapper = self._content_wrapper_rect(depth, row_y, text_width)
             if node.key in self._selected_keys:
-                sel_rect = Rect(band_x, row_y, band_w, self.effective_row_height)
-                context.draw_rectangle(
-                    sel_rect, fill_color=selected_bg_color, radius=band_radius
-                )
+                context.draw_rectangle(wrapper, fill_color=selected_bg_color, radius=band_radius)
             elif node == self._hovered_node:
-                hov_rect = Rect(band_x, row_y, band_w, self.effective_row_height)
-                context.draw_rectangle(
-                    hov_rect, fill_color=hover_bg_color, radius=band_radius
-                )
+                context.draw_rectangle(wrapper, fill_color=hover_bg_color, radius=band_radius)
 
             indent_x = depth * self.effective_indent
             has_arrow = bool(node.children) or (node.children is None and self._load_data is not None)
             arrow_color = tokens["arrow"]
             if node.key in self._loading_keys:
-                arrow_s = float(arrow_size)
-                _, arrow_h = context.measure_text("…", font)
+                ellipsis_w, arrow_h = context.measure_text("…", font)
+                slot_w = self._switcher_width()
                 context.draw_text(
                     "…",
-                    Rect(indent_x + 2, row_y + (self.effective_row_height - arrow_h) / 2, 16, arrow_h),
+                    Rect(
+                        indent_x + (slot_w - ellipsis_w) / 2.0,
+                        row_y + (self.effective_row_height - arrow_h) / 2.0,
+                        ellipsis_w,
+                        arrow_h,
+                    ),
                     font,
                     arrow_color,
                 )
             elif has_arrow:
-                arrow_x, _arrow_row_y, arrow_s, _arrow_row_h = self._arrow_visual_rect(depth, row_y)
-                arrow_y = row_y + (self.effective_row_height - arrow_s) / 2
+                arrow_x, arrow_y, arrow_s, _ = self._arrow_visual_rect(depth, row_y)
                 arrow_factory = Down if node.key in self._expanded_keys else Right
                 paint_glyph_cached(
                     context,
@@ -1036,17 +1088,16 @@ class Tree(FocusableMixin, Component):
                     color=arrow_color,
                 )
 
-            text_x = indent_x + text_gap
             if self._checkable:
-                self._draw_checkbox(context, node, text_x, row_y)
-                text_x += checkbox_gap
+                checkbox_x, _checkbox_y, _checkbox_size, _ = self._checkbox_visual_rect(depth, row_y)
+                self._draw_checkbox(context, node, checkbox_x, row_y)
 
+            text_x = wrapper.x + content_pad_x
             label_color = (
                 primary_color if node.key in self._selected_keys else (disabled_color if node.disabled else text_color)
             )
-            _, text_height = context.measure_text(node.title, font)
-            text_y = row_y + (self.effective_row_height - text_height) / 2
-            label_rect = Rect(text_x, text_y, self.width - text_x, text_height)
+            text_y = row_y + (self.effective_row_height - text_height) / 2.0
+            label_rect = Rect(text_x, text_y, max(0.0, wrapper.width - content_pad_x * 2.0), text_height)
             context.draw_text(node.title, label_rect, font, label_color)
 
         # focus-visible：焦点行统一焦点环（绘制期属性，只重绘不重排）

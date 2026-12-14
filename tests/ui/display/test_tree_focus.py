@@ -241,13 +241,13 @@ class TestTreeHitArea:
         _window, runner = _mount(tree)
         try:
             width_before, height_before = tree.width, tree.height
-            # 勾选视觉 20..34，中心 27 → 命中勾选（与箭头外扩区重叠时勾选优先）
-            runner.click(27, int(_row_center_y(tree, 0)))
+            # antd：switcher 槽 0..24 + marginInlineEnd 4 → 勾选框视觉 28..44，中心 36
+            runner.click(36, int(_row_center_y(tree, 0)))
             assert set(tree.checked_keys) == {"fruit", "apple", "banana"}
 
             runner.pump_frame()
-            # 视觉右缘外 6px（24 命中区外）→ 不切换勾选
-            runner.click(40, int(_row_center_y(tree, 0)))
+            # 外扩命中区 24..48 之外（x=49）→ 不切换勾选
+            runner.click(49, int(_row_center_y(tree, 0)))
             assert set(tree.checked_keys) == {"fruit", "apple", "banana"}
             assert (tree.width, tree.height) == (width_before, height_before)
         finally:

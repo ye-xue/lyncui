@@ -110,9 +110,69 @@ class TestTreeSearch:
             assert search_input.width == tree.width
             row_rects = [r for r in ctx.rects() if abs(r.height - tree.effective_row_height) < 0.01]
             assert row_rects, "选中行应有底色矩形"
-            # antd：高亮是内缩 8px 的圆角块（node-content-wrapper），不是整行
-            inset = tree_metrics()["highlight_inset_x"]
-            assert all(r.width == tree.width - inset * 2 for r in row_rects)
+            # antd：高亮是 node-content-wrapper（switcher 之后，随内容宽度 + paddingInline）
+            wrapper = row_rects[0]
+            metrics = tree_metrics()
+            assert wrapper.x == tree.effective_row_height + metrics["text_gap"]
+            assert wrapper.x + wrapper.width <= tree.width
+        finally:
+            runner.teardown()
+
+    def test_selected_band_geometry_antd(self):
+        """回归：选中首项时高亮曾从 x=8 起画，压住箭头 / 勾选框。
+
+        antd 结构：indent → switcher(24) + margin 4 → checkbox(16) + margin 4 →
+        node-content-wrapper（自带 paddingInline 8 + 圆角，随内容宽度收缩）。
+        """
+        tree = Tree(
+            tree_data=[TreeNode("水果", "fruit", children=[TreeNode("苹果", "apple")])],
+            selected_keys=["fruit"],
+            checkable=True,
+            expanded_keys=["fruit"],
+        )
+        _, runner = _mount(tree)
+        try:
+            ctx = runner.pump_frame()
+            metrics = tree_metrics()
+            row_rects = [r for r in ctx.rects() if abs(r.height - tree.effective_row_height) < 0.01]
+            assert row_rects, "选中行应有底色矩形"
+            band = row_rects[0]
+            slot = tree.effective_row_height
+            expected_x = slot + metrics["text_gap"] + metrics["checkbox_size"] + metrics["checkbox_gap"]
+            assert band.x == expected_x, "高亮必须从 checkbox 之后开始，不能盖住箭头/勾选框"
+            pad = metrics["highlight_inset_x"]
+            text = next(c for c in ctx.calls if c["method"] == "draw_text" and c["text"] == "水果")
+            pad_x = metrics["highlight_inset_x"]
+            assert text["rect"].x == expected_x + pad_x
+            assert band.width == text["rect"].x - expected_x + text["rect"].width + pad
+            # 勾选框在 switcher 槽之后、高亮之前
+            boxes = [
+                r
+                for r in ctx.rects()
+                if abs(r.width - metrics["checkbox_size"]) < 0.01
+                and abs(r.height - metrics["checkbox_size"]) < 0.01
+            ]
+            assert boxes and boxes[0].x == slot + metrics["text_gap"]
+            assert boxes[0].x + boxes[0].width <= band.x
+        finally:
+            runner.teardown()
+
+    def test_tree_select_panel_uses_block_node(self):
+        """antd TreeSelect 下拉内 content wrapper 为 flex:auto（铺满剩余行宽）。"""
+        from tiny_gui.ui import TreeSelect
+
+        select = TreeSelect(tree_data=_nodes())
+        assert select._tree.block_node is True
+        tree = Tree(tree_data=_nodes(), selected_keys=["fruit"], block_node=True)
+        _, runner = _mount(tree)
+        try:
+            ctx = runner.pump_frame()
+            band = next(
+                r
+                for r in ctx.rects()
+                if abs(r.height - tree.effective_row_height) < 0.01
+            )
+            assert band.x + band.width == tree.width
         finally:
             runner.teardown()
 

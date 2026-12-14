@@ -5,6 +5,23 @@
 > **破坏性**：删除静态拖拽区 API（`set_drag_region` / `clear_drag_region`），
 > 改为事件期拖拽 `DragArea`。
 
+### 修复：Tree 选中背景切割箭头 / 压住勾选框、勾选框与文字重叠
+
+此前 Tree 把行高亮画成「整行内缩 8px」的直角色带：`switcher` / 勾选框在色带之外
+或与色带交叠（选中首项时箭头左半被切掉），而勾选框与文字起点都按旧布局（20 / 24）
+绘制，开启 `checkable` 后勾选框直接压在文字上。现对齐 antd v6 Tree 结构：
+
+- 行内顺序为 `indent → switcher 槽位(switcherSize = 行高 24) → 勾选框(16) →
+  node-content-wrapper`，间距统一为 antd 的 `marginInlineEnd = (24 − 16) / 2 = 4`
+  （`tree_metrics()["text_gap"]` 20 → 4、`checkbox_gap` 4）；箭头字形在 24px 槽位内
+  居中，命中区覆盖整个 switcher 槽位。
+- 高亮 / hover 背景改为 **node-content-wrapper 自身**：从勾选框之后开始（不再从
+  x=8 起画），带 `paddingInline = 8` 与圆角 6，默认随内容宽度收缩，不覆盖箭头与勾选框。
+- 新增 `Tree.block_node`（antd `blockNode`）：为 True 时 content-wrapper 铺满剩余行宽；
+  `TreeSelect` 下拉内固定开启（对齐 antd TreeSelect `flex: auto`）。
+- 新增回归：`tests/ui/display/test_tree_p1.py::TestTreeSearch::test_selected_band_geometry_antd`
+  与 `test_tree_select_panel_uses_block_node`，并同步修正勾选 / 箭头命中与 metrics 断言。
+
 ### 修复：Image 预览点击遮罩后叠加多层、越点越黑
 
 预览浮层以缩略图 `Image` 为 `logical_parent`，浮层内的 `CLICK` 会沿声明链冒泡

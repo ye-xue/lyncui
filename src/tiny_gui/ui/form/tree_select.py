@@ -495,6 +495,8 @@ class TreeSelect(ThemeListenerMixin):
             on_select=self._handle_tree_select,
             on_expand=self._handle_tree_expand,
             on_check=self._handle_tree_check,
+            # antd TreeSelect：下拉内 tree node content wrapper flex:auto 铺满剩余行宽
+            block_node=True,
         )
         self._tree = tree
         if self._panel is not None:

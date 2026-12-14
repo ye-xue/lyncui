@@ -1705,8 +1705,9 @@ def _build(theme: Theme) -> Dict[str, _Metrics]:
                 "indent": _TREE_INDENT,
                 "search_pad_y": 4,
                 "search_height": 36,
-                "text_gap": 20,
-                # antd：(rowHeight(24) - checkbox(16)) / 2 = 4
+                # antd：switcher / checkbox 的 marginInlineEnd =
+                # (switcherSize(24) - controlInteractiveSize(16)) / 2 = 4
+                "text_gap": 4,
                 "checkbox_gap": 4,
                 # antd：勾选框尺寸 = controlInteractiveSize = controlHeight/2 = 16
                 "checkbox_size": theme.height_default // 2,
