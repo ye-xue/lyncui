@@ -323,6 +323,11 @@ class Image(Component):
             context.restore_clip()
 
     def _handle_preview_click(self, event):
+        # 只响应缩略图自身的点击：预览浮层以本组件为 logical_parent，浮层内的
+        # 点击会沿声明链冒泡回来。不判 target 会把「点预览大图 / 关闭 / 上一张」
+        # 当成再次点击缩略图，每点一次再叠一层遮罩（越点越黑）。
+        if getattr(event, "target", None) is not self:
+            return
         if not self._preview or not self.visible or self.disabled:
             return
         sources = [self._src] if self._src and not self._load_failed else ([self._fallback_src] if self._fallback_src else [])
@@ -554,6 +559,35 @@ def _show_image_preview(
         # antd 预览遮罩用 colorBgMask（= theme.bg_mask，自带 0.45 alpha），不硬编码
         on_mask_click=close_preview,
     )
+
+    # antd 的 preview body 是 pointer-events:none，只有图片与操作件接收点击，
+    # 其余落回 mask（默认 closable）。这里的 Column / Row 透明区域同样是视觉上的
+    # 遮罩：按下面板空白必须关闭预览，而不是把 CLICK 冒泡给缩略图再开一层。
+    preview_controls = (counter, prev_btn, next_btn, close_btn)
+
+    def _hits_preview_image(event) -> bool:
+        """事件是否落在图片实际绘制区（排除 contain 产生的黑边）。"""
+        if getattr(event, "target", None) is not image:
+            return False
+        abs_x, abs_y = image.get_absolute_position()
+        draw_rect = image._image_draw_rect()
+        x = float(event.raw_x) - float(abs_x)
+        y = float(event.raw_y) - float(abs_y)
+        return (
+            draw_rect.x <= x <= draw_rect.x + draw_rect.width
+            and draw_rect.y <= y <= draw_rect.y + draw_rect.height
+        )
+
+    def _on_preview_press(event):
+        target = getattr(event, "target", None)
+        if _hits_preview_image(event):
+            return
+        if target is not None and any(_is_in_subtree(target, control) for control in preview_controls):
+            return
+        close_preview()
+        event.stop_propagation()
+
+    viewer.on(EventType.MOUSE_DOWN, _on_preview_press)
 
     def _on_preview_key(event):
         """预览键盘补充：ESC 关闭、←/→ 切换（多图）；Enter/Space 由 Button 处理。"""

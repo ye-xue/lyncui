@@ -5,6 +5,20 @@
 > **破坏性**：删除静态拖拽区 API（`set_drag_region` / `clear_drag_region`），
 > 改为事件期拖拽 `DragArea`。
 
+### 修复：Image 预览点击遮罩后叠加多层、越点越黑
+
+预览浮层以缩略图 `Image` 为 `logical_parent`，浮层内的 `CLICK` 会沿声明链冒泡
+回缩略图；缩略图的预览开关未校验 `event.target`，于是点预览大图 / 关闭 / 空白
+backdrop 都会被当成再次点击缩略图，每点一次新增一层 `ModalMask`（0.45 黑遮罩
+叠加，视觉上越点越黑）。现对齐 antd v6 的 preview 行为：
+
+- 缩略图只在**自身**被点击时打开预览；浮层内冒泡回来的 `CLICK` 一律忽略。
+- preview body 的透明区域等价 antd 的 mask（antd 为 `pointer-events: none`，
+  非图片 / 操作件的点击落回遮罩）：面板空白处与 `contain` 留白按下即关闭预览。
+- 关闭 / 上一张 / 下一张按钮点击不再触发重开；预览图片本体不关闭、不叠加。
+- 新增回归：`tests/ui/display/test_image_preview.py` 覆盖内容点击不叠加、关闭
+  按钮不重开、空白 backdrop 关闭、多图切换不叠加。
+
 ### 修复：Menu / ContextMenu 弹层首项贴顶、四边留白不一致
 
 弹层面板此前从 y=0 开始逐行堆叠：hover / 选中背景只在行内上下各缩 1px，
