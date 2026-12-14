@@ -6,6 +6,7 @@ Icon 图标组件功能演示
 
 from tiny_gui.core import Color
 from tiny_gui.ui import Column, Icon, ListView, Row, SizedBox, Text, Window
+from tiny_gui.ui.display import icons as _icons
 from tiny_gui.ui.display.icons import Bell, Heart, Home, Mail, Search, Setting, Star, User
 
 
@@ -54,7 +55,7 @@ def create_demo_window():
             SizedBox(height=30),
             Text(text="3  图标库", font_size=18, strong=True),
             SizedBox(height=10),
-            Text(text="447 个 Ant Design Outlined 图标，按类名直接导入使用", color="info", font_size=12),
+            Text(text=f"{len(_icons.__all__)} 个 Ant Design Outlined 图标，按类名直接导入使用", color="info", font_size=12),
             SizedBox(height=15),
             Row(
                 children=[

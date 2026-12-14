@@ -407,7 +407,6 @@ BUSINESS = [
     "Wallet",
     "Wifi",
     "Woman",
-    "X",
 ]
 
 
