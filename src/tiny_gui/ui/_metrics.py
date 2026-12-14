@@ -308,6 +308,7 @@ _SCHEMA_KEYS: Dict[str, Tuple[str, ...]] = {
         "icon_slot",
         "shortcut_gap",
         "hover_inset",
+        "item_margin_y",
         "indent",
         "base_indent",
         "bar_item_min_width",
@@ -1652,7 +1653,10 @@ def _build(theme: Theme) -> Dict[str, _Metrics]:
                 # 图标槽宽默认 = 字号 + 4（迁移前字面量，随 font_size_base / compact 派生）
                 "icon_slot": theme.font_size_base + 4,
                 "shortcut_gap": 16,
+                # antd `itemMarginInline: marginXXS` = 4（hover 背景左右内缩）；
+                # `itemMarginBlock` 同值：弹层行上下留白 / 相邻行间距（四边等距）
                 "hover_inset": 4,
+                "item_margin_y": 4,
                 # antd `inlineIndent`（默认 24）：inline 子项每级 `paddingLeft` 递增
                 # （rc-menu useDirectionStyle）；首级内容起点仍由 base_indent 承担
                 "indent": 24,

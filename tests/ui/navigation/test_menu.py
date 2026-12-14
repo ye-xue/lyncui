@@ -24,6 +24,8 @@ from ..display._spy_context import SpyContext
 
 # B2：分割线高度改由 menu metrics 提供（默认 9，与迁移前字面量一致）
 DIVIDER_HEIGHT = menu_metrics()["divider_height"]
+# antd itemMarginBlock：弹层行上下留白 / 行间距（与 hover 背景左右内缩 hover_inset 同值）
+ITEM_MARGIN_Y = menu_metrics()["item_margin_y"]
 
 
 class TestMenuItem:
@@ -404,15 +406,77 @@ class TestMenuDivider:
 
         panel = menu._overlay.root_panel
         item_h = menu._get_item_height()
-        assert panel.height == 2 * item_h + DIVIDER_HEIGHT
+        # 上下留白 + 行间距（n + 1 段）与内容行一起决定面板高度
+        assert panel.height == 2 * item_h + DIVIDER_HEIGHT + 4 * ITEM_MARGIN_Y
 
         ax, ay = panel.get_absolute_position()
-        assert panel.index_at(ax + 1, ay + item_h + 1) == 1
-        assert panel._item_at_local(1, item_h + 1) == (None, -1)
+        divider_y = panel.row_top(1) + 1
+        assert panel.index_at(ax + 1, ay + divider_y) == 1
+        assert panel._item_at_local(1, divider_y) == (None, -1)
 
         # 分割线下方叶子仍可点击选中（行偏移按细线行累计）
-        runner.click(int(ax + panel.width / 2), int(ay + item_h + DIVIDER_HEIGHT + item_h / 2))
+        runner.click(
+            int(ax + panel.width / 2),
+            int(ay + panel.row_top(2) + item_h / 2),
+        )
         assert menu.active_key == "p2"
+
+
+class TestMenuPopupItemInsets:
+    """弹层行与面板边框的四边留白一致（回归：首行贴顶 + hover 背景上 1px / 左右 4px）。"""
+
+    def test_row_margins_match_hover_inset(self, headless_runner):
+        menu = Menu(
+            items=[
+                MenuItem(
+                    key="products",
+                    label="产品",
+                    children=[
+                        MenuItem(key="p1", label="项目一"),
+                        MenuItem(key="p2", label="项目二"),
+                    ],
+                )
+            ],
+            mode=MenuMode.HORIZONTAL,
+        )
+        window = Window(title="T", width=400, height=300, child=menu)
+        runner = headless_runner(window)
+        runner.pump_frame()
+        menu._open_popup(menu._items[0])
+        runner.pump_frame()
+        panel = menu._overlay.root_panel
+
+        margin_y = menu_metrics()["item_margin_y"]
+        inset_x = menu_metrics()["hover_inset"]
+        item_h = panel.item_height
+        assert margin_y == inset_x  # antd itemMarginBlock == itemMarginInline
+        # 首行到顶边 / 末行到底边的距离 = hover 背景到左右边框的距离
+        assert panel.row_top(0) == pytest.approx(margin_y)
+        assert panel.content_height - (panel.row_top(1) + item_h) == pytest.approx(margin_y)
+        assert panel.height == panel.content_height
+        # 相邻行之间同样是这个间距（antd 相邻 margin 合并）
+        assert panel.row_top(1) - (panel.row_top(0) + item_h) == pytest.approx(margin_y)
+
+        # hover 首行：背景矩形上 / 左 / 右到面板边框的距离一致
+        ax, ay = panel.get_absolute_position()
+        runner.move_mouse(
+            int(ax + panel.width / 2),
+            int(ay + panel.row_top(0) + item_h / 2),
+        )
+        ctx = runner.pump_frame()
+        backgrounds = [
+            call["rect"]
+            for call in ctx.find_calls("draw_rectangle")
+            if call["rect"].x == pytest.approx(inset_x)
+            and call["rect"].width == pytest.approx(panel.width - 2 * inset_x)
+            and call["rect"].height == pytest.approx(item_h)
+        ]
+        assert backgrounds, "hover 行背景应左右内缩 hover_inset、高度为整行"
+        background = backgrounds[0]
+        assert background.y == pytest.approx(margin_y)
+        assert background.x == pytest.approx(inset_x)
+        assert background.width == pytest.approx(panel.width - 2 * inset_x)
+        assert panel.width - (background.x + background.width) == pytest.approx(inset_x)
 
 
 class TestMenuHorizontal:
@@ -492,7 +556,7 @@ class TestMenuHorizontal:
     def _row_center(panel, row):
         """面板第 row 行的窗口中心坐标。"""
         ax, ay = panel.get_absolute_position()
-        return int(ax + panel.width / 2), int(ay + (row + 0.5) * panel.item_height)
+        return int(ax + panel.width / 2), int(ay + panel.row_top(row) + panel.item_height / 2)
 
     def test_open_popup_on_leaf_noop(self):
         m = self._make_menu()
@@ -571,7 +635,8 @@ class TestMenuHorizontal:
         assert px == mx + menu._get_popup_anchor_offset(menu._items[1])
         assert py == my + menu.height + _POPUP_GAP
         assert panel.width == menu._get_popup_width(menu._items[1].children)
-        assert panel.height == 4 * menu._get_item_height()
+        assert panel.height == panel.content_height
+        assert panel.height == 4 * menu._get_item_height() + 5 * ITEM_MARGIN_Y
         assert panel.width < window.width
 
     def test_root_panel_is_not_fullscreen_hit_area(self, headless_runner):
@@ -592,7 +657,8 @@ class TestMenuHorizontal:
         menu = self._make_menu()
         window, runner = self._open(headless_runner, menu)
         panel = menu._overlay.root_panel
-        assert panel.height == 4 * menu._get_item_height()
+        assert panel.height == panel.content_height
+        assert panel.height == 4 * menu._get_item_height() + 5 * ITEM_MARGIN_Y
 
         runner.resize(400, 120)
         runner.pump_frame()
@@ -641,7 +707,7 @@ class TestMenuHorizontal:
         assert sub.parent_item.key == "p-mobile"
         sx, sy = sub.get_absolute_position()
         assert sx == rx + root_panel.width + _POPUP_GAP
-        assert sy == ry + menu._get_item_height()
+        assert sy == ry + root_panel.row_top(1)
 
         # hover 回无子菜单的行 → 收起更深层
         runner.move_mouse(*self._row_center(root_panel, 0))
@@ -672,7 +738,7 @@ class TestMenuHorizontal:
         sub = menu._overlay._panels[1]
         sx, sy = sub.get_absolute_position()
         assert sx == rx - sub.width - _POPUP_GAP
-        assert sy == ry + menu._get_item_height()
+        assert sy == ry + root_panel.row_top(1)
         assert sx >= _WINDOW_MARGIN
 
     def test_panel_index_at(self, headless_runner):
@@ -680,7 +746,7 @@ class TestMenuHorizontal:
         _window, _runner = self._open(headless_runner, menu)
         panel = menu._overlay.root_panel
         ax, ay = panel.get_absolute_position()
-        assert panel.index_at(ax + 1, ay + panel.item_height + 1) == 1
+        assert panel.index_at(ax + 1, ay + panel.row_top(1) + 1) == 1
         assert panel.index_at(ax + 1, ay - 5) == -1
 
     def test_panel_click_selects_leaf(self, headless_runner):
@@ -1033,7 +1099,7 @@ class TestMenuLongPopupList:
         assert py == my + menu.height + _POPUP_GAP
         assert py + panel.height <= win.height - _WINDOW_MARGIN
         assert panel.can_scroll() is True
-        assert panel.content_height == self.N * item_h
+        assert panel.content_height == self.N * item_h + (self.N + 1) * ITEM_MARGIN_Y
 
     def test_rows_beyond_fold_unhittable_without_scroll(self, headless_runner):
         menu, _win, _runner, panel = self._make(headless_runner)
@@ -1154,13 +1220,14 @@ class TestMenuSubmenuAlignment:
         root = menu._overlay.root_panel
         item_h = menu_metrics()["item_height"]
         ax, ay = root.get_absolute_position()
-        runner.move_mouse(int(ax + root.width / 2), int(ay + 5.5 * item_h))
+        row_y = root.row_top(5)
+        runner.move_mouse(int(ax + root.width / 2), int(ay + row_y + item_h / 2))
         runner.pump_frame()
 
         sub = menu._overlay.deepest_panel
         assert sub is not None and sub is not root
         _sx, sy = sub.get_absolute_position()
-        row_bottom = ay + 6 * item_h
+        row_bottom = ay + row_y + item_h
         assert sy + sub.height == row_bottom
         assert sub.can_scroll() is True
         assert sy >= _WINDOW_MARGIN
@@ -2163,7 +2230,7 @@ class TestMenuVerticalMode:
         runner.move_mouse(*self._row_center(menu))
         runner.pump_frame()
         panel = menu._overlay.root_panel
-        assert panel.content_height == 20 * menu_metrics()["item_height"]
+        assert panel.content_height == 20 * menu_metrics()["item_height"] + 21 * ITEM_MARGIN_Y
         assert panel.height < panel.content_height
 
         px, py = panel.get_absolute_position()

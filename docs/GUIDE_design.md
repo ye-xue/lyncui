@@ -1113,6 +1113,11 @@ antd 的四个价值观不是口号，可以直接转成所有组件的评审问
 > ListView 行高 schema）、Text 二级语义色（antd `colorTextDescription` = tertiary 45%，
 > 与 §2.2 文档「二级 65%」冲突）。
 
+> 2026-12-14 Menu 弹层：补 antd `itemMarginBlock`（`marginXXS` = 4，与 hover 背景
+> 左右内缩 `itemMarginInline` 同值）。此前行紧贴面板顶边、hover 背景上 1px / 左右 4px，
+> 首项到上边框的距离明显小于左右；现首行 / 末行到边框、相邻行之间均为 4px
+> （metrics `item_margin_y`，Menu 与 ContextMenu 共用）。
+
 ---
 
 ## 8. 验收与回归

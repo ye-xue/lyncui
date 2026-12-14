@@ -120,6 +120,8 @@ MENU_EXTRA = {
     "icon_slot": 18,
     "shortcut_gap": 16,
     "hover_inset": 4,
+    # antd itemMarginBlock：弹层行上下留白 / 行间距（与 itemMarginInline 同值）
+    "item_margin_y": 4,
     "indent": 24,
     "base_indent": 20,
     "bar_item_min_width": 40,

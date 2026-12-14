@@ -3,6 +3,7 @@
 from tiny_gui.core.events import EventType
 from tiny_gui.theme import theme_manager
 from tiny_gui.ui import Button, Column, ContextMenu, Window
+from tiny_gui.ui._metrics import menu_metrics
 from tiny_gui.ui.navigation._menu_items import POPUP_GAP
 from tiny_gui.ui.navigation._menu_panel import _AUTO_CLOSE_DELAY_MS
 from tiny_gui.ui.navigation.menu import MenuItem
@@ -53,7 +54,8 @@ class TestContextMenuGeometry:
         assert isinstance(menu, ContextMenu)
         assert menu.get_absolute_position() == (40, 50)
         assert menu.width >= 160
-        assert menu.height == 3 * 32
+        # 3 行 32 + 上下留白与行间距（antd itemMarginBlock = 4，共 n + 1 段）
+        assert menu.height == 3 * 32 + 4 * menu_metrics()["item_margin_y"]
         assert handle.is_open is True
 
     def test_flips_above_when_no_space_below(self, headless_runner):
@@ -578,7 +580,7 @@ class TestContextMenuScroll:
     def test_long_list_panel_capped_and_scrollable(self, headless_runner):
         win, _runner, menu, items = self._make(headless_runner)
         assert menu.height == win.height - 2 * menu.VIEWPORT_MARGIN
-        assert menu.content_height == len(items) * menu.item_height
+        assert menu.content_height == len(items) * menu.item_height + (len(items) + 1) * menu_metrics()["item_margin_y"]
         assert menu.can_scroll() is True
 
     def test_wheel_scrolls_and_keeps_menu_open(self, headless_runner):

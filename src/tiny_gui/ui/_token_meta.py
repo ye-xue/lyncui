@@ -205,6 +205,7 @@ TOKEN_META: Dict[str, Dict[str, TokenMeta]] = {
             "icon_slot",
             "shortcut_gap",
             "hover_inset",
+            "item_margin_y",
             "indent",
             "base_indent",
             "bar_item_min_width",

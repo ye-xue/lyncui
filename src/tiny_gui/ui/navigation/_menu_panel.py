@@ -46,10 +46,15 @@ _SCROLLBAR_WIDTH = 3
 
 
 def menu_panel_content_height(host: "MenuPanelHost", items: List[MenuItem]) -> float:
-    """菜单项列表的完整内容高度（未按可用高度裁剪）。"""
+    """菜单项列表的完整内容高度（含上下留白与行间距，未按可用高度裁剪）。"""
+    if not items:
+        return 0.0
+    margin_y = float(menu_metrics()["item_margin_y"])
     divider_h = float(menu_metrics()["divider_height"])
     item_h = host.menu_item_height()
-    return sum(divider_h if is_divider_item(item) else item_h for item in items)
+    rows_h = sum(divider_h if is_divider_item(item) else item_h for item in items)
+    # antd itemMarginBlock：首行 / 末行到面板边缘留白 = 相邻行间距（margin 合并）
+    return 2 * margin_y + rows_h + margin_y * (len(items) - 1)
 
 
 def vertical_fit(
@@ -245,9 +250,19 @@ class MenuPanel(OverlayComponent):
     def _row_height(self, item: MenuItem) -> float:
         return float(menu_metrics()["divider_height"]) if is_divider_item(item) else self.item_height
 
+    def _item_margin_y(self) -> float:
+        """弹层行上下留白 / 相邻行间距（antd ``itemMarginBlock`` = 4）。
+
+        与 hover 背景左右内缩 ``hover_inset``（antd ``itemMarginInline``）同值：
+        首行背景到面板上边框的距离与到左右边框的距离一致（此前行贴面板顶边、
+        hover 背景只留 1px，视觉上「上小下大」）。
+        """
+        return float(menu_metrics()["item_margin_y"])
+
     def row_top(self, index: int) -> float:
-        """第 index 行的顶部 y（行高逐行累加，分割线行更矮）。"""
-        return sum(self._row_height(it) for it in self.items[:index])
+        """第 index 行的顶部 y（含上下留白与行间距，分割线行更矮）。"""
+        margin_y = self._item_margin_y()
+        return margin_y + sum(self._row_height(it) for it in self.items[:index]) + margin_y * index
 
     @property
     def max_height(self) -> Optional[float]:
@@ -276,8 +291,12 @@ class MenuPanel(OverlayComponent):
 
     @property
     def content_height(self) -> float:
-        """全部行的总高度（未按面板高度裁剪）。"""
-        return sum(self._row_height(it) for it in self.items)
+        """全部行的总高度（含上下留白与行间距，未按面板高度裁剪）。"""
+        if not self.items:
+            return 0.0
+        margin_y = self._item_margin_y()
+        rows_h = sum(self._row_height(it) for it in self.items)
+        return 2 * margin_y + rows_h + margin_y * (len(self.items) - 1)
 
     @property
     def max_scroll(self) -> float:
@@ -349,12 +368,13 @@ class MenuPanel(OverlayComponent):
         content_y = ly + self.scroll_offset
         if content_y < 0 or content_y > self.content_height:
             return -1
-        top = 0.0
+        margin_y = self._item_margin_y()
+        top = margin_y
         for i, item in enumerate(self.items):
             bottom = top + self._row_height(item)
             if top <= content_y < bottom:
                 return i
-            top = bottom
+            top = bottom + margin_y
         return -1
 
     def index_at(self, mx: float, my: float) -> int:
@@ -501,6 +521,7 @@ class MenuPanel(OverlayComponent):
         metrics = menu_metrics()
         hover_inset = float(metrics["hover_inset"])
         arrow_size = float(metrics["arrow_size"])
+        margin_y = self._item_margin_y()
 
         # 弹层表面 = colorBgElevated + 次级阴影 + 表面圆角（浮层语言统一：阴影表达
         # 层级，不再用 1px 描边）。阴影走 ``_shadow`` 位图缓存，长面板稳定帧只 blit。
@@ -521,13 +542,14 @@ class MenuPanel(OverlayComponent):
         context.save_clip()
         context.clip_rect(0, 0, self.width, self.height)
         try:
-            row_y = -self.scroll_offset
+            # 首行距面板顶边 = 行上下留白（与 hover 背景左右内缩同值）
+            row_y = margin_y - self.scroll_offset
             for i, item in enumerate(self.items):
                 if row_y >= self.height:
                     break
                 row_h = self._row_height(item)
                 if row_y + row_h <= 0:
-                    row_y += row_h
+                    row_y += row_h + margin_y
                     continue
 
                 # 独立分割项（空标签 + divided）：整行就是一根线
@@ -541,7 +563,7 @@ class MenuPanel(OverlayComponent):
                         ),
                         fill_color=divider_color,
                     )
-                    row_y += row_h
+                    row_y += row_h + margin_y
                     continue
 
                 is_active = item.key == active_key
@@ -558,12 +580,14 @@ class MenuPanel(OverlayComponent):
                 # antd 语义：hover = controlItemBgHover；选中/激活 = controlItemBgActive；
                 # danger 项 hover 使用 error_bg（与 inline 一致）
                 if is_active or is_hovered:
+                    # divided 项顶部的分割线不参与高亮（行内 1px 让位给分割线）
+                    bg_top = divider_width if (item.divided and i > 0) else 0.0
                     context.draw_rectangle(
                         Rect(
                             hover_inset,
-                            row_y + 1,
+                            row_y + bg_top,
                             self.width - 2 * hover_inset,
-                            row_h - 2,
+                            row_h - bg_top,
                         ),
                         fill_color=(
                             tokens["item_selected_bg"]
@@ -669,7 +693,7 @@ class MenuPanel(OverlayComponent):
                     arrow.update_absolute_position()
                     arrow.paint(context)
 
-                row_y += row_h
+                row_y += row_h + margin_y
         finally:
             context.restore_clip()
 

@@ -5,6 +5,24 @@
 > **破坏性**：删除静态拖拽区 API（`set_drag_region` / `clear_drag_region`），
 > 改为事件期拖拽 `DragArea`。
 
+### 修复：Menu / ContextMenu 弹层首项贴顶、四边留白不一致
+
+弹层面板此前从 y=0 开始逐行堆叠：hover / 选中背景只在行内上下各缩 1px，
+而左右缩 4px（`hover_inset`），首项到面板上边框的距离明显小于到左右边框，
+「选项贴着边框」。按 antd v6 `itemMarginBlock`（= `marginXXS` 4，与
+`itemMarginInline` 同值）补齐行上下留白与行间距：
+
+- 新增 `menu_metrics()["item_margin_y"]`（默认 4；ComponentToken 公开，可经
+  `components.Menu.item_margin_y` 覆盖），面板内容高度 / `row_top()` / 滚动 /
+  命中（`_row_at`）统一计入：首行到上边框、末行到下边框、相邻行之间均为 4px。
+- hover / 选中背景改为整行高度（去掉上下各 1px 内缩）；`divided` 项顶部的
+  分割线仍让位 1px，不被高亮覆盖。
+- Menu（水平 / 垂直 / 收起弹层）与 ContextMenu 共用该几何；`vertical_fit` /
+  级联子面板对齐改走 `row_top()`，无需另行偏移。
+- 新增回归：`tests/ui/navigation/test_menu.py::TestMenuPopupItemInsets::
+  test_row_margins_match_hover_inset`（首行背景到上 / 左 / 右边一致、末行到底边
+  一致、相邻行间距一致）。
+
 ### 修复：浮层盖住标题栏拖拽区时内容不可交互
 
 静态拖拽区在 `WM_NCHITTEST` 返回 `HTCAPTION`，该区域的鼠标消息全部变成非客户区
