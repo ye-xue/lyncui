@@ -301,6 +301,36 @@ class Collapse(FocusableMixin, Component):
     def _get_header_height(self) -> float:
         return float(resolve_component_tokens("Collapse")["header_height"])
 
+    def _content_pad(self) -> float:
+        return float(collapse_metrics()["content_padding"])
+
+    def _header_tops(self) -> List[float]:
+        """各面板表头 top 坐标（与 ``layout`` 的行进量同源）。
+
+        每个表头下方占用 ``(内容高 + contentPadding×2) × 展开进度``：内容区四边
+        内边距同样计入高度。命中 / 悬停 / 焦点环必须复用这里的几何——历史事故
+        是各写一份累加且漏掉 ``contentPadding×2``，展开首项后下方表头整体上移
+        32px，点击第二个表头会命中第三个。
+        """
+        header_h = self._get_header_height()
+        content_pad = self._content_pad()
+        tops: List[float] = []
+        y = 0.0
+        for item in self._items:
+            tops.append(y)
+            y += header_h
+            if item.children is not None:
+                y += (item.children.height + content_pad * 2) * item._progress
+        return tops
+
+    def _header_index_at(self, local_y: float) -> int:
+        """局部 y 命中的表头索引（-1 = 落在内容区 / 表头之间）。"""
+        header_h = self._get_header_height()
+        for index, top in enumerate(self._header_tops()):
+            if top <= local_y < top + header_h:
+                return index
+        return -1
+
     def _handle_mouse_move(self, event):
         if not hasattr(event, "mouse") or not event.mouse:
             return
@@ -310,17 +340,7 @@ class Collapse(FocusableMixin, Component):
                 self.set_cursor(CursorType.ARROW)
                 self.request_repaint()
             return
-        local_y = event.local_y
-        header_h = self._get_header_height()
-        idx = -1
-        y_offset = 0.0
-        for i, item in enumerate(self._items):
-            if y_offset <= local_y < y_offset + header_h:
-                idx = i
-                break
-            y_offset += header_h
-            if item.children:
-                y_offset += item.children.get_preferred_size()[1] * item._progress
+        idx = self._header_index_at(event.local_y)
         if idx != self._hovered_index:
             self._hovered_index = idx
             if idx >= 0 and not self._items[idx].disabled:
@@ -338,20 +358,15 @@ class Collapse(FocusableMixin, Component):
     def _handle_mouse_down(self, event):
         if not hasattr(event, "mouse") or not event.mouse or self.disabled:
             return
-        local_y = event.local_y
-        header_h = self._get_header_height()
-        y_offset = 0.0
-        for i, item in enumerate(self._items):
-            if y_offset <= local_y < y_offset + header_h:
-                if not item.disabled:
-                    # 鼠标与键盘共用焦点：点击表头请求焦点并对齐焦点索引
-                    self._focus_item_index = i
-                    self.request_focus()
-                    self._toggle_key(item.key)
-                break
-            y_offset += header_h
-            if item.children:
-                y_offset += item.children.get_preferred_size()[1] * item._progress
+        index = self._header_index_at(event.local_y)
+        if index < 0:
+            return
+        item = self._items[index]
+        if not item.disabled:
+            # 鼠标与键盘共用焦点：点击表头请求焦点并对齐焦点索引
+            self._focus_item_index = index
+            self.request_focus()
+            self._toggle_key(item.key)
 
     def _toggle_key(self, key: str):
         expanded = key in self._active_keys
@@ -370,21 +385,25 @@ class Collapse(FocusableMixin, Component):
 
     def get_preferred_size(self) -> Tuple[float, float]:
         header_h = self._get_header_height()
+        content_pad = self._content_pad()
         total_h = header_h * len(self._items)
         max_w = 300.0
         for item in self._items:
             if item.children:
                 child_w, child_h = item.children.get_preferred_size()
-                total_h += child_h * item._progress
-                max_w = max(max_w, child_w)
+                # 内容区四边 contentPadding 与 layout 的占用高度一致
+                total_h += (child_h + content_pad * 2) * item._progress
+                max_w = max(max_w, child_w + content_pad * 2)
         return (max_w, total_h)
 
     def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
         header_h = self._get_header_height()
-        content_pad = float(collapse_metrics()["content_padding"])
+        content_pad = self._content_pad()
         total_h = 0.0
         max_child_w = 0.0
 
+        # 表头行进量 = header_h + (内容高 + content_pad×2) × 进度；
+        # _header_tops() 复用同一公式（命中 / 悬停 / 焦点环），改这里要同步。
         for item in self._items:
             total_h += header_h
             if item.children:
@@ -452,7 +471,7 @@ class Collapse(FocusableMixin, Component):
 
     def render(self, context: IGraphicsContext):
         header_h = self._get_header_height()
-        content_pad = float(collapse_metrics()["content_padding"])
+        content_pad = self._content_pad()
         y_offset = 0.0
 
         for i, item in enumerate(self._items):
@@ -484,19 +503,14 @@ class Collapse(FocusableMixin, Component):
             return
         tokens = resolve_component_tokens("Collapse")
         header_h = self._get_header_height()
-        header_y = 0.0
-        for i, item in enumerate(self._items):
-            if i == self._focus_item_index:
-                paint_focus_ring(
-                    context,
-                    Rect(1.0, header_y + 1.0, max(0.0, self.width - 2.0), header_h - 2.0),
-                    float(tokens["border_radius"]),
-                    border_width=float(tokens["border_width"]),
-                )
-                return
-            header_y += header_h
-            if item.children and item._progress > 0:
-                header_y += item.children.get_preferred_size()[1] * item._progress
+        tops = self._header_tops()
+        header_y = tops[self._focus_item_index]
+        paint_focus_ring(
+            context,
+            Rect(1.0, header_y + 1.0, max(0.0, self.width - 2.0), header_h - 2.0),
+            float(tokens["border_radius"]),
+            border_width=float(tokens["border_width"]),
+        )
 
     def _render_header(
         self, context: IGraphicsContext, index: int, item: CollapseItem, y_offset: float, header_h: float

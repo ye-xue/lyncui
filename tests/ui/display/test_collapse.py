@@ -140,6 +140,38 @@ class TestCollapse:
         c._anim_ctrl.on_animation_frame(AnimationFrame(timestamp=0, delta_time=0.3))
         assert item._progress == pytest.approx(0.0)
 
+    def test_click_second_header_after_first_expanded_toggles_second(self):
+        """回归：展开首项后，点击第二个表头必须切换第二项，不能命中第三项。
+
+        历史事故：命中偏移漏算内容区 ``contentPadding×2``，展开首项后下方表头
+        的命中区域整体上移 32px，点击第二个表头下半部会落到第三个表头上。
+        """
+        items = [
+            CollapseItem(label="A", key="a", children=Text(text="内容A")),
+            CollapseItem(label="B", key="b", children=Text(text="内容B")),
+            CollapseItem(label="C", key="c", children=Text(text="内容C")),
+        ]
+        c = Collapse(items=items, active_key=["a"])
+        c.layout(BoxConstraints(0, 500, 0, 500))
+        header_h = c._get_header_height()
+        pad = collapse_metrics()["content_padding"]
+        # 与 layout 同源的表头 top：表头 + (内容高 + 上下 contentPadding) × 进度
+        second_top = header_h + (items[0].children.height + pad * 2) * items[0]._progress
+        event = type("E", (), {"local_y": second_top + header_h * 0.8, "mouse": object()})()
+        c._handle_mouse_down(event)
+        assert c.active_key == ["a", "b"]
+
+    def test_preferred_height_matches_layout_with_expanded_content(self):
+        child = Text(text="内容")
+        items = [CollapseItem(label="A", key="a", children=child)]
+        c = Collapse(items=items, active_key=["a"])
+        header_h = c._get_header_height()
+        pad = collapse_metrics()["content_padding"]
+        _, pref_h = c.get_preferred_size()
+        assert pref_h == pytest.approx(header_h + (child.get_preferred_size()[1] + pad * 2))
+        _, layout_h = c.layout(BoxConstraints(0, 500, 0, 500))
+        assert layout_h == pytest.approx(pref_h)
+
     def test_layout_uses_progress_height(self):
         child = Text(text="内容")
         items = [CollapseItem(label="A", key="a", children=child)]
