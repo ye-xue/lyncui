@@ -123,13 +123,15 @@ class StoreNode:
     读取标量返回原值；读取嵌套 dict/list 返回按 key 缓存的子 StoreNode，
     保证同一路径多次读取得到同一 wrapper。
 
-    **子代理失效边界**：父容器被整体替换、删除，或列表发生结构性插入/
-    删除/重排后，旧子代理即失效（其 raw 已不属于 store 当前树）：
+    **子代理失效边界**：父容器被整体替换、删除，或列表发生结构性插入/删除
+    （含无法按 key 对齐的索引式重排）后，旧子代理即失效（其 raw 已不属于
+    store 当前树）：
     - **读取**返回脱离树的快照（仍是旧 raw，不再反映 store 后续变化）；
     - **写入/结构操作**（赋值、删除、append/insert/remove/pop/clear、
       set_store 路径下钻等）抛 ``RuntimeError``，避免静默写孤儿数据。
     需要继续操作时请通过父 store 重新读取获得新代理。
-    ``reconcile`` 在容器类型不变且未重排时原地更新，已持有的子代理保持有效；
+    ``reconcile`` 在容器类型不变时原地更新；按 key 对齐的列表重排只移动索引，
+    wrapper 随 raw 身份移动到新索引，已持有的子代理同样保持有效；
     ``unwrap`` 是显式逃逸口（返回 raw，不做失效检查）。
 
     **键名与方法名冲突**：``store.items`` 等属性读取优先命中代理方法；
@@ -607,13 +609,34 @@ class StoreNode:
                 changed_order = order != list(range(len(raw)))
                 if changed_order:
                     self._raw[:] = [raw[index] for index in order]
-                    self._drop_children_from(0)
+                    self._rekey_children_after_reorder()
                     self._notify_index_shift(0)
                     self._bump_self()
                 for index, value in enumerate(data):
                     self._reconcile_value(index, self._raw[index], value)
                 return
         self._apply_list_diff(data, self._reconcile_value)
+
+    def _rekey_children_after_reorder(self) -> None:
+        """列表重排后按 raw 身份把子 wrapper 移到新索引（引用保留语义）
+
+        ``reconcile`` 的引用保留承诺要求未变项保留子代理：重排只是索引位移，
+        旧 wrapper 的 raw 仍在当前树中，因此移动 wrapper 而不是让它失效
+        （旧的行为会丢弃全部 wrapper，导致已持有 item 代理的闭包写入抛
+        ``RuntimeError``，如 ``For`` 行内 ``on_click``）。
+        """
+        raw = self._raw
+        assert isinstance(raw, list)
+        buckets: Dict[int, List["StoreNode"]] = {}
+        for child in self._children.values():
+            buckets.setdefault(id(child._raw), []).append(child)
+        new_children: Dict[Any, "StoreNode"] = {}
+        for index, value in enumerate(raw):
+            bucket = buckets.get(id(value))
+            if bucket:
+                new_children[index] = bucket.pop(0)
+        # 未匹配的 wrapper 不会出现在新映射中；reorder 分支是排列，正常不会发生
+        self._children = new_children
 
     def _reconcile_value(self, key: Any, old: Any, new: Any) -> None:
         if isinstance(old, dict) and isinstance(new, dict):

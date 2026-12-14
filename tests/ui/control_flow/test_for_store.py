@@ -1,7 +1,8 @@
 """For 集成 store 列表测试
 
-覆盖：结构变化只增删对应子组件 / key 对齐移动复用行 / 字段突变不重建行 /
-行内 memo 细粒度更新 / 整体替换重建该行 / 数据源切换 / unmount 清理订阅。
+覆盖：结构变化增删子组件（位移行重建并使用活代理）/ key 对齐移动复用行 /
+字段突变不重建行 / 行内 memo 细粒度更新 / 整体替换重建该行 / 数据源切换 /
+unmount 清理订阅。
 """
 
 from tiny_gui import create_memo, create_signal
@@ -57,18 +58,50 @@ def test_store_append_creates_single_child():
     assert f.children[:3] == originals, "现有行实例应复用"
 
 
-def test_store_remove_unmounts_single_child():
-    """remove：只卸载被移除的行，其余行复用"""
+def test_store_remove_keeps_rows_before_removal():
+    """remove 末项：无 index 位移的行复用，仅卸载被移除的行"""
     todos, _ = _make_todos()
     f, created = _build_for(todos)
     f.mount()
     originals = list(f.children)
 
+    todos.remove({"id": 3, "text": "C", "done": False})
+
+    assert [c.text for c in f.children] == ["A", "B"]
+    assert created == [1, 2, 3], "无 index 位移时不应重跑 builder"
+    assert f.children == originals[:2]
+
+
+def test_store_remove_rebuilds_shifted_rows_with_live_proxies():
+    """回归：remove 后 index 位移的行重建，行内回调持有活代理可继续写入
+
+    旧实现按底层 raw 身份复用行，builder 闭包保留的 store 子代理已被父列表的
+    结构性删除失效；删除后再点其它行的「切换」按钮抛 RuntimeError，界面不再更新
+    （demo_store 复现）。
+    """
+    todos, _ = _make_todos()
+    proxies = {}
+
+    def render(item):
+        proxies[item["id"]] = item
+        return Text(
+            text=create_memo(lambda: f"{'✓' if item['done'] else '○'} {item['text']}")
+        )
+
+    f = For(each=todos, key=lambda item: item["id"], builder=render)
+    f.mount()
+
     todos.remove({"id": 1, "text": "A", "done": False})
 
-    assert [c.text for c in f.children] == ["B", "C"]
-    assert created == [1, 2, 3], "移除不应重跑任何 builder"
-    assert f.children == originals[1:]
+    assert [c.text for c in f.children] == ["○ B", "○ C"]
+    assert proxies[1].is_detached is True, "被删除项的旧代理应失效"
+    assert proxies[2].is_detached is False, "位移行的 builder 应拿到活代理"
+    assert proxies[3].is_detached is False
+
+    # 行内回调（builder 闭包）继续写入不再抛错，行内 memo 同步更新
+    proxies[2]["done"] = True
+    proxies[3]["done"] = True
+    assert [c.text for c in f.children] == ["✓ B", "✓ C"]
 
 
 def test_store_move_reuses_children_by_key():

@@ -320,6 +320,24 @@ def test_reconcile_reference_reuse():
     assert data["items"][1]["n"] == 99
 
 
+def test_reconcile_reorder_keeps_child_proxies():
+    """reconcile 按 key 对齐重排：子代理随 raw 身份移到新索引，不失效"""
+    data, set_data = create_store({"items": [{"id": 1, "n": 1}, {"id": 2, "n": 2}]})
+
+    first = data["items"][0]
+    second = data["items"][1]
+
+    set_data(reconcile({"items": [{"id": 2, "n": 2}, {"id": 1, "n": 1}]}))
+
+    assert data["items"][0] is second, "重排后的索引应指向随 raw 移动的 wrapper"
+    assert data["items"][1] is first
+    assert first.is_detached is False, "未变项的子代理在重排后保持有效"
+    assert second.is_detached is False
+
+    first["n"] = 10
+    assert data["items"][1]["n"] == 10, "旧代理写入仍落在 store 当前树中"
+
+
 def test_reconcile_replaces_when_type_changes():
     """reconcile：类型变化（dict → 标量）替换子代理"""
     data, set_data = create_store({"items": [{"id": 1, "n": 1}]})

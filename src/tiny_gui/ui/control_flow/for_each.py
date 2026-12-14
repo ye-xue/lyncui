@@ -10,7 +10,7 @@ from typing import Any, Callable, Dict, Optional, cast
 from ...core import Rect
 from ...core.logger import logger
 from ...core.reactive import Owner, create_effect, untrack
-from ...core.store import is_store, unwrap
+from ...core.store import is_store
 from ...theme import theme_manager
 from ..core import Component
 from ..motion import MotionValue
@@ -49,10 +49,15 @@ class For(Component):
     支持 key 函数用于复用已存在的子组件（类似 Vue 的 :key）。
 
     复用策略（SolidJS For 语义）：
-    - key 相同、item 引用未变且 index 未变（同一对象、位置不变）→ 复用子组件，保留状态
+    - key 相同、item 对象身份未变且 index 未变（同一对象、位置不变）→ 复用子组件，保留状态
     - key 相同但 item 是新对象（数据已更新）→ 重新调用 builder 替换子组件
       （注意：该行内部状态不保留。若需保留行内状态，请保持 item 引用稳定，
       把会变化的字段做成 Signal getter 传给子组件属性实现细粒度更新）
+    - store 数据源在列表结构性插入/删除（以及未按 key 对齐的重排）后，原有
+      item 子代理会失效（见 ``core.store.StoreNode`` 的「子代理失效边界」）；
+      For 以**传入 builder 的 item 对象身份**判定复用，失效代理会让该行重建，
+      builder 重新拿到当前 store 中的活代理——行内
+      ``on_click=lambda: item[...] = ...`` 写入不会命中已失效的旧代理。
     - builder 接收 index 时，列表移动导致 index 变化 → 重建该项，保证序号渲染正确
     - key 新增 → 创建子组件
     - key 移除 → 卸载子组件
@@ -248,7 +253,9 @@ class For(Component):
         self._accepts_index_cache = None
         self._store_cleanup: Optional[Callable[[], None]] = None
         self._item_map: Dict[Any, Component] = {}
-        self._item_source_map: Dict[Any, Any] = {}
+        # key → 传给 builder 的 item 对象（普通列表为元素，store 列表为路径子代理）
+        # 复用判定要求身份一致：旧代理失效后必须重建该行，builder 才会拿到活代理
+        self._item_proxy_map: Dict[Any, Any] = {}
         self._item_index_map: Dict[Any, int] = {}
         # 每个存活 item 的子树 owner：builder 内创建的 memo/effect
         # 随行销毁（ADR 0001）
@@ -400,7 +407,7 @@ class For(Component):
     def _rebuild_children(self, items):
         """根据列表数据重建子组件，使用 key + 引用相等性 + index 决定复用或重渲染
 
-        - key 相同、item 引用未变（is）且 index 未变 → 复用子组件，保留状态
+        - key 相同、item 对象身份未变（is）且 index 未变 → 复用子组件，保留状态
         - key 相同但 item 是新对象 → 卸载旧子组件并重新调用 builder
         - builder 使用 index 且 index 变化（列表移动）→ 重建该项，保证序号正确
         - key 新增 → 创建子组件
@@ -408,20 +415,21 @@ class For(Component):
         - 同一轮出现重复 key → 第 2 次起改用 _DuplicateKey 命名空间键：
           每项独立槽位，不复用、不误卸载旧子组件，移除时正常清理（记录 warning）
 
-        对 store 列表项，引用相等性按 **底层原始数据**（unwrap）判定：store 就地
-        字段突变不改变原始对象身份 → 不重建行；整体替换产生新原始对象 → 重建行；
-        key 对齐的移动保持原始对象身份 → 复用行（index 变化时按 index 语义重建）。
+        身份判定按 **传入 builder 的 item 对象本身**：普通列表为元素对象；
+        store 列表为路径子代理。store 就地字段突变不改变子代理身份 → 不重建行；
+        整体替换 / 结构性插入删除会丢弃旧子代理（旧代理进入失效状态）→
+        该行重建，builder 重新读取到当前活代理；按 key 对齐的 ``reconcile``
+        重排保留子代理，行继续复用。
         """
         accepts_index = self._builder_accepts_index()
 
         new_item_map = {}
-        new_source_map = {}
+        new_proxy_map = {}
         new_index_map = {}
         new_owner_map = {}
         new_children = []
 
         for index, item in enumerate(items):
-            item_source = unwrap(item)
             item_key = self._make_key(item)
 
             # 重复 key 检测：本轮已消费同 key → 分配命名空间键，避免误复用本轮
@@ -437,15 +445,15 @@ class For(Component):
                 item_key = _DuplicateKey(item_key, index)
 
             existing_child = self._item_map.get(item_key)
-            existing_source = self._item_source_map.get(item_key)
+            existing_item = self._item_proxy_map.get(item_key)
             existing_index = self._item_index_map.get(item_key)
 
             if (
                 existing_child is not None
-                and existing_source is item_source
+                and existing_item is item
                 and (not accepts_index or existing_index == index)
             ):
-                # 引用与位置均未变：复用子组件，保留状态（复用同一 VNODE）
+                # item 身份与位置均未变：复用子组件，保留状态（复用同一 VNODE）
                 child = existing_child
                 owner = self._item_owner_map[item_key]
             else:
@@ -473,7 +481,7 @@ class For(Component):
                     self._start_highlight(child)
 
             new_item_map[item_key] = child
-            new_source_map[item_key] = item_source
+            new_proxy_map[item_key] = item
             new_index_map[item_key] = index
             new_owner_map[item_key] = owner
             new_children.append(child)
@@ -490,7 +498,7 @@ class For(Component):
             self._release_subtree_owner(self._item_owner_map.get(key))
 
         self._item_map = new_item_map
-        self._item_source_map = new_source_map
+        self._item_proxy_map = new_proxy_map
         self._item_index_map = new_index_map
         self._item_owner_map = new_owner_map
         self._children = new_children
@@ -506,7 +514,7 @@ class For(Component):
             self._release_subtree_owner(owner)
 
         self._item_map.clear()
-        self._item_source_map.clear()
+        self._item_proxy_map.clear()
         self._item_index_map.clear()
         self._item_owner_map.clear()
 
