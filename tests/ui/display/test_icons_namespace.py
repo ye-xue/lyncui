@@ -49,7 +49,7 @@ def test_no_brand_icons():
         "weibo-circle", "weibo-square", "yuque", "zhihu",
         # 海外社交 / 消费
         "amazon", "behance", "behance-square", "dribbble", "dribbble-square",
-        "dropbox", "facebook", "google", "google-plus", "instagram", "linkedin",
+        "discord", "dropbox", "facebook", "google", "google-plus", "instagram", "linkedin",
         "medium", "medium-workmark", "pinterest", "reddit", "skype", "slack",
         "slack-square", "spotify", "tik-tok", "twitch", "twitter", "whats-app",
         "x", "yahoo", "youtube",
@@ -62,9 +62,9 @@ def test_no_brand_icons():
     }
     leaked = brand_kebab & set(icons._ICON_SVGS)
     assert leaked == set(), f"品牌图标残留：{sorted(leaked)}"
-    for name in ("Docker", "Kubernetes", "Python", "Github", "Wechat", "Apple", "X"):
+    for name in ("Docker", "Kubernetes", "Python", "Github", "Wechat", "Apple", "Discord", "X"):
         assert name not in icons.__all__, f"{name} 不应出现在 __all__"
         assert not hasattr(icons, name), f"icons 不应再提供 {name}"
-    for name in ("wechat", "github", "apple", "x"):
+    for name in ("wechat", "github", "apple", "discord", "x"):
         with pytest.raises(ValueError, match="Unknown icon name"):
             icons.create_icon(name)

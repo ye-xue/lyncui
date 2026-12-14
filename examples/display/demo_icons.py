@@ -220,7 +220,6 @@ TECH = [
     "Switcher",
     "Sync",
     "Transaction",
-    "Discord",
 ]
 
 MEDIA = [
