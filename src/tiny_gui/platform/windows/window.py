@@ -301,6 +301,9 @@ class WindowsWindow(IWindow):
         # 禁用拖放时的 OLE 拒绝目标：让外部拖拽悬停显示“禁止”光标
         self._drop_reject_target: Optional[DropRejectTarget] = None
         self._current_dpi = dpi  # 当前 DPI（用于检测变化）
+        # WM_DPICHANGED 应用建议矩形期间抑制自触发的 WM_SIZE → WINDOW_RESIZE：
+        # 新客户区尺寸由随后的 DPI_CHANGED 事件一次性携带。
+        self._in_dpi_change = False
         self._last_monitor: Optional[int] = None  # HMONITOR 上次所在显示器
         self._tracking_mouse_leave = False  # WM_MOUSELEAVE 追踪是否已武装（TME_LEAVE 一次性）
 
@@ -2093,6 +2096,9 @@ class WindowsWindow(IWindow):
         # WM_SIZE = 0x0005 - 尺寸变化后重算圆角区域（最大化/最小化时自动取消）
         if msg == WM_SIZE and (self._frameless or self._corner_radius > 0.0):
             self._apply_window_region()
+        if msg == WM_SIZE and getattr(self, "_in_dpi_change", False):
+            # DPI 变化期间的 WM_SIZE 由 DPI_CHANGED 统一通知，不重复派发 WINDOW_RESIZE
+            return 0
 
         # === IME 消息同步处理 ===
         # 关键：IME 窗口在 WM_IME_STARTCOMPOSITION 时创建，必须在此之前同步设置位置
@@ -2253,24 +2259,44 @@ class WindowsWindow(IWindow):
         old_dpi = self._current_dpi or 96
         # lparam 指向建议的新窗口矩形（物理像素）
         suggested = ctypes.cast(lparam, ctypes.POINTER(wintypes.RECT)).contents
-        user32.SetWindowPos(
-            self._hwnd,
-            None,
-            suggested.left,
-            suggested.top,
-            suggested.right - suggested.left,
-            suggested.bottom - suggested.top,
-            SWP_NOZORDER | SWP_NOACTIVATE,
-        )
+        self._in_dpi_change = True
+        try:
+            user32.SetWindowPos(
+                self._hwnd,
+                None,
+                suggested.left,
+                suggested.top,
+                suggested.right - suggested.left,
+                suggested.bottom - suggested.top,
+                SWP_NOZORDER | SWP_NOACTIVATE,
+            )
+        finally:
+            self._in_dpi_change = False
         self._current_dpi = new_dpi
         # DPI 变化后圆角像素半径随缩放变化，重新裁切
         self._apply_window_region()
+        width, height = self._client_size_for_dpi(new_dpi)
         event = DpiChangedInputEvent(
             EventType.DPI_CHANGED,
-            DpiChangedEvent(old_dpi=old_dpi, new_dpi=new_dpi, scale=new_dpi / 96.0),
+            DpiChangedEvent(
+                old_dpi=old_dpi,
+                new_dpi=new_dpi,
+                scale=new_dpi / 96.0,
+                width=width,
+                height=height,
+            ),
             source=self._hwnd,
         )
         self._post_window_event(event)
+
+    def _client_size_for_dpi(self, dpi: int) -> Tuple[int, int]:
+        """按指定系统 DPI 换算当前客户区逻辑尺寸（含自定义缩放）。"""
+        rect = wintypes.RECT()
+        user32.GetClientRect(self._hwnd, byref(rect))
+        scale = (dpi / 96.0) * self._scale_factor
+        if scale <= 0:
+            scale = 1.0
+        return int((rect.right - rect.left) / scale), int((rect.bottom - rect.top) / scale)
 
     def _cleanup_after_destroy(self) -> None:
         """WM_DESTROY 的窗口级清理（释放原生资源、状态标量、路由注册；幂等）。"""
@@ -2331,37 +2357,81 @@ class WindowsWindow(IWindow):
     ) -> MouseInputEvent:
         """把鼠标按键消息转为 MouseInputEvent（客户区坐标 → 逻辑像素 + 修饰键）。"""
         x, y = self._client_point_from_lparam(lparam)
-        shift_pressed = (windll.user32.GetKeyState(0x10) & 0x8000) != 0  # VK_SHIFT
-        ctrl_pressed = (windll.user32.GetKeyState(0x11) & 0x8000) != 0  # VK_CONTROL
         return MouseInputEvent(
             event_type,
-            MouseEvent(x=x, y=y, button=button, click_count=click_count, shift=shift_pressed, ctrl=ctrl_pressed),
+            self._modified_mouse_event(x, y, button=button, click_count=click_count),
             source=self._hwnd,
         )
 
     def _current_key_modifiers(self) -> Tuple[bool, bool, bool]:
-        """读取当前修饰键状态（ctrl, shift, alt），供键盘事件快照使用。"""
+        """读取当前修饰键状态（ctrl, shift, alt），供键盘 / 鼠标事件快照使用。"""
         get_key_state = windll.user32.GetKeyState
         ctrl_pressed = (get_key_state(0x11) & 0x8000) != 0  # VK_CONTROL
         shift_pressed = (get_key_state(0x10) & 0x8000) != 0  # VK_SHIFT
         alt_pressed = (get_key_state(0x12) & 0x8000) != 0  # VK_MENU (Alt)
         return ctrl_pressed, shift_pressed, alt_pressed
 
+    def _modified_mouse_event(
+        self,
+        x: int,
+        y: int,
+        *,
+        button: Literal["left", "right", "middle"] = "left",
+        click_count: int = 1,
+        wheel_delta: int = 0,
+        wheel_delta_horizontal: int = 0,
+    ) -> MouseEvent:
+        """构造带当前修饰键快照（ctrl / shift / alt）的 MouseEvent。"""
+        ctrl_pressed, shift_pressed, alt_pressed = self._current_key_modifiers()
+        return MouseEvent(
+            x=x,
+            y=y,
+            button=button,
+            click_count=click_count,
+            wheel_delta=wheel_delta,
+            wheel_delta_horizontal=wheel_delta_horizontal,
+            shift=shift_pressed,
+            ctrl=ctrl_pressed,
+            alt=alt_pressed,
+        )
+
+    def _make_key_event(
+        self,
+        event_type: EventType,
+        key_code: int,
+        *,
+        char: Optional[str] = None,
+        repeat: bool = False,
+        modifiers: Optional[Tuple[bool, bool, bool]] = None,
+    ) -> KeyInputEvent:
+        """构造带修饰键快照的 KeyInputEvent（默认读取当前系统状态）。"""
+        ctrl_pressed, shift_pressed, alt_pressed = (
+            modifiers if modifiers is not None else self._current_key_modifiers()
+        )
+        return KeyInputEvent(
+            event_type,
+            KeyEvent(
+                key_code=key_code,
+                char=char,
+                ctrl=ctrl_pressed,
+                shift=shift_pressed,
+                alt=alt_pressed,
+                repeat=repeat,
+            ),
+            source=self._hwnd,
+        )
+
     def _wheel_input(self, wparam: int, lparam: int, *, horizontal: bool = False) -> MouseInputEvent:
         """把滚轮消息转为 MOUSE_WHEEL 事件（屏幕坐标 → 客户区逻辑像素）。"""
         delta = wheel_delta(wparam)
         x, y = self._screen_point_from_lparam(lparam)
-        ctrl_pressed = (windll.user32.GetKeyState(0x11) & 0x8000) != 0
-        shift_pressed = (windll.user32.GetKeyState(0x10) & 0x8000) != 0
         return MouseInputEvent(
             EventType.MOUSE_WHEEL,
-            MouseEvent(
-                x=x,
-                y=y,
+            self._modified_mouse_event(
+                x,
+                y,
                 wheel_delta=0 if horizontal else delta,
                 wheel_delta_horizontal=delta if horizontal else 0,
-                ctrl=ctrl_pressed,
-                shift=shift_pressed,
             ),
             source=self._hwnd,
         )
@@ -2393,24 +2463,27 @@ class WindowsWindow(IWindow):
             return []
 
         events: List[Event] = []
+        modifiers = self._current_key_modifiers()
         try:
             if lparam & GCS_COMPSTR:
                 preedit_text = self._read_ime_string(himc, GCS_COMPSTR)
                 events.append(
-                    KeyInputEvent(
+                    self._make_key_event(
                         EventType.IME_PREEDIT,
-                        KeyEvent(key_code=0, char=preedit_text),
-                        source=self._hwnd,
+                        0,
+                        char=preedit_text,
+                        modifiers=modifiers,
                     )
                 )
             if lparam & GCS_RESULTSTR:
                 ime_text = self._read_ime_string(himc, GCS_RESULTSTR)
                 if ime_text:
                     events.append(
-                        KeyInputEvent(
+                        self._make_key_event(
                             EventType.IME_COMPOSITION_END,
-                            KeyEvent(key_code=0, char=ime_text),
-                            source=self._hwnd,
+                            0,
+                            char=ime_text,
+                            modifiers=modifiers,
                         )
                     )
         finally:
@@ -2475,14 +2548,22 @@ class WindowsWindow(IWindow):
                 x, y = physical_to_logical(pt.x, pt.y, total_scale)
             else:
                 x, y = self._screen_point_from_lparam(lparam)
-            return MouseInputEvent(EventType.CONTEXT_MENU, MouseEvent(x=x, y=y, button="right"), source=self._hwnd)
+            return MouseInputEvent(
+                EventType.CONTEXT_MENU,
+                self._modified_mouse_event(x, y, button="right"),
+                source=self._hwnd,
+            )
 
         # WM_MOUSEMOVE = 0x0200
         elif msg == 0x0200:
             x, y = self._client_point_from_lparam(lparam)
             # ✅ 武装 WM_MOUSELEAVE 追踪：鼠标移出客户区时通知 UI 清理悬停状态
             self._arm_mouse_leave_tracking()
-            return MouseInputEvent(EventType.MOUSE_MOVE, MouseEvent(x=x, y=y), source=self._hwnd)
+            return MouseInputEvent(
+                EventType.MOUSE_MOVE,
+                self._modified_mouse_event(x, y),
+                source=self._hwnd,
+            )
 
         # WM_KEYDOWN = 0x0100
         elif msg == 0x0100:
@@ -2518,32 +2599,17 @@ class WindowsWindow(IWindow):
                 pass
 
             # ✅ 创建键盘事件，包含字符信息
-            return KeyInputEvent(
+            return self._make_key_event(
                 EventType.KEY_DOWN,
-                KeyEvent(
-                    key_code=wparam,
-                    char=char,
-                    ctrl=ctrl_pressed,
-                    shift=shift_pressed,
-                    alt=alt_pressed,
-                    repeat=repeat,
-                ),
-                source=self._hwnd,
+                wparam,
+                char=char,
+                repeat=repeat,
+                modifiers=(ctrl_pressed, shift_pressed, alt_pressed),
             )
 
         # WM_KEYUP = 0x0101
         elif msg == 0x0101:
-            ctrl_pressed, shift_pressed, alt_pressed = self._current_key_modifiers()
-            return KeyInputEvent(
-                EventType.KEY_UP,
-                KeyEvent(
-                    key_code=wparam,
-                    ctrl=ctrl_pressed,
-                    shift=shift_pressed,
-                    alt=alt_pressed,
-                ),
-                source=self._hwnd,
-            )
+            return self._make_key_event(EventType.KEY_UP, wparam)
 
         # WM_CHAR = 0x0102 - 字符输入（包括中文、数字、字母等）
         elif msg == 0x0102:
@@ -2568,7 +2634,7 @@ class WindowsWindow(IWindow):
 
             # 创建字符输入事件
             char = chr(char_code)
-            return KeyInputEvent(EventType.CHAR_INPUT, KeyEvent(key_code=char_code, char=char), source=self._hwnd)
+            return self._make_key_event(EventType.CHAR_INPUT, char_code, char=char)
 
         # WM_SIZE = 0x0005
         # wparam: SIZE_RESTORED=0, SIZE_MINIMIZED=1, SIZE_MAXIMIZED=2, SIZE_MAXSHOW=4, SIZE_MAXHIDE=6
@@ -2618,11 +2684,11 @@ class WindowsWindow(IWindow):
 
         # WM_IME_STARTCOMPOSITION = 0x010D - IME 开始组合
         elif msg == 0x010D:
-            return KeyInputEvent(EventType.IME_COMPOSITION_START, KeyEvent(key_code=0, char=""), source=self._hwnd)
+            return self._make_key_event(EventType.IME_COMPOSITION_START, 0, char="")
 
         # WM_IME_ENDCOMPOSITION = 0x010E - IME 结束组合
         elif msg == 0x010E:
-            return KeyInputEvent(EventType.IME_COMPOSITION_END, KeyEvent(key_code=0, char=""), source=self._hwnd)
+            return self._make_key_event(EventType.IME_COMPOSITION_END, 0, char="")
 
         # === WM_DROPFILES - 文件拖放 ===
         elif msg == WM_DROPFILES:

@@ -225,7 +225,14 @@ class EventDispatcher:
         if current_component is last_component:
             return
 
-        mouse_data = MouseEvent(x=event.mouse.x, y=event.mouse.y)
+        source_mouse = event.mouse
+        mouse_data = MouseEvent(
+            x=source_mouse.x,
+            y=source_mouse.y,
+            shift=bool(getattr(source_mouse, "shift", False)),
+            ctrl=bool(getattr(source_mouse, "ctrl", False)),
+            alt=bool(getattr(source_mouse, "alt", False)),
+        )
 
         if current_component is None:
             # 鼠标离开窗口/进入空白区域：沿旧路径逐层派发 LEAVE（叶子优先）

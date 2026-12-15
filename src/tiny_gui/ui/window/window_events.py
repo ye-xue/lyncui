@@ -72,6 +72,13 @@ class WindowEventRouter:
         if isinstance(event, MouseInputEvent):
             mouse_data = event.mouse
             if mouse_data:
+                if isinstance(mouse_data, MouseEvent):
+                    # 鼠标事件同样携带完整修饰键快照；状态变化时先派发
+                    # MODIFIERS_CHANGED，保证只监听状态变化的消费者也能同步。
+                    self._apply_modifiers(
+                        (bool(mouse_data.ctrl), bool(mouse_data.shift), bool(mouse_data.alt)),
+                        source=getattr(event, "source", None),
+                    )
                 # focus-visible：指针按下进入指针模态（焦点环隐藏）；移动 / 释放
                 # 不改变模态，避免拖拽过程反复切换。
                 if event.type == EventType.MOUSE_DOWN:
@@ -532,7 +539,7 @@ class WindowEventRouter:
 
         # 悬停路径失效：沿旧路径派发 LEAVE（叶子优先）后重置追踪
         for comp in reversed(dispatcher.ancestor_path(last_component)):
-            evt = MouseInputEvent(EventType.MOUSE_LEAVE, MouseEvent(x=-1, y=-1), source=None)
+            evt = self._synthetic_mouse_leave_event()
             evt.target = comp
             self.dispatch_event(evt, comp, bubble=False)
         dispatcher.reset()
@@ -577,9 +584,18 @@ class WindowEventRouter:
         if last_component is None:
             return
         for comp in reversed(dispatcher.ancestor_path(last_component)):
-            evt = MouseInputEvent(EventType.MOUSE_LEAVE, MouseEvent(x=-1, y=-1), source=None)
+            evt = self._synthetic_mouse_leave_event()
             evt.target = comp
             self.dispatch_event(evt, comp, bubble=False)
+
+    def _synthetic_mouse_leave_event(self) -> MouseInputEvent:
+        """构造合成的 MOUSE_LEAVE（带当前修饰键快照）。"""
+        ctrl, shift, alt = self._modifiers
+        return MouseInputEvent(
+            EventType.MOUSE_LEAVE,
+            MouseEvent(x=-1, y=-1, shift=shift, ctrl=ctrl, alt=alt),
+            source=None,
+        )
 
 
 __all__ = ["WindowEventRouter"]

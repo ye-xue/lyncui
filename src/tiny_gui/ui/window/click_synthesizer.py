@@ -108,6 +108,7 @@ class ClickSynthesizer:
             click_count=click_count,
             shift=mouse_data.shift,
             ctrl=mouse_data.ctrl,
+            alt=bool(getattr(mouse_data, "alt", False)),
         )
         event = MouseInputEvent(event_type, data, source=self._source())
         event.target = target

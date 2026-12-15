@@ -281,9 +281,10 @@ menu.on(EventType.MOUSE_CLICK, lambda event: print(event.target, event.local_x, 
    （如 Alt+Tab，WM_CAPTURECHANGED）时自动清理逻辑捕获状态
 9. **键盘事件派发**：`KEY_DOWN` / `KEY_UP` / `MODIFIERS_CHANGED` 优先派发给聚焦组件
    （走捕获/目标/冒泡三阶段）；无聚焦组件时对整棵组件树做一次深度优先派发（命中即停）。
-   键盘事件携带 ctrl / shift / alt 修饰键快照（`KEY_UP` 同样携带），`KeyEvent.repeat`
-   标记自动重复；窗口失焦时按 LIFO 为仍按下的键合成 `KEY_UP`（`is_synthetic=True`），
-   随后派发修饰键复位的 `MODIFIERS_CHANGED`，避免按键状态卡住
+   键盘 / 鼠标事件的数据对象统一携带 ctrl / shift / alt 修饰键快照（`KeyEvent.repeat`
+   标记自动重复）；需要单独监听修饰键状态变化时使用 `MODIFIERS_CHANGED`。窗口失焦时
+   按 LIFO 为仍按下的键合成 `KEY_UP`（`is_synthetic=True`），随后派发修饰键复位的
+   `MODIFIERS_CHANGED`，避免按键状态卡住
 
 ## 浮层：命中路径 vs 传播路径
 

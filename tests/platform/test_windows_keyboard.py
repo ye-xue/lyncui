@@ -87,3 +87,11 @@ class TestWindowsKeyboardConversion:
         assert event.key.repeat is False
         assert event.key.is_synthetic is False
         assert (event.key.ctrl, event.key.shift, event.key.alt) == (False, True, True)
+
+    def test_char_input_carries_modifier_snapshot(self, monkeypatch):
+        win = _make_window(monkeypatch, modifiers=(True, False, True))
+
+        event = win._convert_message_to_event(0x0102, ord("a"), 0)
+
+        assert event.type == EventType.CHAR_INPUT
+        assert (event.key.ctrl, event.key.shift, event.key.alt) == (True, False, True)

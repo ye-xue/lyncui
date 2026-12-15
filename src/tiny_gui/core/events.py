@@ -95,7 +95,7 @@ class MouseEvent(_Immutable):
 
     __final__ = True
 
-    __slots__ = ("x", "y", "button", "click_count", "wheel_delta", "wheel_delta_horizontal", "shift", "ctrl")
+    __slots__ = ("x", "y", "button", "click_count", "wheel_delta", "wheel_delta_horizontal", "shift", "ctrl", "alt")
 
     x: int
     y: int
@@ -105,6 +105,7 @@ class MouseEvent(_Immutable):
     wheel_delta_horizontal: int
     shift: bool
     ctrl: bool
+    alt: bool
 
     def __init__(
         self,
@@ -116,6 +117,7 @@ class MouseEvent(_Immutable):
         wheel_delta_horizontal: int = 0,
         shift: bool = False,
         ctrl: bool = False,
+        alt: bool = False,
     ):
         object.__setattr__(self, "x", x)
         object.__setattr__(self, "y", y)
@@ -125,6 +127,7 @@ class MouseEvent(_Immutable):
         object.__setattr__(self, "wheel_delta_horizontal", wheel_delta_horizontal)
         object.__setattr__(self, "shift", shift)
         object.__setattr__(self, "ctrl", ctrl)
+        object.__setattr__(self, "alt", alt)
 
 
     @property
@@ -146,6 +149,7 @@ class MouseEvent(_Immutable):
             wheel_delta_horizontal=kwargs.get("wheel_delta_horizontal", self.wheel_delta_horizontal),
             shift=kwargs.get("shift", self.shift),
             ctrl=kwargs.get("ctrl", self.ctrl),
+            alt=kwargs.get("alt", self.alt),
         )
 
 
@@ -396,19 +400,31 @@ class DpiChangedEvent(_Immutable):
 
     由 WM_DPICHANGED 触发，old_dpi 为变化前 DPI，new_dpi 为变化后 DPI，
     scale 为新 DPI 相对 96 的缩放比（new_dpi / 96.0）。
-    建议的新窗口矩形已在窗口过程中同步应用，事件仅用于通知 UI 层重布局。
+    建议的新窗口矩形已在窗口过程中同步应用；``width`` / ``height`` 为应用后
+    客户区的逻辑尺寸（含自定义缩放），后端无法提供时为 ``None``。
     """
 
-    __slots__ = ("old_dpi", "new_dpi", "scale")
+    __slots__ = ("old_dpi", "new_dpi", "scale", "width", "height")
 
     old_dpi: int
     new_dpi: int
     scale: float
+    width: Optional[int]
+    height: Optional[int]
 
-    def __init__(self, old_dpi: int, new_dpi: int, scale: float):
+    def __init__(
+        self,
+        old_dpi: int,
+        new_dpi: int,
+        scale: float,
+        width: Optional[int] = None,
+        height: Optional[int] = None,
+    ):
         object.__setattr__(self, "old_dpi", old_dpi)
         object.__setattr__(self, "new_dpi", new_dpi)
         object.__setattr__(self, "scale", scale)
+        object.__setattr__(self, "width", width)
+        object.__setattr__(self, "height", height)
 
 
 

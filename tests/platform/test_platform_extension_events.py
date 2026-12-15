@@ -122,6 +122,14 @@ def test_dpi_changed_event_creation():
     assert ev.old_dpi == 96
     assert ev.new_dpi == 192
     assert ev.scale == 2.0
+    assert ev.width is None
+    assert ev.height is None
+
+
+def test_dpi_changed_event_carries_logical_client_size():
+    ev = DpiChangedEvent(96, 144, 1.5, width=500, height=400)
+    assert ev.width == 500
+    assert ev.height == 400
 
 
 def test_dpi_changed_event_immutable():

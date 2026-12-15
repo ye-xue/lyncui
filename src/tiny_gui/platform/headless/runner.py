@@ -205,6 +205,7 @@ class HeadlessRunner:
         shift: bool = False,
         ctrl: bool = False,
         wheel_delta: int = 0,
+        alt: bool = False,
     ) -> None:
         """分发鼠标事件到 ``Window.handle_event``。
 
@@ -220,6 +221,7 @@ class HeadlessRunner:
             wheel_delta=wheel_delta,
             shift=shift,
             ctrl=ctrl,
+            alt=alt,
         )
         event = MouseInputEvent(event_type, mouse_data, source=self.window.hwnd)
         self.window.handle_event(event)
@@ -311,7 +313,13 @@ class HeadlessRunner:
         if self._headless_renderer is not None:
             self._headless_renderer.set_dpi_scale(new_scale)
 
-        dpi_data = DpiChangedEvent(old_dpi=old_dpi, new_dpi=new_dpi, scale=new_dpi / 96.0)
+        dpi_data = DpiChangedEvent(
+            old_dpi=old_dpi,
+            new_dpi=new_dpi,
+            scale=new_dpi / 96.0,
+            width=int(self.window.width),
+            height=int(self.window.height),
+        )
         event = DpiChangedInputEvent(EventType.DPI_CHANGED, dpi_data, source=self.window.hwnd)
         self.window.handle_event(event)
 

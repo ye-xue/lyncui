@@ -243,9 +243,15 @@ def dispatch_click(component: Component) -> None:
     from ..core.events import Event, EventType, MouseEvent, MouseInputEvent
 
     origin_x, origin_y = component.get_absolute_position()
+    root_window = component.get_root_window() if hasattr(component, "get_root_window") else None
+    router = getattr(root_window, "_event_router", None) if root_window is not None else None
+    ctrl, shift, alt = getattr(router, "_modifiers", (False, False, False))
     mouse = MouseEvent(
         x=int(origin_x + component.width / 2),
         y=int(origin_y + component.height / 2),
+        ctrl=ctrl,
+        shift=shift,
+        alt=alt,
     )
     event = MouseInputEvent(EventType.MOUSE_CLICK, mouse)
     event.target = component

@@ -48,6 +48,21 @@ class _FakeImm32:
         return byte_length
 
 
+class _FakeUser32:
+    def __init__(self, ctrl=False, shift=False, alt=False):
+        self.ctrl = ctrl
+        self.shift = shift
+        self.alt = alt
+
+    def GetKeyState(self, vk):
+        pressed = {
+            0x11: self.ctrl,
+            0x10: self.shift,
+            0x12: self.alt,
+        }.get(vk, False)
+        return 0x8000 if pressed else 0
+
+
 class _Root:
     def __init__(self):
         self.events = []
@@ -56,11 +71,12 @@ class _Root:
         self.events.append(event)
 
 
-def _make_window(monkeypatch, texts, *, ime_allowed=True):
+def _make_window(monkeypatch, texts, *, ime_allowed=True, modifiers=(False, False, False)):
     from tiny_gui.platform.windows import window as win_mod
 
     fake = _FakeImm32(texts)
-    monkeypatch.setattr(win_mod, "windll", SimpleNamespace(imm32=fake))
+    fake_user32 = _FakeUser32(*modifiers)
+    monkeypatch.setattr(win_mod, "windll", SimpleNamespace(imm32=fake, user32=fake_user32))
     win = object.__new__(win_mod.WindowsWindow)
     win._hwnd = 0x1234
     win._ime_allowed = ime_allowed
@@ -119,3 +135,17 @@ class TestImeCompositionConversion:
         events = win._convert_message_to_events(WM_IME_COMPOSITION, 0, GCS_COMPSTR | GCS_RESULTSTR)
 
         assert events == []
+
+    def test_ime_events_carry_modifier_snapshot(self, monkeypatch):
+        win, _, _ = _make_window(
+            monkeypatch,
+            {GCS_COMPSTR: "ni", GCS_RESULTSTR: "你"},
+            modifiers=(True, False, True),
+        )
+
+        events = win._convert_message_to_events(WM_IME_COMPOSITION, 0, GCS_COMPSTR | GCS_RESULTSTR)
+
+        assert [(e.key.ctrl, e.key.shift, e.key.alt) for e in events] == [
+            (True, False, True),
+            (True, False, True),
+        ]

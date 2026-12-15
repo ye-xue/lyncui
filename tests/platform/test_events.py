@@ -120,9 +120,16 @@ def test_mouse_event_wheel_delta():
 
 
 def test_mouse_event_modifiers():
-    me = MouseEvent(0, 0, shift=True, ctrl=True)
+    me = MouseEvent(0, 0, shift=True, ctrl=True, alt=True)
     assert me.shift is True
     assert me.ctrl is True
+    assert me.alt is True
+
+
+def test_mouse_event_default_alt_and_copy_with_alt():
+    me = MouseEvent(0, 0, alt=True)
+    assert me.copy_with(x=1).alt is True
+    assert MouseEvent(0, 0).alt is False
 
 
 # ==================== KeyEvent ====================
