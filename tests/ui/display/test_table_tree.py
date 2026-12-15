@@ -9,6 +9,8 @@ from tiny_gui.ui import Table, Window
 from tiny_gui.ui._metrics import table_metrics
 from tiny_gui.ui.display.virtual_table import TableColumn
 
+from ._spy_context import SpyContext
+
 TREE = [
     {
         "key": "a",
@@ -180,6 +182,27 @@ class TestTreeSelection:
         t._toggle_row_selection(1)  # 仅子A1
         assert t._tree_half_checked() == {"a"}
         assert "a" not in t._selected_keys
+
+    def test_disabled_half_checked_row_uses_disabled_colors(self):
+        """禁用父行半选时不再画主色块：底色 / 标记走 Checkbox 禁用 token。"""
+        from tiny_gui.theme import theme_manager
+
+        t = _table(default_expand_all_rows=True)
+        t.row_selection = {
+            "type": "checkbox",
+            "check_strictly": False,
+            "get_check_box_props": lambda record: {"disabled": record["key"] == "a"},
+        }
+        t._toggle_row_selection(1)  # 仅子A1 → 父A 半选
+        assert "a" in t._tree_half_checked()
+
+        theme = theme_manager.current_theme
+        ctx = SpyContext()
+        t._render_selection_cell(ctx, 0, 0, 0, 32, 40)
+        rects = [call for call in ctx.calls if call["method"] == "draw_rectangle"]
+        lines = [call for call in ctx.calls if call["method"] == "draw_line"]
+        assert rects[0]["fill"] == theme.fill_tertiary
+        assert lines and all(line["color"] == theme.text_disabled for line in lines)
 
     def test_select_all_includes_collapsed_children(self):
         t = _table()  # 全部折叠

@@ -240,23 +240,37 @@ class VirtualTableSelectionMixin:
         checked = key is not None and key in self._selected_keys
         disabled = selection.is_row_disabled(self._get_row_data(row_idx))
         if selection.is_radio:
+            # 行选择单选框与独立 Radio 组件同源（antd rowSelection 直接渲染 Radio）：
+            # 未选中边框 colorBorder、禁用底 colorBgContainerDisabled、禁用圆点 colorTextDisabled；
+            # 禁用边框不再是 text_disabled（否则比正常行更醒目）。
+            tokens = resolve_component_tokens("Radio", ComponentSize.MEDIUM)
             size = radio_metrics(ComponentSize.MEDIUM)["dot_size"]
             box_x = cx + (col_width - size) / 2
             box_y = row_y + (cell_height - size) / 2
-            theme = theme_manager.current_theme
-            border_color = theme.text_disabled if disabled else self._tokens()["border"]
+            if disabled:
+                fill_color = tokens["disabled_bg"]
+                border_color = tokens["disabled_border"]
+                dot_color = tokens["disabled_dot"]
+            elif checked:
+                fill_color = tokens["checked_bg"]
+                border_color = tokens["checked_bg"]
+                dot_color = tokens["dot"]
+            else:
+                fill_color = tokens["bg"]
+                border_color = tokens["border"]
+                dot_color = tokens["dot"]
             context.draw_rectangle(
                 Rect(box_x, box_y, size, size),
-                fill_color=None,
+                fill_color=fill_color,
                 border_color=border_color,
-                border_width=theme_manager.current_theme.line_width,
+                border_width=float(tokens["border_width"]),
                 radius=size / 2,
             )
             if checked:
                 inner_size = size - 6
                 context.draw_rectangle(
                     Rect(box_x + 3, box_y + 3, inner_size, inner_size),
-                    fill_color=theme.text_disabled if disabled else theme.primary,
+                    fill_color=dot_color,
                     radius=inner_size / 2,
                 )
         else:
@@ -282,19 +296,22 @@ class VirtualTableSelectionMixin:
         *,
         disabled: bool = False,
     ):
-        theme = theme_manager.current_theme
-        table_border = self._tokens()["border"]
+        # 行选择复选框与独立 Checkbox 组件同源（antd rowSelection 直接渲染 Checkbox）：
+        # 常态 / 禁用边框同为 colorBorder，禁用底 colorBgContainerDisabled，
+        # 禁用勾选标记 colorTextDisabled；暗色主题不再用纯白方块。
+        tokens = resolve_component_tokens("Checkbox", ComponentSize.MEDIUM)
         if disabled:
-            fill_color = theme.fill_tertiary
-            border_color = table_border
-            mark_color = theme.text_disabled
+            fill_color = tokens["disabled_bg"]
+            border_color = tokens["disabled_border"]
+            mark_color = tokens["disabled_mark"]
             active_fill = fill_color
         else:
-            fill_color = theme.white
-            border_color = table_border
-            mark_color = theme.white
-            active_fill = theme.primary
+            fill_color = tokens["bg"]
+            border_color = tokens["border"]
+            mark_color = tokens["check_mark"]
+            active_fill = tokens["checked_bg"]
 
+        theme = theme_manager.current_theme
         if state == "all":
             context.draw_rectangle(
                 Rect(box_x, box_y, box_size, box_size),
@@ -319,7 +336,7 @@ class VirtualTableSelectionMixin:
                 Rect(box_x, box_y, box_size, box_size),
                 fill_color=fill_color,
                 border_color=border_color,
-                border_width=theme_manager.current_theme.line_width,
+                border_width=float(tokens["border_width"]),
                 radius=theme.border_radius_sm,
             )
 

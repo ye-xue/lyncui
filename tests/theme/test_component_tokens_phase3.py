@@ -276,6 +276,19 @@ def test_checkbox_reads_tokens(theme_scope):
     assert label and label[0]["color"] == Color.from_hex("#030303")
 
 
+def test_checkbox_disabled_border_matches_antd_color_border(theme_scope):
+    """antd Checkbox 禁用边框用 colorBorder，不灰化成 text_disabled。"""
+    theme = theme_scope({})
+    tokens = resolve_component_tokens("Checkbox", MEDIUM)
+    assert tokens["disabled_border"] == theme.border
+    assert tokens["disabled_border"] != theme.text_disabled
+
+    ctx = SpyContext()
+    _layout(Checkbox(text="选项", disabled=True)).render(ctx)
+    box = next(call for call in ctx.calls if call["method"] == "draw_rectangle")
+    assert box["border"] == theme.border
+
+
 def test_radio_reads_tokens(theme_scope):
     theme_scope(
         {

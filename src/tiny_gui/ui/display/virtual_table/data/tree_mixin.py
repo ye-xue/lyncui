@@ -649,7 +649,10 @@ class VirtualTableTreeMixin:
                 box_size = checkbox_metrics(ComponentSize.MEDIUM)["box_size"]
                 box_x = cx + (col_width - box_size) / 2
                 box_y = row_y + (cell_height - box_size) / 2
-                self._draw_selection_checkbox(context, box_x, box_y, box_size, "partial")
+                disabled = selection.is_row_disabled(self._get_row_data(row_idx))
+                self._draw_selection_checkbox(
+                    context, box_x, box_y, box_size, "partial", disabled=disabled
+                )
                 return
         VirtualTableSelectionMixin._render_selection_cell(self, context, row_idx, cx, row_y, col_width, cell_height)
 

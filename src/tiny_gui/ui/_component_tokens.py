@@ -1010,7 +1010,8 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "checked_bg_hover": _surface_hover(),
         "check_mark": "white",
         "disabled_bg": "fill_tertiary",
-        "disabled_border": "text_disabled",
+        # antd：disabled 边框用 colorBorder（与常态同色，不灰化到 text_disabled）
+        "disabled_border": "border",
         "disabled_mark": "text_disabled",
         "label": "text",
         "label_disabled": "text_disabled",

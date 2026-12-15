@@ -4,6 +4,7 @@ from tiny_gui.core.events import (
     MouseEvent,
     MouseInputEvent,
 )
+from tiny_gui.theme import theme_manager
 from tiny_gui.ui import BoxConstraints
 from tiny_gui.ui.display.virtual_table import Table, TableColumn
 from tiny_gui.ui.enums import (
@@ -1489,6 +1490,98 @@ class TestTableRowSelectionColumn:
         assert t._columns[0].cell_type == TableCellType.RADIO
         t.select_row(0)
         assert t.get_selected_rows() == [0]
+
+    def test_disabled_radio_row_uses_radio_disabled_tokens(self):
+        """禁用行单选图标对齐 antd Radio：边框为 colorBorder，不再是更深的 text_disabled。"""
+        t, _ctx = self._render_table(
+            row_selection={
+                "type": "radio",
+                "get_check_box_props": lambda record: {"disabled": record["id"] == "2"},
+            }
+        )
+        theme = theme_manager.current_theme
+        ctx = SpyContext()
+        t._render_selection_cell(ctx, 0, 0, 0, 32, 40)
+        t._render_selection_cell(ctx, 1, 0, 40, 32, 40)
+        rects = [call for call in ctx.calls if call["method"] == "draw_rectangle"]
+        assert len(rects) == 2
+        enabled_outer, disabled_outer = rects
+
+        # 正常 / 禁用行外框同为 colorBorder；禁用行仅底色降一档（colorBgContainerDisabled）
+        assert enabled_outer["border"] == theme.border
+        assert disabled_outer["border"] == theme.border
+        assert disabled_outer["border"] != theme.text_disabled
+        assert enabled_outer["fill"] == theme.bg_container
+        assert disabled_outer["fill"] == theme.fill_tertiary
+
+    def test_radio_row_checked_state_uses_radio_tokens(self):
+        """选中态对齐 antd Radio：正常行主色实心 + 白点，禁用行禁用底 + 禁用圆点。"""
+        t, _ctx = self._render_table(
+            row_selection={
+                "type": "radio",
+                "selected_row_keys": ["1", "2"],
+                "get_check_box_props": lambda record: {"disabled": record["id"] == "2"},
+            }
+        )
+        theme = theme_manager.current_theme
+        ctx = SpyContext()
+        t._render_selection_cell(ctx, 0, 0, 0, 32, 40)
+        t._render_selection_cell(ctx, 1, 0, 40, 32, 40)
+        rects = [call for call in ctx.calls if call["method"] == "draw_rectangle"]
+        assert len(rects) == 4
+        enabled_outer, enabled_dot, disabled_outer, disabled_dot = rects
+
+        assert enabled_outer["fill"] == theme.primary
+        assert enabled_outer["border"] == theme.primary
+        assert enabled_dot["fill"] == theme.white
+        assert disabled_outer["fill"] == theme.fill_tertiary
+        assert disabled_outer["border"] == theme.border
+        assert disabled_dot["fill"] == theme.text_disabled
+
+    def test_disabled_checkbox_row_uses_checkbox_tokens(self):
+        """禁用行多选图标对齐 antd Checkbox：边框与常态同为 colorBorder，不再更醒目。"""
+        t, _ctx = self._render_table(
+            row_selection={
+                "type": "checkbox",
+                "get_check_box_props": lambda record: {"disabled": record["id"] == "2"},
+            }
+        )
+        theme = theme_manager.current_theme
+        ctx = SpyContext()
+        t._render_selection_cell(ctx, 0, 0, 0, 32, 40)
+        t._render_selection_cell(ctx, 1, 0, 40, 32, 40)
+        rects = [call for call in ctx.calls if call["method"] == "draw_rectangle"]
+        assert len(rects) == 2
+        enabled_box, disabled_box = rects
+
+        assert enabled_box["fill"] == theme.bg_container
+        assert enabled_box["border"] == theme.border
+        assert disabled_box["fill"] == theme.fill_tertiary
+        assert disabled_box["border"] == theme.border
+        assert disabled_box["border"] != theme.text_disabled
+
+    def test_checkbox_row_checked_state_uses_checkbox_tokens(self):
+        """多选选中态对齐 antd Checkbox：常态主色底 + 白勾，禁用态禁用底 + 禁用勾。"""
+        t, _ctx = self._render_table(
+            row_selection={
+                "type": "checkbox",
+                "selected_row_keys": ["1", "2"],
+                "get_check_box_props": lambda record: {"disabled": record["id"] == "2"},
+            }
+        )
+        theme = theme_manager.current_theme
+        ctx = SpyContext()
+        t._render_selection_cell(ctx, 0, 0, 0, 32, 40)
+        t._render_selection_cell(ctx, 1, 0, 40, 32, 40)
+        rects = [call for call in ctx.calls if call["method"] == "draw_rectangle"]
+        lines = [call for call in ctx.calls if call["method"] == "draw_line"]
+        assert len(rects) == 2
+        assert len(lines) == 4
+
+        assert rects[0]["fill"] == theme.primary
+        assert [line["color"] for line in lines[:2]] == [theme.white, theme.white]
+        assert rects[1]["fill"] == theme.fill_tertiary
+        assert [line["color"] for line in lines[2:]] == [theme.text_disabled, theme.text_disabled]
 
     def test_row_selection_dict_validates(self):
         for bad in (
