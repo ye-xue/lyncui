@@ -10,6 +10,7 @@ from ...core.animation import AnimationFrame
 from ...platform.rendering import IGraphicsContext
 from ...theme import theme_manager
 from .._color import ColorLike
+from .._mask import resolve_mask_radius
 from .._metrics import loading_metrics, resolve_component_tokens
 from ..attributes import reactive_attr
 from ..core import Component
@@ -228,7 +229,11 @@ class Spin(_LoadingBase):
         if self._spinning and self._child:
             overlay_rect = Rect(0, 0, self.width, self.height)
             overlay_color = self._mask_color()
-            context.draw_rectangle(overlay_rect, overlay_color)
+            context.draw_rectangle(
+                overlay_rect,
+                overlay_color,
+                radius=resolve_mask_radius(self._child),
+            )
 
             center_x = self.width / 2
             center_y = self.height / 2

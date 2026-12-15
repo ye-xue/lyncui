@@ -42,9 +42,11 @@ class _MockCtx:
 
     def __init__(self):
         self.rectangles: List[Color] = []
+        self.radii: List[float] = []
 
     def draw_rectangle(self, rect, fill_color=None, **kwargs):
         self.rectangles.append(fill_color)
+        self.radii.append(kwargs.get("radius", 0.0))
 
     def draw_arc(self, *args, **kwargs):
         pass

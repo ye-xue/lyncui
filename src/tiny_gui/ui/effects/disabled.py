@@ -23,6 +23,7 @@ from ...core.events import EventType
 from ...platform.window import CursorType
 from ...theme import theme_manager
 from .._color import ColorLike
+from .._mask import resolve_mask_radius
 from ..attributes import color_attr
 from ..core import BoxConstraints, Component
 
@@ -156,14 +157,8 @@ class Disabled(Component):
         """
         visible_children = [child for child in self._children if child.visible]
         if len(visible_children) == 1:
-            child = visible_children[0]
-            effective = getattr(child, "effective_border_radius", None)
-            if isinstance(effective, (int, float)) and not isinstance(effective, bool):
-                return max(0.0, float(effective))
-            radius = getattr(child, "border_radius", None)
-            if isinstance(radius, (int, float)) and not isinstance(radius, bool):
-                return max(0.0, float(radius))
-        return float(theme_manager.current_theme.border_radius)
+            return resolve_mask_radius(visible_children[0])
+        return resolve_mask_radius(None)
 
     @property
     def mask_opacity(self) -> float:

@@ -8,6 +8,7 @@ from typing import List, Optional, Tuple
 from ...core import Color, Rect
 from ...platform.rendering import IGraphicsContext
 from .._color import ColorLike
+from .._mask import resolve_mask_radius
 from ..core import Component
 from ._loading_base import _LoadingBase
 
@@ -92,7 +93,11 @@ class SimpleLoading(_LoadingBase):
         if self._spinning and self._child:
             overlay_rect = Rect(0, 0, self.width, self.height)
             overlay_color = self._mask_color()
-            context.draw_rectangle(overlay_rect, overlay_color)
+            context.draw_rectangle(
+                overlay_rect,
+                overlay_color,
+                radius=resolve_mask_radius(self._child),
+            )
 
             display_size = self.effective_size * self._scale
             center_x = self.width / 2
@@ -250,7 +255,11 @@ class DotLoading(_LoadingBase):
         if self._spinning and self._child:
             overlay_rect = Rect(0, 0, self.width, self.height)
             overlay_color = self._mask_color()
-            context.draw_rectangle(overlay_rect, overlay_color)
+            context.draw_rectangle(
+                overlay_rect,
+                overlay_color,
+                radius=resolve_mask_radius(self._child),
+            )
 
             area_w = self.effective_size
             area_h = self.dot_size * 2
