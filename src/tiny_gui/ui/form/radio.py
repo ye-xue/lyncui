@@ -50,7 +50,7 @@ class RadioGroup(Column):
         group.value = "b"
 
     支持向子 Radio 级联默认样式：
-        RadioGroup(size="small", dot_size=16, font_size=14, color="primary", children=[...])
+        RadioGroup(size="small", dot_size=16, font_size=14, color=Color(22, 119, 255), children=[...])
     """
 
     # ── 声明式属性（reactive_attr）──
@@ -581,7 +581,7 @@ class Radio(FocusableMixin, Component):
             color = (
                 self.effective_color if has_custom else tokens["button_checked_bg"]
             )
-            variants = make_variants(self.effective_color, theme=theme) if self.color is not None else None
+            variants = make_variants(self.effective_color, theme=theme) if has_custom else None
             active_color = (
                 variants.active if variants is not None else tokens["button_checked_bg_active"]
             )
@@ -655,20 +655,21 @@ class Radio(FocusableMixin, Component):
             fill_color = tokens["disabled_bg"]
             inner_color = tokens["disabled_dot"]
         else:
+            group_has_custom = isinstance(self.parent, RadioGroup) and self.parent.color is not None
+            has_custom = self.color is not None or group_has_custom
             # antd：选中态是「主色实心圆 + 白色小圆点」；外框颜色 / 底色一律 0.2s 过渡
             on_color = (
                 self.effective_hover_color if self._hovered else self.effective_color
             )
             on_fill = (
                 tokens["checked_bg_hover"]
-                if self._hovered and self.color is None
+                if self._hovered and not has_custom
                 else on_color
             )
             # 未选中态悬停边框：未指定 color 时用组件 token border_hover
             hover_border = (
                 tokens["border_hover"]
-                if self.color is None
-                and not (isinstance(self.parent, RadioGroup) and self.parent.color is not None)
+                if not has_custom
                 else color
             )
             off_border = hover_border if self._hovered else tokens["border"]

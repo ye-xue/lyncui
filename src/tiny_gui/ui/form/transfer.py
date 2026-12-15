@@ -14,6 +14,7 @@ from .._empty_state import EMPTY_DESCRIPTION, EMPTY_GRAPHIC, EmptyGraphicSpec, d
 from .._focus_ring import FOCUS_RING_SPREAD, FocusableMixin
 from .._glyph_cache import paint_glyph_cached
 from .._metrics import resolve_component_tokens, transfer_metrics
+from .._selection_controls import paint_checkbox
 from ..core import BoxConstraints, Component
 from ..display.icons import Left, Right
 
@@ -759,8 +760,8 @@ class Transfer(FocusableMixin, Component):
         last_visible = min(len(items), last_visible)
 
         font_item = Font(size=int(tokens["font_size"]), weight=int(tokens["item_font_weight"]))
-        primary_color = tokens["item_selected_color"]
-        # item 文字 colorText，disabled colorTextDisabled；选中行 = 选中面 + primary 文字
+        selected_color = tokens["item_selected_color"]
+        # item 文字 colorText，disabled colorTextDisabled；选中行 = 选中面 + colorText
         text_color = tokens["item_color"]
         disabled_color = tokens["item_disabled"]
         sel_bg_color = tokens["item_selected_bg"]
@@ -768,7 +769,6 @@ class Transfer(FocusableMixin, Component):
         # 勾选框圆角用独立 key（面板圆角是 borderRadiusLG，勾选框是 borderRadiusSM）
         row_metrics = transfer_metrics()
         check_radius = float(row_metrics["check_border_radius"])
-        check_border_color = tokens["check_border"]
         check_border_width = int(tokens["check_border_width"])
         check_padding_x = float(row_metrics["check_padding_x"])
         label_offset_x = float(row_metrics["label_offset_x"])
@@ -789,30 +789,41 @@ class Transfer(FocusableMixin, Component):
             check_size = float(row_metrics["check_size"])
             check_x = px + check_padding_x
             check_y = item_y + (item_h - check_size) / 2
-
-            if is_checked:
-                check_rect = Rect(check_x, check_y, check_size, check_size)
-                context.draw_rectangle(check_rect, fill_color=tokens["check_bg"], radius=check_radius)
-                s = 3
-                cx = check_x + check_size / 2
-                cy = check_y + check_size / 2
-                check_color = tokens["check_mark"]
-                context.draw_line(cx - s, cy, cx - 1, cy + s, check_color, 1.5)
-                context.draw_line(cx - 1, cy + s, cx + s, cy - s, check_color, 1.5)
+            if item.disabled:
+                check_colors = {
+                    "bg": tokens["check_bg_disabled"],
+                    "border": tokens["check_border_disabled"],
+                    "mark": tokens["check_mark_disabled"],
+                }
+            elif is_checked:
+                check_colors = {
+                    "bg": tokens["check_bg"],
+                    "border": tokens["check_bg"],
+                    "mark": tokens["check_mark"],
+                }
             else:
-                check_rect = Rect(check_x, check_y, check_size, check_size)
-                context.draw_rectangle(
-                    check_rect,
-                    fill_color=None,
-                    border_color=check_border_color,
-                    border_width=check_border_width,
-                    radius=check_radius,
-                )
+                check_colors = {
+                    "bg": tokens["panel_bg"],
+                    "border": tokens["check_border"],
+                    "mark": tokens["check_mark"],
+                }
+            paint_checkbox(
+                context,
+                check_x,
+                check_y,
+                check_size,
+                checked=is_checked,
+                disabled=item.disabled,
+                colors=check_colors,
+                radius=check_radius,
+                border_width=float(check_border_width),
+                mark_width=2.0,
+            )
 
             if item.disabled:
                 item_color = disabled_color
             elif is_checked:
-                item_color = primary_color
+                item_color = selected_color
             else:
                 item_color = text_color
             label_rect = Rect(

@@ -160,7 +160,7 @@ class TestUploadThemeTokens:
 
 class TestTreeThemeTokens:
     def test_checkbox_radius_follows_theme_and_inner_bar_is_size_derived(self):
-        """P1-12 勾选框走 border_radius_sm；P1-13 半选内条胶囊半径 = h/2。"""
+        """P1-12 勾选框走 border_radius_sm；半选为 antd Checkbox v6 居中方块。"""
         checked = TreeNode(title="A", key="a")
         unchecked = TreeNode(title="B", key="b")
         parent = TreeNode(title="P", key="p", children=[checked, unchecked])
@@ -174,19 +174,23 @@ class TestTreeThemeTokens:
         assert theme.border_radius_sm == 12
 
         rects = _rect_calls(context)
+        from tiny_gui.ui._metrics import tree_metrics
+
+        checkbox_size = tree_metrics()["checkbox_size"]
         boxes = [
             call
             for call in rects
             if call["rect"].width == call["rect"].height and call["rect"].width > 2
         ]
-        inner_bar = [call for call in rects if call["rect"].height == 2]
+        outer_boxes = [call for call in boxes if call["rect"].width == checkbox_size]
+        inner_squares = [call for call in boxes if call["rect"].width == checkbox_size / 2]
 
-        # 全选 / 未选 / 半选三态各一个勾选框
-        assert len(boxes) == 3
-        assert all(call["radius"] == theme.border_radius_sm for call in boxes)
-        # 半选内条：条高 2 → 半径 1（尺寸派生，与主题圆角无关）
-        assert len(inner_bar) == 1
-        assert inner_bar[0]["radius"] == 1.0
+        # 全选 / 未选 / 半选三态各一个外框
+        assert len(outer_boxes) == 3
+        assert all(call["radius"] == theme.border_radius_sm for call in outer_boxes)
+        # 半选内方块：边长 = 外框一半，直角
+        assert len(inner_squares) == 1
+        assert inner_squares[0]["radius"] == 0
 
 
 class TestTransferThemeTokens:
@@ -230,8 +234,8 @@ class TestTransferThemeTokens:
 
         # 左栏可见行含 1 个已勾选 + 若干未勾选，右栏 1 个未勾选
         assert len(checkboxes) >= 2
-        assert any(call["fill"] is not None for call in checkboxes)  # 已勾选
-        assert any(call["fill"] is None for call in checkboxes)  # 未勾选
+        assert any(call["fill"] == theme.primary for call in checkboxes)  # 已勾选
+        assert any(call["fill"] == theme.bg_container for call in checkboxes)  # 未勾选
         assert all(call["radius"] == theme.border_radius_sm for call in checkboxes)
         assert len(buttons) == 2
         assert all(call["radius"] == theme.border_radius_sm for call in buttons)

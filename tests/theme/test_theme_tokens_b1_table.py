@@ -119,7 +119,8 @@ class TestTableCheckboxRadius:
 
             radii = _rect_radii(ctx)
             assert radii
-            assert set(radii) == {12}
+            # 半选内方块 radius=0；复选框外框圆角全部跟随 sm(12)
+            assert set(radii) == {0, 12}
 
 
 class TestTableImageAndDragRadius:

@@ -80,6 +80,8 @@ _seq = itertools.count()
 
 #: Phase 3 迁移的组件（表单状态控件 / 展示 / 导航 / 反馈 / 布局）。
 PHASE3_COMPONENTS = (
+    "Cascader",
+    "TreeSelect",
     "Checkbox",
     "Radio",
     "Switch",

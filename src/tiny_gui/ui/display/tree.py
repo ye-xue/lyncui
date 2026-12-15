@@ -18,6 +18,7 @@ from .._focus_ring import FOCUS_RING_SPREAD, FocusableMixin, focus_ring_bounds
 from .._glyph_cache import paint_glyph_cached
 from .._hit_area import contains_hit, expand_hit_rect
 from .._metrics import resolve_component_tokens, tree_metrics
+from .._selection_controls import paint_checkbox
 from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
 from ..enums import ScrollbarMode
@@ -1115,32 +1116,42 @@ class Tree(FocusableMixin, Component):
         y = row_y + (self.effective_row_height - size) / 2
         state = self._node_check_state(node)
         if node.disabled:
-            border = tokens["check_border_disabled"]
-        elif state is None or state is True:
-            border = tokens["check_bg"]
-        else:
-            border = tokens["check_border"]
-        fill = tokens["check_bg"] if state is True else None
-        context.draw_rectangle(
-            Rect(x, y, size, size),
-            fill_color=fill,
-            border_color=border,
-            border_width=int(tokens["check_border_width"]),
-            radius=float(tokens["checkbox_radius"]),
-        )
-        if state is True:
-            cy = y + size / 2
-            check_width = float(tokens["check_mark_width"])
-            context.draw_line(x + 3, cy, x + 6, y + size - 4, tokens["check_mark"], check_width)
-            context.draw_line(x + 6, y + size - 4, x + size - 3, y + 4, tokens["check_mark"], check_width)
+            colors = {
+                "bg": tokens["check_bg_disabled"],
+                "border": tokens["check_border_disabled"],
+                "mark": tokens["check_mark_disabled"],
+            }
+        elif state is True:
+            colors = {
+                "bg": tokens["check_bg"],
+                "border": tokens["check_bg"],
+                "mark": tokens["check_mark"],
+            }
         elif state is None:
-            # 半选内条：胶囊半径按条高派生（= h/2，不随主题圆角变化，§0.1 B-2）
-            bar_height = 2.0
-            context.draw_rectangle(
-                Rect(x + 3, y + size / 2 - bar_height / 2, size - 6, bar_height),
-                fill_color=tokens["check_bg"],
-                radius=bar_height / 2,
-            )
+            colors = {
+                "bg": tokens["bg"],
+                "border": tokens["check_border"],
+                "mark": tokens["check_bg"],
+            }
+        else:
+            colors = {
+                "bg": tokens["bg"],
+                "border": tokens["check_border"],
+                "mark": tokens["check_mark"],
+            }
+        paint_checkbox(
+            context,
+            x,
+            y,
+            size,
+            checked=state is True,
+            indeterminate=state is None,
+            disabled=node.disabled,
+            colors=colors,
+            radius=float(tokens["checkbox_radius"]),
+            border_width=float(tokens["check_border_width"]),
+            mark_width=float(tokens["check_mark_width"]),
+        )
 
     def find_component_at(self, x: float, y: float):
         if not self.visible or not self.contains_point(x, y):

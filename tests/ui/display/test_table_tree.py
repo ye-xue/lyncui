@@ -200,9 +200,9 @@ class TestTreeSelection:
         ctx = SpyContext()
         t._render_selection_cell(ctx, 0, 0, 0, 32, 40)
         rects = [call for call in ctx.calls if call["method"] == "draw_rectangle"]
-        lines = [call for call in ctx.calls if call["method"] == "draw_line"]
         assert rects[0]["fill"] == theme.fill_tertiary
-        assert lines and all(line["color"] == theme.text_disabled for line in lines)
+        # antd Checkbox 半选：未选外观 + 居中方块；禁用时方块走 disabled_mark
+        assert rects[1]["fill"] == theme.text_disabled
 
     def test_select_all_includes_collapsed_children(self):
         t = _table()  # 全部折叠

@@ -71,7 +71,7 @@ class CheckboxGroup(Column):
         group.value = ["b"]
 
     支持向子 Checkbox 级联默认样式：
-        CheckboxGroup(size="small", box_size=16, font_size=14, color="primary", children=[...])
+        CheckboxGroup(size="small", box_size=16, font_size=14, color=Color(22, 119, 255), children=[...])
 
     支持全选/半选联动：
         CheckboxGroup(show_select_all=True, children=[...])
@@ -676,8 +676,9 @@ class Checkbox(FocusableMixin, Component):
 
         mark_scale = self._mark.value
         if self.indeterminate:
-            # antd 半选标记恒为主色实心方块，与自定义勾选色无关
-            self._draw_indeterminate(context, box_rect, theme_color, mark_scale)
+            # antd 半选标记恒为组件主色实心方块，与自定义实例勾选色无关
+            indeterminate_color = tokens["checked_bg"] if self.enabled else tokens["disabled_mark"]
+            self._draw_indeterminate(context, box_rect, indeterminate_color, mark_scale)
         elif self.checked:
             self._draw_checkmark(context, box_rect, check_color, mark_scale)
 

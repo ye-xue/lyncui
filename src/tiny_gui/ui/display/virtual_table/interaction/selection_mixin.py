@@ -5,9 +5,9 @@ from typing import TYPE_CHECKING, Any, List, Optional, Sequence, Set, Tuple
 from .....core import Rect
 from .....core.logger import logger
 from .....platform.rendering import IGraphicsContext
-from .....theme import theme_manager
 from ...._color import resolve_style_color
 from ...._metrics import checkbox_metrics, radio_metrics, resolve_component_tokens
+from ...._selection_controls import paint_checkbox, paint_radio
 from ....enums import ComponentSize
 from ..column import TableColumn
 
@@ -243,36 +243,17 @@ class VirtualTableSelectionMixin:
             # 行选择单选框与独立 Radio 组件同源（antd rowSelection 直接渲染 Radio）：
             # 未选中边框 colorBorder、禁用底 colorBgContainerDisabled、禁用圆点 colorTextDisabled；
             # 禁用边框不再是 text_disabled（否则比正常行更醒目）。
-            tokens = resolve_component_tokens("Radio", ComponentSize.MEDIUM)
             size = radio_metrics(ComponentSize.MEDIUM)["dot_size"]
             box_x = cx + (col_width - size) / 2
             box_y = row_y + (cell_height - size) / 2
-            if disabled:
-                fill_color = tokens["disabled_bg"]
-                border_color = tokens["disabled_border"]
-                dot_color = tokens["disabled_dot"]
-            elif checked:
-                fill_color = tokens["checked_bg"]
-                border_color = tokens["checked_bg"]
-                dot_color = tokens["dot"]
-            else:
-                fill_color = tokens["bg"]
-                border_color = tokens["border"]
-                dot_color = tokens["dot"]
-            context.draw_rectangle(
-                Rect(box_x, box_y, size, size),
-                fill_color=fill_color,
-                border_color=border_color,
-                border_width=float(tokens["border_width"]),
-                radius=size / 2,
+            paint_radio(
+                context,
+                box_x,
+                box_y,
+                size,
+                checked=checked,
+                disabled=disabled,
             )
-            if checked:
-                inner_size = size - 6
-                context.draw_rectangle(
-                    Rect(box_x + 3, box_y + 3, inner_size, inner_size),
-                    fill_color=dot_color,
-                    radius=inner_size / 2,
-                )
         else:
             box_size = checkbox_metrics(ComponentSize.MEDIUM)["box_size"]
             box_x = cx + (col_width - box_size) / 2
@@ -299,46 +280,17 @@ class VirtualTableSelectionMixin:
         # 行选择复选框与独立 Checkbox 组件同源（antd rowSelection 直接渲染 Checkbox）：
         # 常态 / 禁用边框同为 colorBorder，禁用底 colorBgContainerDisabled，
         # 禁用勾选标记 colorTextDisabled；暗色主题不再用纯白方块。
-        tokens = resolve_component_tokens("Checkbox", ComponentSize.MEDIUM)
-        if disabled:
-            fill_color = tokens["disabled_bg"]
-            border_color = tokens["disabled_border"]
-            mark_color = tokens["disabled_mark"]
-            active_fill = fill_color
-        else:
-            fill_color = tokens["bg"]
-            border_color = tokens["border"]
-            mark_color = tokens["check_mark"]
-            active_fill = tokens["checked_bg"]
-
-        theme = theme_manager.current_theme
-        if state == "all":
-            context.draw_rectangle(
-                Rect(box_x, box_y, box_size, box_size),
-                fill_color=active_fill,
-                radius=theme.border_radius_sm,
-            )
-            s = 3
-            mid_x = box_x + box_size / 2
-            mid_y = box_y + box_size / 2
-            context.draw_line(mid_x - s, mid_y, mid_x - 1, mid_y + s, mark_color, 2)
-            context.draw_line(mid_x - 1, mid_y + s, mid_x + s, mid_y - s + 1, mark_color, 2)
-        elif state == "partial":
-            context.draw_rectangle(
-                Rect(box_x, box_y, box_size, box_size),
-                fill_color=active_fill,
-                radius=theme.border_radius_sm,
-            )
-            mid_y = box_y + box_size / 2
-            context.draw_line(box_x + 4, mid_y, box_x + box_size - 4, mid_y, mark_color, 2)
-        else:
-            context.draw_rectangle(
-                Rect(box_x, box_y, box_size, box_size),
-                fill_color=fill_color,
-                border_color=border_color,
-                border_width=float(tokens["border_width"]),
-                radius=theme.border_radius_sm,
-            )
+        table_tokens = resolve_component_tokens("Table", getattr(self, "_size", ComponentSize.MEDIUM))
+        paint_checkbox(
+            context,
+            box_x,
+            box_y,
+            box_size,
+            checked=state == "all",
+            indeterminate=state == "partial",
+            disabled=disabled,
+            radius=float(table_tokens["selection_check_radius"]),
+        )
 
     # ===== 用户数据 checkbox 列 =====
 
@@ -396,46 +348,18 @@ class VirtualTableSelectionMixin:
         box_size = checkbox_metrics(ComponentSize.MEDIUM)["box_size"]
         box_x = cx + (col_width - box_size) / 2
         box_y = header_y + (row_height - box_size) / 2
-
-        border_color = self._tokens()["border"]
-        primary_color = theme_manager.current_theme.primary
-        white_color = theme_manager.current_theme.white
-        radius = float(resolve_component_tokens("Table", self._size)["selection_check_radius"])
-
-        if checked_count == total and total > 0:
-            # 全选：填充 + 勾选
-            context.draw_rectangle(
-                Rect(box_x, box_y, box_size, box_size), fill_color=primary_color, radius=radius
-            )
-            # 勾选标记（使用线条绘制，与数据单元格保持一致，确保居中）
-            s = 3
-            mid_x = box_x + box_size / 2
-            mid_y = box_y + box_size / 2
-            context.draw_line(mid_x - s, mid_y, mid_x - 1, mid_y + s, white_color, 2)
-            context.draw_line(mid_x - 1, mid_y + s, mid_x + s, mid_y - s + 1, white_color, 2)
-        elif checked_count > 0:
-            # 部分选中：填充 + 横线
-            context.draw_rectangle(
-                Rect(box_x, box_y, box_size, box_size), fill_color=primary_color, radius=radius
-            )
-            mid_y = box_y + box_size / 2
-            context.draw_line(
-                box_x + 4,
-                mid_y,
-                box_x + box_size - 4,
-                mid_y,
-                white_color,
-                2,
-            )
-        else:
-            # 全未选：边框
-            context.draw_rectangle(
-                Rect(box_x, box_y, box_size, box_size),
-                fill_color=white_color,
-                border_color=border_color,
-                border_width=theme_manager.current_theme.line_width,
-                radius=radius,
-            )
+        table_tokens = resolve_component_tokens("Table", self._size)
+        state = "all" if (checked_count == total and total > 0) else ("partial" if checked_count > 0 else "none")
+        paint_checkbox(
+            context,
+            box_x,
+            box_y,
+            box_size,
+            checked=state == "all",
+            indeterminate=state == "partial",
+            disabled=bool(getattr(self, "disabled", False)),
+            radius=float(table_tokens["selection_check_radius"]),
+        )
 
     def _toggle_checkbox_all(self: "VirtualTableHost", col: TableColumn):
         """用户数据 checkbox 列的表头点击：全选或全不选（作为单个原子编辑动作记录）"""

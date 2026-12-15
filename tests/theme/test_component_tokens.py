@@ -222,6 +222,8 @@ def test_color_schemas_cover_component_fields():
     }
     # Phase 3 扩颜色 schema：剩余组件（表单状态控件 / 展示 / 导航 / 反馈）
     phase3 = {
+        "Cascader",
+        "TreeSelect",
         "Checkbox",
         "Radio",
         "Switch",

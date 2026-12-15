@@ -5,26 +5,25 @@ show_search / load_data / allow_clear / max_tag_count / size / status / placemen
 多选（无复选框）使用 Tree 多选高亮；``checkable=True`` 隐含多选并使用复选框级联。
 """
 
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union, cast
 
 from ...core import Color, Rect
 from ...core.events import EventType
 from ...platform.rendering import IGraphicsContext
 from ...platform.window import CursorType
 from ...theme import theme_manager
-from .._component_tokens import surface_colors
 from .._empty_state import create_empty_view
 from .._focus_ring import focus_ring_bounds, paint_focus_ring
 from .._hit_area import contains_hit, expand_hit_rect
-from .._metrics import tree_select_metrics
+from .._metrics import resolve_component_tokens, tree_select_metrics
 from ..core import BoxConstraints, Component
 from ..display.icons import Close, Down
-from ..display.tag import Tag
 from ..display.text import Text
 from ..display.tree import Tree, TreeNode
 from ..enums import ComponentSize, ValidateStatus
 from ..overlay.anchored_panel import AnchoredPanel
 from ..overlay.placement import OverlaySide
+from ._chip import SelectionChip
 from ._trigger import ThemeListenerMixin
 
 
@@ -69,6 +68,7 @@ class _TreeSelectPanel(AnchoredPanel):
 
     def _render_content(self, context: IGraphicsContext):
         t = theme_manager.current_theme
+        tokens = resolve_component_tokens("TreeSelect")
         # 浮层抬升语义：secondary 成组软阴影 + 表面圆角 8（与 Picker/Menu/Select 统一，
         # 2026-12-01 视觉决策 ⑤/⑨）；描边不再承担抬升语义。
         from ..feedback._shadow import paint_shadow_group
@@ -77,7 +77,7 @@ class _TreeSelectPanel(AnchoredPanel):
         paint_shadow_group(context, Rect(0, 0, self.width, self.height), radius)
         context.draw_rectangle(
             Rect(0, 0, self.width, self.height),
-            fill_color=t.bg_elevated,
+            fill_color=tokens["panel_bg"],
             border_width=0,
             radius=radius,
         )
@@ -193,13 +193,16 @@ class TreeSelect(ThemeListenerMixin):
         self._kb_index = 0
 
         self._value_text: Optional[Text] = None
-        self._tag_widgets: List[Tag] = []
+        self._tag_widgets: List[SelectionChip] = []
         self._more_text: Optional[Text] = None
         self._hidden_tags = 0
         trigger_metrics = tree_select_metrics()
-        self._arrow_icon = Down(size=float(trigger_metrics["icon_size"]), color=theme_manager.current_theme.text_quaternary)
+        trigger_tokens = resolve_component_tokens("TreeSelect")
+        self._arrow_icon = Down(
+            size=float(trigger_metrics["icon_size"]), color=trigger_tokens["arrow"]
+        )
         self._clear_icon = Close(
-            size=float(trigger_metrics["icon_size"]), color=theme_manager.current_theme.text_quaternary
+            size=float(trigger_metrics["icon_size"]), color=trigger_tokens["clear_icon"]
         )
         self._clear_icon.visible = False
         self._clear_icon.on_click = self._handle_clear_click
@@ -221,6 +224,21 @@ class TreeSelect(ThemeListenerMixin):
             self.open = open
 
     # ==================== 属性 ====================
+
+    @property
+    def disabled(self) -> bool:
+        return self._disabled
+
+    @disabled.setter
+    def disabled(self, value: bool):
+        normalized = bool(value)
+        if self._disabled == normalized:
+            return
+        self._disabled = normalized
+        # 构造期 super().__init__ 尚未建立子组件：构造末尾 _sync_trigger 兜底
+        if getattr(self, "_tag_widgets", None) is not None:
+            self._sync_trigger()
+        self.request_repaint()
 
     @property
     def tree_data(self) -> List[TreeNode]:
@@ -511,6 +529,8 @@ class TreeSelect(ThemeListenerMixin):
             return
         known = self._all_keys()
         if self._checkable:
+            # antd TreeSelect checkable：值映射到 checkedKeys，仅复选框表达勾选态，
+            # 不额外写 selectedKeys（与 Tree 的 selected/checked 双状态语义一致）
             tree.checked_keys = [k for k in (self._value or []) if k in known]
         elif self._multiple:
             tree.selected_keys = [k for k in (self._value or []) if k in known]
@@ -860,7 +880,7 @@ class TreeSelect(ThemeListenerMixin):
         self._more_text = None
         self._hidden_tags = 0
 
-        t = theme_manager.current_theme
+        tokens = resolve_component_tokens("TreeSelect")
         from .._metrics import control_metrics
 
         metrics = control_metrics(self._size, component="TreeSelect")
@@ -870,13 +890,13 @@ class TreeSelect(ThemeListenerMixin):
                 if self._max_tag_count is not None and index >= self._max_tag_count:
                     self._hidden_tags = len(keys) - self._max_tag_count
                     break
-                tag = Tag(text=self._node_title(key), size="small")
+                tag = SelectionChip(text=self._node_title(key))
                 self._tag_widgets.append(tag)
                 self.add_child(tag)
             # +N 占位始终创建（空文本隐藏）：窄宽度下由 layout 计算实际隐藏项，
             # 仅按 max_tag_count 创建会让「放不下的标签」永远没有 +N 提示。
             self._more_text = Text(
-                text="", font_size=metrics["font_size"], color=t.text_secondary
+                text="", font_size=metrics["font_size"], color=tokens["more_text"]
             )
             self._more_text.visible = bool(self._hidden_tags)
             if self._hidden_tags:
@@ -887,9 +907,9 @@ class TreeSelect(ThemeListenerMixin):
             self._value_text = Text(
                 text=display or self._placeholder,
                 font_size=metrics["font_size"],
-                color=(t.text if not self.disabled else t.text_disabled)
+                color=(tokens["text"] if not self.disabled else tokens["disabled_text"])
                 if display
-                else t.text_placeholder,
+                else tokens["placeholder"],
                 ellipsis=True,
                 selectable=False,
             )
@@ -901,24 +921,25 @@ class TreeSelect(ThemeListenerMixin):
             self.add_child(self._clear_icon)
         self._arrow_icon.size = float(tree_select_metrics()["icon_size"])
         self._clear_icon.size = float(tree_select_metrics()["icon_size"])
-        self._arrow_icon.color = t.text_quaternary
-        self._clear_icon.color = t.text_quaternary
+        self._arrow_icon.color = tokens["arrow"]
+        self._clear_icon.color = tokens["clear_icon"]
         self._sync_clear_visibility()
         self.request_layout()
 
     def _effective_border_color(self):
         t = theme_manager.current_theme
+        tokens = resolve_component_tokens("TreeSelect")
         if self.disabled:
-            return t.border_disabled
+            return tokens["disabled_border"]
         if self._status == ValidateStatus.ERROR:
             return t.error
         if self._status == ValidateStatus.WARNING:
             return t.warning
         if self._is_open:
-            return t.primary
+            return tokens["selector_border_active"]
         if self._hovered:
-            return surface_colors(t, "primary").border_hover
-        return t.border
+            return tokens["selector_border_hover"]
+        return tokens["selector_border"]
 
     def get_preferred_size(self) -> Tuple[float, float]:
         from .._metrics import control_metrics
@@ -964,7 +985,7 @@ class TreeSelect(ThemeListenerMixin):
         if self._tag_widgets:
             # 先测量全部标签，再按「实际放得下」的数量计算 +N 与隐藏项，
             # 避免只按 max_tag_count 统计导致 +N 与实际绘制不一致。
-            sizes: List[Tuple[Tag, float, float]] = []
+            sizes: List[Tuple[SelectionChip, float, float]] = []
             for tag in self._tag_widgets:
                 tw, th = tag.layout(BoxConstraints(0, content_w, 0, float("inf")))
                 sizes.append((tag, tw, th))
@@ -1022,7 +1043,8 @@ class TreeSelect(ThemeListenerMixin):
 
     def render(self, context: IGraphicsContext):
         t = theme_manager.current_theme
-        bg = t.fill_tertiary if self.disabled else t.bg_container
+        tokens = resolve_component_tokens("TreeSelect")
+        bg = tokens["disabled_bg"] if self.disabled else tokens["selector_bg"]
         context.draw_rectangle(
             Rect(0, 0, self.width, self.height),
             fill_color=bg,
@@ -1094,13 +1116,13 @@ class TreeSelect(ThemeListenerMixin):
         return bool(manager.has_focus(self) and manager.is_focus_visible())
 
     def _focus_ring_color(self) -> Color:
-        """焦点环颜色：error / warning 保留语义色，其余用 primary。"""
+        """焦点环颜色：error / warning 保留语义色，其余用组件选中边框 token。"""
         t = theme_manager.current_theme
         if self._status == ValidateStatus.ERROR:
             return t.error
         if self._status == ValidateStatus.WARNING:
             return t.warning
-        return t.primary
+        return cast(Color, resolve_component_tokens("TreeSelect")["selector_border_active"])
 
     # ==================== 主题 / 生命周期 ====================
 

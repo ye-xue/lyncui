@@ -7,7 +7,8 @@ from .....core.logger import logger
 from .....platform.rendering import IGraphicsContext
 from .....theme import theme_manager
 from ...._color import resolve_style_color
-from ...._metrics import checkbox_metrics, radio_metrics, table_metrics
+from ...._metrics import checkbox_metrics, radio_metrics, resolve_component_tokens, table_metrics
+from ...._selection_controls import paint_checkbox, paint_radio
 from ....enums import ComponentSize, TableCellType, TableColumnAlign
 from ..column import TableColumn
 
@@ -554,33 +555,16 @@ class VirtualTableCellsMixin:
         box_size = checkbox_metrics(ComponentSize.MEDIUM)["box_size"]
         box_x = cx + (col_width - box_size) / 2
         box_y = row_y + (cell_height - box_size) / 2
-
-        theme = theme_manager.current_theme
-        border_color = theme.border_disabled if disabled else self._tokens()["border"]
-
-        if checked:
-            # 禁用态保留选中填充，仅换成禁用色（disabled 不覆盖语义）
-            primary_color = theme.text_disabled if disabled else theme.primary
-            context.draw_rectangle(
-                Rect(box_x, box_y, box_size, box_size),
-                fill_color=primary_color,
-                radius=theme.border_radius_sm,
-            )
-            # 勾选标记（白色：主色背景上的勾选标记）
-            white_color = theme.white
-            s = 3
-            mid_x = box_x + box_size / 2
-            mid_y = box_y + box_size / 2
-            context.draw_line(mid_x - s, mid_y, mid_x - 1, mid_y + s, white_color, 2)
-            context.draw_line(mid_x - 1, mid_y + s, mid_x + s, mid_y - s + 1, white_color, 2)
-        else:
-            context.draw_rectangle(
-                Rect(box_x, box_y, box_size, box_size),
-                fill_color=None,
-                border_color=border_color,
-                border_width=theme_manager.current_theme.line_width,
-                radius=theme.border_radius_sm,
-            )
+        table_tokens = resolve_component_tokens("Table", self._size)
+        paint_checkbox(
+            context,
+            box_x,
+            box_y,
+            box_size,
+            checked=checked,
+            disabled=disabled,
+            radius=float(table_tokens["selection_check_radius"]),
+        )
 
     def _render_radio_cell(
         self: "VirtualTableHost",
@@ -596,25 +580,11 @@ class VirtualTableCellsMixin:
         if cell_height is None:
             cell_height = self._row_height
         checked = bool(cell_value)
+        disabled = bool(getattr(self, "disabled", False))
         size = radio_metrics(ComponentSize.MEDIUM)["dot_size"]
         x = cx + (col_width - size) / 2
         y = row_y + (cell_height - size) / 2
-
-        border_color = self._tokens()["border"]
-
-        # 外圆
-        context.draw_rectangle(
-            Rect(x, y, size, size), fill_color=None, border_color=border_color, border_width=theme_manager.current_theme.line_width, radius=size / 2
-        )
-
-        if checked:
-            primary_color = theme_manager.current_theme.primary
-            inner_size = size - 6
-            context.draw_rectangle(
-                Rect(x + 3, y + 3, inner_size, inner_size),
-                fill_color=primary_color,
-                radius=inner_size / 2,
-            )
+        paint_radio(context, x, y, size, checked=checked, disabled=disabled)
 
     # ===== 表头复选框 + 全选/全不选 =====
 

@@ -17,13 +17,12 @@ from ...core.logger import logger
 from ...platform.rendering import IGraphicsContext
 from ...platform.window import CursorType
 from ...theme import theme_manager
-from .._component_tokens import surface_colors
 from .._focus_ring import focus_ring_bounds, paint_focus_ring
 from .._hit_area import contains_hit, expand_hit_rect
-from .._metrics import cascader_metrics
+from .._metrics import cascader_metrics, resolve_component_tokens
+from .._selection_controls import paint_checkbox
 from ..core import BoxConstraints, Component
 from ..display.icons import Close, Down, Right
-from ..display.tag import Tag
 from ..display.text import Text
 from ..enums import CascaderExpandTrigger, ComponentSize, ScrollbarMode, ValidateStatus
 from ..feedback._shadow import paint_shadow_group, shadow_group_bounds
@@ -32,6 +31,7 @@ from ..layouts.list_view import ListView
 from ..layouts.row import Row
 from ..overlay.anchored_panel import AnchoredPanel
 from ..overlay.placement import OverlaySide
+from ._chip import SelectionChip
 from ._trigger import ThemeListenerMixin
 from .input import Input
 
@@ -130,23 +130,14 @@ class _CheckMark(Component):
         return None
 
     def render(self, context: IGraphicsContext):
-        t = theme_manager.current_theme
-        border_color = t.border_disabled if self.disabled else (
-            t.primary if self.checked else t.border
+        paint_checkbox(
+            context,
+            0.0,
+            0.0,
+            self.width,
+            checked=self.checked,
+            disabled=self.disabled,
         )
-        fill = t.primary if self.checked else t.bg_container
-        context.draw_rectangle(
-            Rect(0, 0, self.width, self.height),
-            fill_color=fill,
-            border_color=border_color,
-            border_width=theme_manager.current_theme.line_width,
-            radius=t.border_radius_xs,
-        )
-        if self.checked:
-            cx = self.width / 2
-            cy = self.height / 2
-            context.draw_line(cx - 3.5, cy, cx - 1, cy + 2.5, t.white, 1.5)
-            context.draw_line(cx - 1, cy + 2.5, cx + 3.5, cy - 2.5, t.white, 1.5)
 
 
 class _CascaderPanel(AnchoredPanel):
@@ -212,12 +203,15 @@ class _CascaderPanel(AnchoredPanel):
     ) -> Container:
         cascader = self._cascader
         t = theme_manager.current_theme
+        tokens = resolve_component_tokens("Cascader")
         metrics = cascader_metrics(cascader.size)
         row_padding_x = metrics["row_padding_x"]
         row_gap = metrics["row_gap"]
         row_h = float(metrics["item_height"])
         font_size = metrics["font_size"]
-        label_color = t.text_disabled if option.disabled else t.text
+        label_color = (
+            tokens["option_disabled_text"] if option.disabled else tokens["option_text"]
+        )
         row_children: List[Component] = []
         if show_checkbox:
             row_children.append(
@@ -227,13 +221,14 @@ class _CascaderPanel(AnchoredPanel):
                     disabled=option.disabled,
                 )
             )
+        is_selected = checked if cascader.multiple else is_active
         row_children.append(
             Text(
                 text=option.label,
                 font_size=font_size,
                 color=label_color,
                 selectable=False,
-                strong=is_active,
+                strong=is_selected,
             )
         )
         has_children = bool(option.children) or (
@@ -242,13 +237,11 @@ class _CascaderPanel(AnchoredPanel):
             and cascader.load_data is not None
         )
         if has_children:
-            row_children.append(Right(size=float(metrics["icon_size"]), color=t.text_tertiary))
+            row_children.append(
+                Right(size=float(metrics["icon_size"]), color=tokens["option_arrow"])
+            )
 
-        base_bg = (
-            surface_colors(t, "primary").bg
-            if is_active
-            else None
-        )
+        base_bg = tokens["option_selected_bg"] if is_selected else None
         if option.disabled:
             base_bg = None
 
@@ -271,7 +264,7 @@ class _CascaderPanel(AnchoredPanel):
                 row.set_cursor(CursorType.NO)
                 return
             if base_bg is None:
-                row.bg_color = t.fill_tertiary
+                row.bg_color = tokens["option_hover_bg"]
             self._hover_row = row
             if cascader.expand_trigger == CascaderExpandTrigger.HOVER and has_children:
                 cascader._expand_path(path)
@@ -293,6 +286,7 @@ class _CascaderPanel(AnchoredPanel):
 
     def _make_plain_row(self, text: str) -> Container:
         """占位行（无数据 / 无匹配 / 加载中）：不可点、无悬停反馈。"""
+        tokens = resolve_component_tokens("Cascader")
         t = theme_manager.current_theme
         metrics = cascader_metrics(self._cascader.size)
         return Container(
@@ -303,7 +297,7 @@ class _CascaderPanel(AnchoredPanel):
             child=Text(
                 text=text,
                 font_size=metrics["font_size"],
-                color=t.text_secondary,
+                color=tokens["empty_text"],
                 selectable=False,
                 ellipsis=True,
             ),
@@ -313,8 +307,10 @@ class _CascaderPanel(AnchoredPanel):
         """搜索结果行：完整路径文案 + 悬停高亮 + 点击即选中（对齐 antd 搜索下拉）。"""
         cascader = self._cascader
         t = theme_manager.current_theme
+        tokens = resolve_component_tokens("Cascader")
         metrics = cascader_metrics(cascader.size)
         label = cascader.separator.join(opt.label for opt in path)
+        checked = cascader.multiple and cascader._is_multi_checked(path)
         row_children: List[Component] = []
         if cascader.multiple:
             row_children.append(
@@ -324,11 +320,20 @@ class _CascaderPanel(AnchoredPanel):
                 )
             )
         row_children.append(
-            Text(text=label, font_size=metrics["font_size"], color=t.text, selectable=False, ellipsis=True)
+            Text(
+                text=label,
+                font_size=metrics["font_size"],
+                color=tokens["option_text"],
+                selectable=False,
+                ellipsis=True,
+                strong=checked,
+            )
         )
+        base_bg = tokens["option_selected_bg"] if checked else None
         row = Container(
             width=int(metrics["menu_width"]),
             height=int(metrics["item_height"]),
+            color=base_bg,
             border_radius=t.border_radius_sm,
             padding=(metrics["row_padding_x"], 0, metrics["row_padding_x"], 0),
             child=Row(
@@ -340,12 +345,13 @@ class _CascaderPanel(AnchoredPanel):
         )
 
         def on_enter(event):
-            row.bg_color = t.fill_tertiary
+            if base_bg is None:
+                row.bg_color = tokens["option_hover_bg"]
             row.set_cursor(CursorType.HAND)
             self._hover_row = row
 
         def on_leave(event):
-            row.bg_color = None
+            row.bg_color = base_bg
             row.set_cursor(CursorType.ARROW)
             if row is self._hover_row:
                 self._hover_row = None
@@ -356,7 +362,7 @@ class _CascaderPanel(AnchoredPanel):
         row.on(EventType.MOUSE_ENTER, on_enter)
         row.on(EventType.MOUSE_LEAVE, on_leave)
         row.on(EventType.MOUSE_CLICK, on_click)
-        setattr(row, "_cascader_base_bg", None)
+        setattr(row, "_cascader_base_bg", base_bg)
         return row
 
     def _build_column(self, options: List[CascaderOption], column_index: int, path: List[CascaderOption]) -> None:
@@ -454,12 +460,12 @@ class _CascaderPanel(AnchoredPanel):
         self.request_layout()
 
     def _apply_focus_highlight(self) -> None:
-        t = theme_manager.current_theme
+        tokens = resolve_component_tokens("Cascader")
         for col_index, rows in enumerate(self._column_rows):
             for row_index, row in enumerate(rows):
                 base = getattr(row, "_cascader_base_bg", None)
                 if col_index == self._focus_col and row_index == self._focus_row:
-                    row.bg_color = t.fill_tertiary
+                    row.bg_color = tokens["option_hover_bg"]
                 else:
                     row.bg_color = base
         self.request_repaint()
@@ -525,6 +531,7 @@ class _CascaderPanel(AnchoredPanel):
 
     def _render_content(self, context: IGraphicsContext):
         t = theme_manager.current_theme
+        tokens = resolve_component_tokens("Cascader")
         metrics = cascader_metrics(self._cascader.size)
         panel_padding = metrics["panel_padding"]
         radius = t.border_radius_lg
@@ -532,7 +539,7 @@ class _CascaderPanel(AnchoredPanel):
         paint_shadow_group(context, Rect(0, 0, self.width, self.height), radius)
         context.draw_rectangle(
             Rect(0, 0, self.width, self.height),
-            fill_color=t.bg_elevated,
+            fill_color=tokens["panel_bg"],
             border_color=None,
             border_width=0,
             radius=radius,
@@ -541,7 +548,9 @@ class _CascaderPanel(AnchoredPanel):
         menu_w = float(metrics["menu_width"])
         x = panel_padding + menu_w
         for _ in range(max(0, len(self._columns) - 1)):
-            context.draw_line(x, panel_padding, x, self.height - panel_padding, t.border_secondary, 1)
+            context.draw_line(
+                x, panel_padding, x, self.height - panel_padding, tokens["panel_divider"], 1
+            )
             x += menu_w
         if self._search_input is not None and self._search_input.parent is self:
             self._search_input.paint(context)
@@ -639,16 +648,17 @@ class Cascader(ThemeListenerMixin):
         self._pending_generation = 0
 
         self._value_text: Optional[Text] = None
-        self._tag_widgets: List[Tag] = []
+        self._tag_widgets: List[SelectionChip] = []
         self._more_text: Optional[Text] = None
         self._hidden_tags = 0
+        trigger_tokens = resolve_component_tokens("Cascader")
         self._arrow_icon = Down(
             size=float(cascader_metrics(self._size)["icon_size"]),
-            color=theme_manager.current_theme.text_quaternary,
+            color=trigger_tokens["arrow"],
         )
         self._clear_icon = Close(
             size=float(cascader_metrics(self._size)["icon_size"]),
-            color=theme_manager.current_theme.text_quaternary,
+            color=trigger_tokens["clear_icon"],
         )
         self._clear_icon.visible = False
         self._clear_icon.on_click = self._handle_clear_click
@@ -668,6 +678,21 @@ class Cascader(ThemeListenerMixin):
             self.open = open
 
     # ==================== 属性 ====================
+
+    @property
+    def disabled(self) -> bool:
+        return self._disabled
+
+    @disabled.setter
+    def disabled(self, value: bool):
+        normalized = bool(value)
+        if self._disabled == normalized:
+            return
+        self._disabled = normalized
+        # 构造期 super().__init__ 尚未建立子组件：构造末尾 _sync_trigger 兜底
+        if getattr(self, "_tag_widgets", None) is not None:
+            self._sync_trigger()
+        self.request_repaint()
 
     @property
     def options(self) -> List[CascaderOption]:
@@ -1377,7 +1402,7 @@ class Cascader(ThemeListenerMixin):
         self._more_text = None
         self._hidden_tags = 0
 
-        t = theme_manager.current_theme
+        tokens = resolve_component_tokens("Cascader")
         metrics = cascader_metrics(self._size)
         paths = self._resolve_value_paths()
         if self._multiple and paths:
@@ -1385,12 +1410,12 @@ class Cascader(ThemeListenerMixin):
                 if self._max_tag_count is not None and index >= self._max_tag_count:
                     self._hidden_tags = len(paths) - self._max_tag_count
                     break
-                tag = Tag(text=self._format_tag(path), size="small")
+                tag = SelectionChip(text=self._format_tag(path))
                 self._tag_widgets.append(tag)
                 self.add_child(tag)
             # +N 占位始终创建（空文本隐藏），窄宽度下由 layout 计算实际隐藏项
             self._more_text = Text(
-                text="", font_size=metrics["font_size"], color=t.text_secondary
+                text="", font_size=metrics["font_size"], color=tokens["more_text"]
             )
             self._more_text.visible = bool(self._hidden_tags)
             if self._hidden_tags:
@@ -1401,9 +1426,9 @@ class Cascader(ThemeListenerMixin):
             self._value_text = Text(
                 text=display or self._placeholder,
                 font_size=metrics["font_size"],
-                color=(t.text if not self.disabled else t.text_disabled)
+                color=(tokens["text"] if not self.disabled else tokens["disabled_text"])
                 if display
-                else t.text_placeholder,
+                else tokens["placeholder"],
                 ellipsis=True,
                 selectable=False,
             )
@@ -1415,8 +1440,8 @@ class Cascader(ThemeListenerMixin):
             self.add_child(self._clear_icon)
         self._arrow_icon.size = float(metrics["icon_size"])
         self._clear_icon.size = float(metrics["icon_size"])
-        self._arrow_icon.color = t.text_quaternary
-        self._clear_icon.color = t.text_quaternary
+        self._arrow_icon.color = tokens["arrow"]
+        self._clear_icon.color = tokens["clear_icon"]
         self._sync_clear_visibility()
         self.request_layout()
 
@@ -1428,17 +1453,18 @@ class Cascader(ThemeListenerMixin):
 
     def _effective_border_color(self):
         t = theme_manager.current_theme
+        tokens = resolve_component_tokens("Cascader")
         if self.disabled:
-            return t.border_disabled
+            return tokens["disabled_border"]
         if self._status == ValidateStatus.ERROR:
             return t.error
         if self._status == ValidateStatus.WARNING:
             return t.warning
         if self._is_open:
-            return t.primary
+            return tokens["selector_border_active"]
         if self._hovered:
-            return surface_colors(t, "primary").border_hover
-        return t.border
+            return tokens["selector_border_hover"]
+        return tokens["selector_border"]
 
     def get_preferred_size(self) -> Tuple[float, float]:
         metrics = cascader_metrics(self._size)
@@ -1474,7 +1500,7 @@ class Cascader(ThemeListenerMixin):
         content_w = max(1.0, right - pad_x)
         tag_gap = metrics["tag_gap"]
         if self._tag_widgets:
-            sizes: List[Tuple[Tag, float, float]] = []
+            sizes: List[Tuple[SelectionChip, float, float]] = []
             for tag in self._tag_widgets:
                 tw, th = tag.layout(BoxConstraints(0, content_w, 0, float("inf")))
                 sizes.append((tag, tw, th))
@@ -1532,7 +1558,8 @@ class Cascader(ThemeListenerMixin):
 
     def render(self, context: IGraphicsContext):
         t = theme_manager.current_theme
-        bg = t.fill_tertiary if self.disabled else t.bg_container
+        tokens = resolve_component_tokens("Cascader")
+        bg = tokens["disabled_bg"] if self.disabled else tokens["selector_bg"]
         context.draw_rectangle(
             Rect(0, 0, self.width, self.height),
             fill_color=bg,
@@ -1604,13 +1631,13 @@ class Cascader(ThemeListenerMixin):
         return bool(manager.has_focus(self) and manager.is_focus_visible())
 
     def _focus_ring_color(self) -> Color:
-        """焦点环颜色：error / warning 保留语义色，其余用 primary。"""
+        """焦点环颜色：error / warning 保留语义色，其余用组件选中边框 token。"""
         t = theme_manager.current_theme
         if self._status == ValidateStatus.ERROR:
             return t.error
         if self._status == ValidateStatus.WARNING:
             return t.warning
-        return t.primary
+        return cast(Color, resolve_component_tokens("Cascader")["selector_border_active"])
 
     # ==================== 主题 / 生命周期 ====================
 
