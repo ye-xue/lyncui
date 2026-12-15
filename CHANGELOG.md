@@ -1,9 +1,25 @@
 # Changelog
 
-## 0.22.0 - 未发布
+## 0.22.0 - 2026-12-15
 
+> 本版对齐 antd v6.7.2 视觉与动效、拖拽区改为事件期 `DragArea`、拆分
+> `Window.title_bar` / `Window.frame`、移除第三方品牌图标，并修复 DComp / D2D
+> 渲染、颜色插值、动画生命周期与一批组件交互缺陷。
 > **破坏性**：删除静态拖拽区 API（`set_drag_region` / `clear_drag_region`），
-> 改为事件期拖拽 `DragArea`。
+> 改为事件期拖拽 `DragArea`；移除全部第三方品牌图标。0.21.x → 0.22.0 迁移见
+> [docs/MIGRATION_0.22.md](docs/MIGRATION_0.22.md)。
+
+### 破坏性：移除全部第三方品牌图标
+
+品牌 logo 属于各公司商标，MIT 仅覆盖图形文件的著作权、不授予商标权；框架只保留通用语义图标：
+
+- `icons._ICON_SVGS` 447 → 376（首轮移除 69 个品牌图标后补删 `x` / `discord`），
+  同步移除 17 个公开工厂函数（`Docker` / `DotNet` / `HarmonyOS` / `Java` /
+  `JavaScript` / `Kubernetes` / `Linux` / `MacCommand` / `OpenAI` / `Pinterest` /
+  `Python` / `Ruby` / `Spotify` / `TikTok` / `Twitch` / `X` / `Discord`）与 `__all__` 条目；
+  `create_icon("wechat")` 等品牌名现抛 `ValueError`。
+- 需要品牌标识时用 `Icon(svg=...)` 内联自有素材；回归用例从字典 / `__all__` / 属性 /
+  `create_icon` 四条路径锁定品牌名不得回流。
 
 ### 修复：PreviewGroup 预览缺少上一张 / 下一张切换按钮（对齐 antd preview）
 
@@ -125,6 +141,97 @@ Rate(value=3.5, allow_half=True, character=Heart())   # 内置图标库
 - 传入已挂载 / 有响应式绑定 / 带点击回调的模板会抛 `ValueError`，不静默降级。
 
 迁移见 [docs/MIGRATION_0.22.md](docs/MIGRATION_0.22.md)。
+
+### 新增：`Window.title_bar` 与 `Window.frame` 拆为两个正交参数
+
+- 标题栏（caption）与系统边框（缩放粗边框 / 投影 / Aero Snap）不再由 `title_bar`
+  单一开关隐含绑定：`frame` 默认 `True`，`(title_bar, frame)` 四种组合均有效
+  （标准窗口 / 固定尺寸对话框 / 自绘标题栏 + 系统边框 / 完全无装饰）；原
+  `title_bar=False` 代码的观感与行为不变。
+- `IWindow` 新增 `set_frame_visible()` / `is_frame_visible()` 与能力位 `frame_control`；
+  Windows 样式计算收敛到 `_apply_chrome_styles()` 单一出口，headless 同步记录。
+- `Window` 补齐 `title_bar` 公开 property 并新增 `frame` 参数 / property。
+
+### 对齐 antd v6.7.2 视觉与动效（P0–P2）
+
+- 逐组件对账 27 个组件（Avatar / Badge / Divider / Statistic / Timeline / Tree /
+  Descriptions / Collapse / Card / Upload / Image / Progress / Table / Segmented /
+  Radio / Checkbox / Slider / Switch / Transfer / Tabs / Menu / Steps / Pagination /
+  Alert / Message / Notification / Tooltip）的 token 与 motion 规格，三主题
+  （light / dark / compact）与 token parity 基线同步，逐条对照表见
+  [GUIDE_design §7.1](docs/GUIDE_design.md)。
+- P0 零散 token 收口：Button / Tag / Select / Input / Switch / Rate / Empty / FormItem。
+- P1–P2 组件补齐：Drawer / Modal / Popover + Popconfirm / Message + Notification /
+  Skeleton / Alert / Result / Cascader + TreeSelect / Picker / Menu / Collapse /
+  Tree / Carousel。
+- 修正 Menu inline 缩进：`menu.indent` 恢复 antd `inlineIndent=24`（顶层
+  `base_indent` 保持 20，`inline_indent` 实例覆盖继续生效）。
+- Tree 容器补 `bg_container` 底色 + 圆角 6，复选框间距按 antd 行结构收紧。
+- Collapse 展开动效补 opacity 与 height 同步过渡；Alert 离场 0.3s 且高度裁剪
+  与 opacity 同步，退场期间布局保持到动画完成、绘制期收缩避免逐帧重排。
+
+### 修复：Button 点击波纹改为 antd Wave 光晕语义
+
+覆盖层与控件同尺寸、背景透明，靠 box-shadow spread 0→6px 扩张为沿边框外扩的光晕；
+opacity 2s 淡出、`click` 捕获阶段触发（按下→拖出→松开不播放），目标色按
+border → background → text 首个非纯白 / 非全透明值选择。`paint_bounds()` 外扩
+`WAVE_SPREAD`（6px），避免分层渲染下被视口剔除。
+
+### 修复：颜色插值改为预乘 alpha，修复 Select 选项跨边界闪深
+
+`lerp_color` / `ColorTween` 逐分量插值在半透明与不透明端点之间会经过更深的中间色。
+新增 `Color.lerp` 作为唯一权威算法，`ColorTween` 与组件层 `lerp_color` 统一委托；
+两端不透明时与逐分量插值逐位相同，其余状态色过渡不受影响。
+
+### 修复：动画基元 dispose / revive 成对，修复主题重建后过渡冻结
+
+组件 unmount 复用后 `MotionValue` / `OverlayMotion` / `Presence` 不再永不推进：
+`dispose()` 只停表并保留 listener，`on_mount` 幂等 `revive()` 接回并落位 / 续播被打断的过渡。
+覆盖 Switch / Checkbox / Radio / Slider / Input / InputNumber / Tag / Alert / Select /
+Show / MenuPanel / AnimatedProps / AnchoredBubble 等组件。
+
+### 修复：D2D clip_path 层未初始化导致 ClearType 文字整体消失
+
+`ID2D1Layer` 推层参数由 `D2D1_LAYER_OPTIONS_NONE` 改为
+`D2D1_LAYER_OPTIONS_INITIALIZE_FOR_CLEARTYPE`，修复 Table 圆角表面内表头 / 行文字
+全消失（同一根因还影响 Avatar 首字母、Image 占位文字、Skeleton、ClipPath / Wave 子树）。
+
+### 修复：阴影 blur 按 CSS 语义折算（外扩 blur/2），修复小表面光晕过大
+
+分层圆角阴影外扩由全量 blur 改为 `blur / 2`（与 CSS box-shadow 一致），绘制与
+`paint_bounds()` 同源；Tooltip 光晕 17px → 9px，Modal 等大表面观感基本不变。
+
+### 修复：Collapse 命中偏移漏算内容区内边距，展开后点击错位
+
+新增 `_header_tops()` / `_header_index_at()` 作为表头几何唯一来源，与 layout 公式同源；
+命中 / 悬停 / 焦点环统一改用该结果，`get_preferred_size()` 补上 `contentPadding×2`。
+
+### 修复：删除项后控制流行复用失效代理导致切换报错
+
+`For` 复用判定改用传入 builder 的 item 对象身份，结构删除后位移行重建；store
+reconcile 按 key 重排时 wrapper 随 raw 移动，保留子代理与 keyed 移动复用。
+
+### 修复：Tabs 竖向 ink bar 贴标签栏与内容区边界
+
+layout 输出 `_bar_width` 作为唯一出口：LEFT ink bar 贴标签栏右沿、RIGHT 贴左沿，
+内容区从标签栏外沿开始，切换标签时横向固定、纵向跟随激活标题。
+
+### 修复：Spin 遮罩圆角继承被覆盖子组件形状
+
+`Spin` / `SimpleLoading` / `Disabled` 共用遮罩圆角解析，圆角继承被覆盖子组件的形状。
+
+### 修复：统一单选 / 多选配色与禁用 / 半选语义（对齐 antd）
+
+抽取共享的 `_selection_controls` 与表单 `_chip` 绘制，统一 Tree / Table / Cascader /
+TreeSelect / Transfer 等组件的单选多选配色、禁用行图标色与半选态。
+
+### 修复：独立 Scrollbar 轨道与滑块同粗（交叉轴居中）
+
+独立 `Scrollbar` 的轨道宽度与滑块保持一致并在交叉轴居中。
+
+### 修复：Pagination 换页后尾部按钮消失与窄宽越界绘制
+
+修复页码窗口在换页后丢失尾部按钮，以及宽度不足时按钮越界绘制的问题。
 
 ## 0.21.0 - 2026-12-07
 

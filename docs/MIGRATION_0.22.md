@@ -1,5 +1,6 @@
 # 迁移到 0.22：拖拽区改为事件期拖拽
 
+> 状态：**已发布**（`pyproject.toml` = 0.22.0）。
 > 破坏性变更：`Window.set_drag_region()` / `Window.clear_drag_region()` 已删除，
 > `IWindow` 同步移除这两个方法（headless / Windows 后端）。
 
@@ -91,3 +92,12 @@ titled.on(EventType.MOUSE_MOVE, on_title_bar_move)
 
 真实窗口手工项见 [MANUAL_VERIFICATION_WINDOWS.md](MANUAL_VERIFICATION_WINDOWS.md)
 中的「无边框窗口拖拽（事件期）」「浮层盖住拖拽区」两行。
+
+## 6. 第三方品牌图标已移除
+
+0.22 同时移除全部第三方品牌图标（`wechat` / `github` / `windows` / `python` /
+`docker` 等，共 71 个），以及 `Docker` / `DotNet` / `HarmonyOS` / `Java` /
+`JavaScript` / `Kubernetes` / `Linux` / `MacCommand` / `OpenAI` / `Pinterest` /
+`Python` / `Ruby` / `Spotify` / `TikTok` / `Twitch` / `X` / `Discord`
+共 17 个公开工厂函数；`create_icon()` 传入品牌名会抛 `ValueError`。
+需要品牌标识时请用 `Icon(svg=...)` 内联自有素材。

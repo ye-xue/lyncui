@@ -1,10 +1,10 @@
 # Tiny GUI
 
 > 基于 Ant Design v6 风格的现代化 Python GUI 框架<br>
-> **版本：** 0.21.0<br>
-> **最后校验：** 2026-12-07（tiny_gui 0.21.0；ComponentToken 全量覆盖 / raw style 语义色 / antd parity 6.6.8；实例颜色与 ThemeScope 子树主题；后台任务进程载体与调度公平性）
+> **版本：** 0.22.0<br>
+> **最后校验：** 2026-12-15（tiny_gui 0.22.0；antd v6.7.2 视觉与动效对账；DragArea 事件期拖拽与 title_bar / frame 拆分；第三方品牌图标移除；DComp / D2D 渲染修复；Rate 模板图标）
 
-> 🚨 **0.8 / 0.9 / 0.10 / 0.11 / 0.12 / 0.14 / 0.16 / 0.17 / 0.20 是破坏性版本**：
+> 🚨 **0.8 / 0.9 / 0.10 / 0.11 / 0.12 / 0.14 / 0.16 / 0.17 / 0.20 / 0.22 是破坏性版本**：
 > - **0.8**：旧浮层栈 / 管理器公开面已删除，Dialog 单组件化，`Message` / `Notification` 改为窗口服务。升级前请阅读 [MIGRATION_0.8.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.8.md)。
 > - **0.9**：默认视觉切换到 Ant Design v6，主题 token 改为四层模型（Seed → Map → Alias → Component）。升级前请阅读 [MIGRATION_0.9.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.9.md)。
 > - **0.10**：新增 `App` 多窗口运行时；`Window.close()` 不再停止进程循环；删除 `get_current_window()` / `set_current_window()`。升级前请阅读 [MIGRATION_0.10.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.10.md)。
@@ -15,10 +15,9 @@
 > - **0.16**：`DateTimePicker` 删除，并入 `DatePicker(show_time=True)`；DatePicker / TimePicker 面板视觉对齐 antd（276 宽月历、24×24 方块格子、time 列 56×28、footer、阴影、8px 圆角）；TimePicker 新增 `need_confirm` / `show_now`。升级前请阅读 [MIGRATION_0.16.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.16.md)。
 > - **0.17**：移除顶层 `Match` 导出，控制流 `Switch` / `Match` 统一从 `tiny_gui.ui.control_flow` 成对导入（顶层 `Switch` 仍为表单开关）。升级前请阅读 [MIGRATION_0.17.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.17.md)。
 > - **0.20**：`Menu.on_click` 由原生 `Event` 回调改为 antd `onClick` 的 `info` 字典载荷；组件动效默认开启（尊重系统 reduced-motion，可用 `set_motion_tier("off")` 关闭）。升级前请阅读 [MIGRATION_0.20.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.20.md)。
+> - **0.22**：删除静态拖拽区 `Window.set_drag_region()` / `clear_drag_region()`（`WM_NCHITTEST` 返回 `HTCAPTION` 会吞掉盖在标题栏上的浮层事件），改用 `tiny_gui.ui.DragArea` 事件期拖拽；移除全部第三方品牌图标（71 个，含 17 个公开工厂函数），需要品牌标识改用 `Icon(svg=...)`。升级前请阅读 [MIGRATION_0.22.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.22.md)。
 
 > 📦 **0.21 非破坏性升级**：ComponentToken 全量铺开（全部 metrics / 颜色 schema 可经 `components` 覆盖）、raw style 颜色接受主题 token 名、与 `ant.design/design.md` 对账后的默认内边距 / 圆角 / 缓动曲线调整。无需改代码，行为与默认外观变化见 [MIGRATION_0.21.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.21.md)。
-
-> - **0.22**：删除静态拖拽区 `Window.set_drag_region()` / `clear_drag_region()`（`WM_NCHITTEST` 返回 `HTCAPTION` 会吞掉盖在标题栏上的浮层事件），改用 `tiny_gui.ui.DragArea` 事件期拖拽。升级前请阅读 [MIGRATION_0.22.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.22.md)。
 
 > ⚠️ **平台支持：** 当前仅支持 **Windows 7+**（Windows 8.1+ 默认 DirectComposition 分层合成，Win7 回退 Direct2D 硬件加速）。平台抽象层（`ISystem` / `IWindow` / `IRenderer`）已就绪，但暂无 macOS / Linux 后端实现。详见 [平台支持现状](#-平台支持现状)。
 
