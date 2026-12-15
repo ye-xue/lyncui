@@ -539,11 +539,13 @@ class WindowPlatformFacade:
     # ==================== 文件拖放 ====================
 
     def enable_file_drop(self, enabled: bool = True):
-        """启用/禁用文件拖放（从资源管理器拖入文件触发 ``on_drop_files`` 回调）
+        """启用/禁用文件拖放（拖入触发悬停事件、落下触发 ``on_drop_files`` 回调）
 
         构造时已提供 ``on_drop_files`` 的窗口由 ``run()`` 自动启用；
         运行期后赋值回调时需显式调用本方法。禁用后外部拖拽悬停显示
-        禁止光标（Windows 后端通过 OLE IDropTarget 拒绝实现）。
+        禁止光标（Windows 后端通过 OLE IDropTarget 拒绝实现）。启用后
+        Windows 后端通过 OLE IDropTarget 产出 DRAG_ENTER / DRAG_OVER /
+        DRAG_LEAVE 悬停事件与 DROP_FILES 落下事件。
 
         Args:
             enabled: True 启用，False 禁用

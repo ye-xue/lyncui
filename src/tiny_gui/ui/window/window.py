@@ -146,6 +146,9 @@ class Window(WindowPlatformFacade, Component, IRootHost):
         on_ready: Optional[Callable] = None,
         # ✅ 平台层事件回调（默认 None，赋值即启用；签名见 handle_event 各分支注释）
         on_drop_files: Optional[Callable] = None,
+        on_drag_enter: Optional[Callable] = None,
+        on_drag_over: Optional[Callable] = None,
+        on_drag_leave: Optional[Callable] = None,
         on_dpi_changed: Optional[Callable] = None,
         on_monitor_changed: Optional[Callable] = None,
         on_app_foreground: Optional[Callable] = None,
@@ -176,6 +179,9 @@ class Window(WindowPlatformFacade, Component, IRootHost):
             on_ready: 窗口创建完成时的回调，接收 window 实例
             on_drop_files: 文件拖放回调，签名 (files: List[str], x: int, y: int)
                 x/y 为客户区逻辑像素坐标
+            on_drag_enter: 文件拖入窗口回调，签名 (files, x, y)
+            on_drag_over: 文件拖拽移动回调，签名 (files, x, y)
+            on_drag_leave: 文件拖拽离开窗口回调（无参）
             on_dpi_changed: DPI 变化回调，签名 (old_dpi: int, new_dpi: int, scale: float)
                 scale = new_dpi / 96.0；触发后会自动标记重布局
             on_monitor_changed: 显示器变化回调，签名 (monitor_id, reason: str)
@@ -363,6 +369,9 @@ class Window(WindowPlatformFacade, Component, IRootHost):
 
         # ✅ 平台层事件回调（赋值即启用；签名见 handle_event 各分支注释）
         self.on_drop_files: Optional[Callable] = on_drop_files
+        self.on_drag_enter: Optional[Callable] = on_drag_enter
+        self.on_drag_over: Optional[Callable] = on_drag_over
+        self.on_drag_leave: Optional[Callable] = on_drag_leave
         self.on_dpi_changed: Optional[Callable] = on_dpi_changed
         self.on_monitor_changed: Optional[Callable] = on_monitor_changed
         self.on_app_foreground: Optional[Callable] = on_app_foreground

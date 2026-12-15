@@ -47,6 +47,8 @@ from .events import (
     CustomEvent,
     DpiChangedEvent,
     DpiChangedInputEvent,
+    DragEvent,
+    DragInputEvent,
     DropFilesEvent,
     DropFilesInputEvent,
     Event,
@@ -174,6 +176,8 @@ __all__ = [
     "FocusInputEvent",  # 焦点事件
     "ScrollInputEvent",  # 滚动事件
     "DropFilesInputEvent",  # 文件拖放事件
+    "DragEvent",  # 拖拽悬停事件数据
+    "DragInputEvent",  # 拖拽悬停事件
     "DpiChangedInputEvent",  # DPI 变化事件
     "MonitorChangedInputEvent",  # 显示器变化事件
     "DropFilesEvent",  # 文件拖放事件数据

@@ -64,6 +64,9 @@ class EventType(Enum):
     DPI_CHANGED = auto()
 
     # 拖放事件
+    DRAG_ENTER = auto()
+    DRAG_OVER = auto()
+    DRAG_LEAVE = auto()
     DROP_FILES = auto()
 
     # 绘制事件
@@ -394,6 +397,24 @@ class DropFilesEvent(_Immutable):
         object.__setattr__(self, "y", y)
 
 
+class DragEvent(_Immutable):
+    """拖拽悬停事件数据（不可变）
+
+    files 为当前拖入的文件路径列表，x/y 为客户区逻辑像素坐标。
+    """
+
+    __slots__ = ("files", "x", "y")
+
+    files: List[str]
+    x: int
+    y: int
+
+    def __init__(self, files: Optional[List[str]] = None, x: int = 0, y: int = 0):
+        object.__setattr__(self, "files", list(files) if files is not None else [])
+        object.__setattr__(self, "x", x)
+        object.__setattr__(self, "y", y)
+
+
 
 class DpiChangedEvent(_Immutable):
     """DPI 变化事件数据（不可变）
@@ -591,6 +612,16 @@ class DropFilesInputEvent(Event):
         # DropFilesEvent.x/y 也是窗口客户区坐标，同步暴露为 raw_x/raw_y
         self.raw_x = float(drop_data.x)
         self.raw_y = float(drop_data.y)
+
+
+class DragInputEvent(Event):
+    """拖拽悬停事件"""
+
+    def __init__(self, event_type: EventType, drag_data: DragEvent, source=None):
+        super().__init__(event_type, source)
+        self.drag = drag_data
+        self.raw_x = float(drag_data.x)
+        self.raw_y = float(drag_data.y)
 
 
 class DpiChangedInputEvent(Event):

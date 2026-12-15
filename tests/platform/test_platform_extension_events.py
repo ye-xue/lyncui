@@ -2,6 +2,7 @@
 
 覆盖 Phase 1 抽象层为以下场景定义的事件：
 - 文件拖放（DropFilesEvent / DROP_FILES）
+- 拖拽悬停（DragEvent / DRAG_ENTER / DRAG_OVER / DRAG_LEAVE）
 - DPI 变化（DpiChangedEvent / DPI_CHANGED）
 - 显示器变化（MonitorChangedEvent / MONITOR_CHANGED）
 - 应用前后台（APP_FOREGROUND / APP_BACKGROUND）
@@ -17,6 +18,8 @@ import pytest
 from tiny_gui.core.events import (
     DpiChangedEvent,
     DpiChangedInputEvent,
+    DragEvent,
+    DragInputEvent,
     DropFilesEvent,
     DropFilesInputEvent,
     Event,
@@ -32,6 +35,12 @@ from tiny_gui.core.events import (
 
 def test_event_type_drop_files_exists():
     assert EventType.DROP_FILES is not None
+
+
+def test_event_type_drag_hover_exists():
+    assert EventType.DRAG_ENTER is not None
+    assert EventType.DRAG_OVER is not None
+    assert EventType.DRAG_LEAVE is not None
 
 
 def test_event_type_dpi_changed_exists():
@@ -112,6 +121,34 @@ def test_drop_files_event_has_slots():
     ev = DropFilesEvent()
     with pytest.raises(AttributeError):
         ev.new_attr = 1
+
+
+# ==================== DragEvent ====================
+
+
+def test_drag_event_creation_and_files_copy():
+    src = ["a.txt", "b.txt"]
+    ev = DragEvent(files=src, x=12, y=34)
+    src.append("c.txt")
+    assert ev.files == ["a.txt", "b.txt"]
+    assert (ev.x, ev.y) == (12, 34)
+
+
+def test_drag_event_immutable():
+    ev = DragEvent(["a.txt"], 1, 2)
+    with pytest.raises(AttributeError):
+        ev.x = 9
+    with pytest.raises(AttributeError):
+        ev.files = []
+
+
+def test_drag_input_event_wrapper():
+    data = DragEvent(["a.txt"], 5, 6)
+    ev = DragInputEvent(EventType.DRAG_ENTER, data)
+    assert ev.type == EventType.DRAG_ENTER
+    assert ev.drag is data
+    assert (ev.raw_x, ev.raw_y) == (5.0, 6.0)
+    assert issubclass(DragInputEvent, Event)
 
 
 # ==================== DpiChangedEvent ====================

@@ -29,6 +29,8 @@ from ...core import Rect
 from ...core.events import (
     DpiChangedEvent,
     DpiChangedInputEvent,
+    DragEvent,
+    DragInputEvent,
     DropFilesEvent,
     DropFilesInputEvent,
     Event,
@@ -55,7 +57,7 @@ from .coordinates import (
     unsigned_low_word,
     wheel_delta,
 )
-from .drop_target import DropRejectTarget
+from .drop_target import DropRejectTarget, FileDropTarget
 from .frame_pacer import vsync_available, wait_vsync
 from .threading_support import assert_ui_thread, current_thread_id
 from .window_manager import (
@@ -300,6 +302,8 @@ class WindowsWindow(IWindow):
         self._file_drop_enabled = False
         # 禁用拖放时的 OLE 拒绝目标：让外部拖拽悬停显示“禁止”光标
         self._drop_reject_target: Optional[DropRejectTarget] = None
+        # 启用拖放时的 OLE 接受目标：产出悬停 / 离开 / 落下事件
+        self._drop_accept_target: Optional[FileDropTarget] = None
         self._current_dpi = dpi  # 当前 DPI（用于检测变化）
         # WM_DPICHANGED 应用建议矩形期间抑制自触发的 WM_SIZE → WINDOW_RESIZE：
         # 新客户区尺寸由随后的 DPI_CHANGED 事件一次性携带。
@@ -388,6 +392,7 @@ class WindowsWindow(IWindow):
     def _release_window_resources(self):
         """释放本窗口持有的原生资源：OLE 拖放目标、IME caret、自有 HICON（幂等）"""
         # OLE 拖放目标必须先于 HWND 销毁注销
+        self._remove_drop_accept_target()
         self._remove_drop_reject_target()
         # IME caret：部分 IME 依赖其定位组合窗口；窗口销毁时必须释放
         if self._ime_caret_created:
@@ -1898,7 +1903,8 @@ class WindowsWindow(IWindow):
     def enable_file_drop(self, enabled: bool = True):
         """启用或禁用文件拖放
 
-        启用后，从外部拖入文件会触发 DROP_FILES 事件，悬停显示复制光标；
+        启用后，从外部拖入文件会触发 DRAG_ENTER / DRAG_OVER / DRAG_LEAVE
+        悬停事件与 DROP_FILES 落下事件，悬停显示复制光标；
         禁用后注册 OLE 拒绝目标，悬停显示禁止光标（Windows 后端）。
 
         Args:
@@ -1910,8 +1916,11 @@ class WindowsWindow(IWindow):
         self._file_drop_enabled = enabled
         if enabled:
             self._remove_drop_reject_target()
-            shell32.DragAcceptFiles(self._hwnd, True)
+            # 统一走 OLE IDropTarget 以获得悬停事件；WM_DROPFILES 仅作回退
+            shell32.DragAcceptFiles(self._hwnd, False)
+            self._install_drop_accept_target()
         else:
+            self._remove_drop_accept_target()
             shell32.DragAcceptFiles(self._hwnd, False)
             self._install_drop_reject_target()
 
@@ -1930,6 +1939,64 @@ class WindowsWindow(IWindow):
             return
         target.revoke()
         self._drop_reject_target = None
+
+    def _install_drop_accept_target(self) -> None:
+        """注册启用拖放的 OLE 目标（幂等；注册失败回退 WM_DROPFILES 仅落下）。"""
+        if getattr(self, "_drop_accept_target", None) is not None or not self._hwnd:
+            return
+        target = FileDropTarget(
+            self._hwnd,
+            on_enter=lambda files, x, y: self._post_drag_event(EventType.DRAG_ENTER, files, x, y),
+            on_over=lambda files, x, y: self._post_drag_event(EventType.DRAG_OVER, files, x, y),
+            on_leave=lambda files, x, y: self._post_drag_event(EventType.DRAG_LEAVE, files, x, y),
+            on_drop=lambda files, x, y: self._post_drop_files_event(files, x, y),
+        )
+        if target.register():
+            self._drop_accept_target = target
+        else:
+            # OLE 不可用：退回 DragAcceptFiles + WM_DROPFILES（只有 DROP_FILES）
+            shell32.DragAcceptFiles(self._hwnd, True)
+
+    def _remove_drop_accept_target(self) -> None:
+        """注销启用拖放的 OLE 目标（幂等）。"""
+        target = getattr(self, "_drop_accept_target", None)
+        if target is None:
+            return
+        target.revoke()
+        self._drop_accept_target = None
+
+    def _post_drag_event(self, event_type: EventType, files, screen_x: int, screen_y: int) -> None:
+        """OLE 拖放回调 → DRAG_ENTER / DRAG_OVER / DRAG_LEAVE 事件（异步入队）。"""
+        if not self._root_component or not self._hwnd:
+            return
+        lx, ly = self._screen_to_client_logical(screen_x, screen_y)
+        self._post_window_event(
+            DragInputEvent(
+                event_type,
+                DragEvent(files=list(files), x=lx, y=ly),
+                source=self._hwnd,
+            )
+        )
+
+    def _post_drop_files_event(self, files, screen_x: int, screen_y: int) -> None:
+        """OLE Drop 回调 → DROP_FILES 事件（异步入队）。"""
+        if not self._root_component or not self._hwnd:
+            return
+        lx, ly = self._screen_to_client_logical(screen_x, screen_y)
+        self._post_window_event(
+            DropFilesInputEvent(
+                EventType.DROP_FILES,
+                DropFilesEvent(files=list(files), x=lx, y=ly),
+                source=self._hwnd,
+            )
+        )
+
+    def _screen_to_client_logical(self, screen_x: int, screen_y: int) -> Tuple[int, int]:
+        """屏幕物理坐标 → 客户区逻辑坐标（OLE 拖放回调使用 32 位 POINTL）。"""
+        point = wintypes.POINT(screen_x, screen_y)
+        user32.ScreenToClient(self._hwnd, byref(point))
+        scale = self.get_total_scale() or 1.0
+        return round(point.x / scale), round(point.y / scale)
 
     # 消息循环已移至 WindowsMessageLoop（platform/windows/message_loop.py）；
     # 本类只负责窗口级消息转换与 WndProc 路由。

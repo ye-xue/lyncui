@@ -8,9 +8,11 @@
 """
 
 import time
-from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from ...core.events import (
+    DragEvent,
+    DragInputEvent,
     EventType,
     KeyEvent,
     KeyInputEvent,
@@ -36,6 +38,9 @@ class WindowEventRouter:
         self._pressed_keys: Dict[int, None] = {}
         # 最近一次键盘事件携带的修饰键快照（ctrl, shift, alt）。
         self._modifiers: Tuple[bool, bool, bool] = (False, False, False)
+        # 当前拖拽悬停目标（组件级 ENTER / LEAVE 由目标切换合成，不依赖平台）。
+        self._drag_target: Optional[Any] = None
+        self._drag_last_data: Optional[Any] = None
 
     # ==================== 事件入口 ====================
 
@@ -203,6 +208,8 @@ class WindowEventRouter:
         elif event.type == EventType.DROP_FILES:
             data = event.drop
             if data:
+                self._drag_target = None
+                self._drag_last_data = None
                 # 先派发给落点组件（Upload 等）；未消费时回退到窗口级回调。
                 # 回调签名：(files: List[str], x: int, y: int) 客户区逻辑像素坐标
                 target = window.find_component_at(data.x, data.y)
@@ -212,6 +219,10 @@ class WindowEventRouter:
                 if not event.is_stopped and window.on_drop_files:
                     window.on_drop_files(data.files, data.x, data.y)
             event.stop_propagation()
+            return
+
+        elif event.type in (EventType.DRAG_ENTER, EventType.DRAG_OVER, EventType.DRAG_LEAVE):
+            self._route_drag_event(event)
             return
 
         elif event.type == EventType.DPI_CHANGED:
@@ -259,6 +270,8 @@ class WindowEventRouter:
 
         elif event.type == EventType.WINDOW_BLUR:
             self._release_pressed_keys_on_blur()
+            self._drag_target = None
+            self._drag_last_data = None
             if window.on_window_blur:
                 window.on_window_blur()
             event.stop_propagation()
@@ -596,6 +609,68 @@ class WindowEventRouter:
             MouseEvent(x=-1, y=-1, shift=shift, ctrl=ctrl, alt=alt),
             source=None,
         )
+
+    # ==================== 拖拽悬停路由 ====================
+
+    def _route_drag_event(self, event) -> None:
+        """平台拖拽悬停事件 → 组件级 ENTER / OVER / LEAVE + 窗口级回退回调。
+
+        平台只在进入/离开窗口时发事件；组件级 ENTER/LEAVE 由 UI 层在
+        命中目标切换时合成（旧目标 LEAVE → 新目标 ENTER），保证落区高亮
+        在滑入/滑出组件时可靠更新。
+        """
+        window = self._window
+        data = getattr(event, "drag", None)
+        if data is None:
+            event.stop_propagation()
+            return
+
+        if event.type == EventType.DRAG_LEAVE:
+            target = self._drag_target
+            self._drag_target = None
+            self._drag_last_data = None
+            if target is not None and target is not window:
+                event.target = target
+                self.dispatch_event(event, target)
+            if not event.is_stopped and window.on_drag_leave:
+                window.on_drag_leave()
+            event.stop_propagation()
+            return
+
+        target = window.find_component_at(data.x, data.y)
+        if target is window:
+            target = None
+        if target is not self._drag_target:
+            old_target = self._drag_target
+            self._drag_target = target
+            if old_target is not None and old_target is not window:
+                last = self._drag_last_data if self._drag_last_data is not None else data
+                self._emit_synthetic_drag(EventType.DRAG_LEAVE, last, old_target)
+            if target is not None and event.type == EventType.DRAG_OVER:
+                self._emit_synthetic_drag(EventType.DRAG_ENTER, data, target)
+        self._drag_last_data = data
+
+        if target is not None and target is not window:
+            event.target = target
+            self.dispatch_event(event, target)
+        if not event.is_stopped:
+            if event.type == EventType.DRAG_ENTER:
+                if window.on_drag_enter:
+                    window.on_drag_enter(data.files, data.x, data.y)
+            else:
+                if window.on_drag_over:
+                    window.on_drag_over(data.files, data.x, data.y)
+        event.stop_propagation()
+
+    def _emit_synthetic_drag(self, event_type: EventType, data, target) -> None:
+        """目标切换时向组件合成拖拽 ENTER / LEAVE（不触发窗口级回调）。"""
+        event = DragInputEvent(
+            event_type,
+            DragEvent(files=list(data.files), x=data.x, y=data.y),
+            source=None,
+        )
+        event.target = target
+        self.dispatch_event(event, target)
 
 
 __all__ = ["WindowEventRouter"]

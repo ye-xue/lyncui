@@ -285,6 +285,11 @@ menu.on(EventType.MOUSE_CLICK, lambda event: print(event.target, event.local_x, 
    标记自动重复）；需要单独监听修饰键状态变化时使用 `MODIFIERS_CHANGED`。窗口失焦时
    按 LIFO 为仍按下的键合成 `KEY_UP`（`is_synthetic=True`），随后派发修饰键复位的
    `MODIFIERS_CHANGED`，避免按键状态卡住
+10. **文件拖拽悬停**：`DRAG_ENTER` / `DRAG_OVER` / `DRAG_LEAVE` 的载荷为 `DragEvent`
+    （`files` + 客户区逻辑坐标）。组件通过 `on(EventType.DRAG_ENTER, ...)` 接收；
+    子树未消费时回退窗口级回调 `on_drag_enter` / `on_drag_over` / `on_drag_leave`。
+    组件级 `ENTER` / `LEAVE` 由 UI 层在悬停目标切换时合成，保证落区高亮不残留；
+    落下仍使用 `DROP_FILES`
 
 ## 浮层：命中路径 vs 传播路径
 

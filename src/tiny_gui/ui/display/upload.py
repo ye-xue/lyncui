@@ -156,6 +156,7 @@ class Upload(FocusableMixin, Component):
         self.on_reject = on_reject
         self.button_text = button_text
         self._hovered = False
+        self._drag_hovering = False
         self._remove_hovered: Optional[int] = None
         self._remove_pressed: Optional[int] = None
         self._focus_remove_index = 0
@@ -177,6 +178,9 @@ class Upload(FocusableMixin, Component):
         self.on(EventType.MOUSE_ENTER, self._handle_mouse_enter)
         self.on(EventType.MOUSE_LEAVE, self._handle_mouse_leave)
         self.on(EventType.DROP_FILES, self._handle_drop)
+        self.on(EventType.DRAG_ENTER, self._handle_drag_enter)
+        self.on(EventType.DRAG_OVER, self._handle_drag_over)
+        self.on(EventType.DRAG_LEAVE, self._handle_drag_leave)
 
         # 焦点：删除件可聚焦（FocusableMixin 统一注册 / 焦点环）；Enter / Space 删除
         self._init_focusable()
@@ -521,7 +525,32 @@ class Upload(FocusableMixin, Component):
             return
         if not self.hit_test(drop.x, drop.y):
             return
+        self._set_drag_hovering(False)
         self.add_files(drop.files)
+        event.stop_propagation()
+
+    def _set_drag_hovering(self, hovering: bool):
+        if self._drag_hovering == hovering:
+            return
+        self._drag_hovering = hovering
+        self.request_repaint()
+
+    def _handle_drag_enter(self, event):
+        drag = getattr(event, "drag", None)
+        if drag is None or self.disabled or not self.hit_test(drag.x, drag.y):
+            return
+        self._set_drag_hovering(True)
+        event.stop_propagation()
+
+    def _handle_drag_over(self, event):
+        drag = getattr(event, "drag", None)
+        if drag is None or self.disabled or not self.hit_test(drag.x, drag.y):
+            return
+        self._set_drag_hovering(True)
+        event.stop_propagation()
+
+    def _handle_drag_leave(self, event):
+        self._set_drag_hovering(False)
         event.stop_propagation()
 
     # ==================== 鼠标 ====================
@@ -653,8 +682,14 @@ class Upload(FocusableMixin, Component):
             drop_rect = Rect(0, 0, self.width, self._drop_height)
             context.draw_rectangle(
                 drop_rect,
-                fill_color=tokens["drop_bg_hover"] if self._hovered else tokens["drop_bg"],
-                border_color=tokens["drop_border_hover"] if self._hovered else tokens["drop_border"],
+                fill_color=(
+                    tokens["drop_bg_hover"] if (self._hovered or self._drag_hovering) else tokens["drop_bg"]
+                ),
+                border_color=(
+                    tokens["drop_border_hover"]
+                    if (self._hovered or self._drag_hovering)
+                    else tokens["drop_border"]
+                ),
                 border_width=border_width,
                 radius=float(tokens["drop_border_radius"]),
                 dash=True,
