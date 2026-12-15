@@ -8,9 +8,17 @@
 """
 
 import time
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 
-from ...core.events import EventType, MouseEvent, MouseInputEvent
+from ...core.events import (
+    EventType,
+    KeyEvent,
+    KeyInputEvent,
+    ModifiersEvent,
+    ModifiersInputEvent,
+    MouseEvent,
+    MouseInputEvent,
+)
 from ...core.focus_manager import FocusManager
 from ...core.logger import logger
 
@@ -24,6 +32,10 @@ class WindowEventRouter:
 
     def __init__(self, window: "Window"):
         self._window = window
+        # 键盘按下追踪（key_code 插入序）：失焦时按 LIFO 合成 KEY_UP，避免按键状态卡住。
+        self._pressed_keys: Dict[int, None] = {}
+        # 最近一次键盘事件携带的修饰键快照（ctrl, shift, alt）。
+        self._modifiers: Tuple[bool, bool, bool] = (False, False, False)
 
     # ==================== 事件入口 ====================
 
@@ -239,6 +251,7 @@ class WindowEventRouter:
             return
 
         elif event.type == EventType.WINDOW_BLUR:
+            self._release_pressed_keys_on_blur()
             if window.on_window_blur:
                 window.on_window_blur()
             event.stop_propagation()
@@ -247,6 +260,20 @@ class WindowEventRouter:
         elif event.type in (EventType.KEY_DOWN, EventType.KEY_UP):
             # focus-visible：键盘输入进入键盘模态（焦点环恢复可见）
             window.focus_manager.note_input(FocusManager.MODALITY_KEYBOARD)
+            self._track_key_state(event)
+            self.dispatch_key_event(event)
+            event.stop_propagation()
+            return
+
+        elif event.type == EventType.MODIFIERS_CHANGED:
+            window.focus_manager.note_input(FocusManager.MODALITY_KEYBOARD)
+            modifiers_data = getattr(event, "modifiers", None)
+            if modifiers_data is not None:
+                self._modifiers = (
+                    bool(modifiers_data.ctrl),
+                    bool(modifiers_data.shift),
+                    bool(modifiers_data.alt),
+                )
             self.dispatch_key_event(event)
             event.stop_propagation()
             return
@@ -332,6 +359,66 @@ class WindowEventRouter:
         else:
             self._window._dispatcher.dispatch_key_to_tree(event)
 
+    # ==================== 输入状态（修饰键 / 失焦清理） ====================
+
+    def _track_key_state(self, event) -> None:
+        """维护按下键集合与修饰键快照；修饰键变化时先派发 MODIFIERS_CHANGED。"""
+        key = getattr(event, "key", None)
+        if key is None:
+            return
+        if event.type == EventType.KEY_DOWN:
+            # 同一键的重复 KEY_DOWN 不改变插入序，失焦时仍只合成一次 KEY_UP。
+            self._pressed_keys[key.key_code] = None
+        elif event.type == EventType.KEY_UP:
+            self._pressed_keys.pop(key.key_code, None)
+        mods = (bool(key.ctrl), bool(key.shift), bool(key.alt))
+        self._apply_modifiers(mods, source=getattr(event, "source", None))
+
+    def _apply_modifiers(self, mods: Tuple[bool, bool, bool], source=None) -> None:
+        """更新修饰键快照；仅在变化时派发一次 MODIFIERS_CHANGED。"""
+        if mods == self._modifiers:
+            return
+        self._modifiers = mods
+        self._dispatch_modifiers_changed(mods, source=source)
+
+    def _dispatch_modifiers_changed(self, mods: Tuple[bool, bool, bool], source=None) -> None:
+        event = ModifiersInputEvent(
+            EventType.MODIFIERS_CHANGED,
+            ModifiersEvent(ctrl=mods[0], shift=mods[1], alt=mods[2]),
+            source=source,
+        )
+        self.dispatch_key_event(event)
+
+    def _release_pressed_keys_on_blur(self) -> None:
+        """窗口失焦：按 LIFO 合成 KEY_UP（is_synthetic=True），再复位修饰键状态。
+
+        键盘输入由系统发给前台窗口，失焦后系统不再投递对应的 KEY_UP；
+        不清理会让聚焦组件/快捷键长期以为按键仍按下。
+        """
+        old_mods = self._modifiers
+        pressed_codes: List[int] = list(reversed(list(self._pressed_keys.keys())))
+        if not pressed_codes and old_mods == (False, False, False):
+            return
+
+        self._pressed_keys.clear()
+        self._modifiers = (False, False, False)
+        ctrl, shift, alt = old_mods
+        for key_code in pressed_codes:
+            event = KeyInputEvent(
+                EventType.KEY_UP,
+                KeyEvent(
+                    key_code=key_code,
+                    ctrl=ctrl,
+                    shift=shift,
+                    alt=alt,
+                    is_synthetic=True,
+                ),
+                source=None,
+            )
+            self.dispatch_key_event(event)
+        if old_mods != (False, False, False):
+            self._dispatch_modifiers_changed((False, False, False), source=None)
+
     def synthesize_click_event(self, mouse_data, target):
         """合成点击事件（委托 ClickSynthesizer）"""
         self._window._click_synthesizer.synthesize(mouse_data, target)
@@ -345,6 +432,8 @@ class WindowEventRouter:
     def handle_keyboard_event(self, event) -> bool:
         """处理键盘事件（KEY_DOWN / KEY_UP 直呼入口）"""
         self._window.focus_manager.note_input(FocusManager.MODALITY_KEYBOARD)
+        if event.type in (EventType.KEY_DOWN, EventType.KEY_UP):
+            self._track_key_state(event)
         self.dispatch_key_event(event)
         return bool(getattr(event, "is_stopped", False))
 

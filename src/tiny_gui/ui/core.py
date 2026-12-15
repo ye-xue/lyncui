@@ -337,6 +337,7 @@ class Component:
                 - on_hover_leave: 鼠标移出事件回调（接收 Event）
                 - on_key_down: 键盘按下事件回调（接收 Event）
                 - on_key_up: 键盘释放事件回调（接收 Event）
+                - on_modifiers_changed: 修饰键状态变化事件回调（接收 Event）
                 - on_mouse_down: 鼠标按下事件回调（接收 Event）
                 - on_mouse_up: 鼠标释放事件回调（接收 Event）
                 - on_mouse_move: 鼠标移动事件回调（接收 Event）
@@ -421,6 +422,7 @@ class Component:
         self.on_hover_leave: Optional[Callable] = kwargs.get("on_hover_leave", None)
         self.on_key_down: Optional[Callable] = kwargs.get("on_key_down", None)
         self.on_key_up: Optional[Callable] = kwargs.get("on_key_up", None)
+        self.on_modifiers_changed: Optional[Callable] = kwargs.get("on_modifiers_changed", None)
         self.on_mouse_down: Optional[Callable] = kwargs.get("on_mouse_down", None)
         self.on_mouse_up: Optional[Callable] = kwargs.get("on_mouse_up", None)
         self.on_mouse_move: Optional[Callable] = kwargs.get("on_mouse_move", None)
@@ -1509,6 +1511,7 @@ class Component:
         ("on_hover_leave", EventType.MOUSE_LEAVE),
         ("on_key_down", EventType.KEY_DOWN),
         ("on_key_up", EventType.KEY_UP),
+        ("on_modifiers_changed", EventType.MODIFIERS_CHANGED),
         ("on_focus", EventType.FOCUS_IN),
         ("on_blur", EventType.FOCUS_OUT),
         ("on_mouse_down", EventType.MOUSE_DOWN),

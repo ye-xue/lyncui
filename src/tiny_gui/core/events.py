@@ -31,6 +31,7 @@ class EventType(Enum):
     KEY_DOWN = auto()
     KEY_UP = auto()
     KEY_PRESS = auto()
+    MODIFIERS_CHANGED = auto()
     CHAR_INPUT = auto()
     IME_COMPOSITION_START = auto()
     IME_PREEDIT = auto()
@@ -158,22 +159,33 @@ class KeyEvent(_Immutable):
 
     __final__ = True
 
-    __slots__ = ("key_code", "char", "ctrl", "shift", "alt")
+    __slots__ = ("key_code", "char", "ctrl", "shift", "alt", "repeat", "is_synthetic")
 
     key_code: int
     char: Optional[str]
     ctrl: bool
     shift: bool
     alt: bool
+    repeat: bool
+    is_synthetic: bool
 
     def __init__(
-        self, key_code: int, char: Optional[str] = None, ctrl: bool = False, shift: bool = False, alt: bool = False
+        self,
+        key_code: int,
+        char: Optional[str] = None,
+        ctrl: bool = False,
+        shift: bool = False,
+        alt: bool = False,
+        repeat: bool = False,
+        is_synthetic: bool = False,
     ):
         object.__setattr__(self, "key_code", key_code)
         object.__setattr__(self, "char", char)
         object.__setattr__(self, "ctrl", ctrl)
         object.__setattr__(self, "shift", shift)
         object.__setattr__(self, "alt", alt)
+        object.__setattr__(self, "repeat", repeat)
+        object.__setattr__(self, "is_synthetic", is_synthetic)
 
 
     @property
@@ -278,6 +290,21 @@ class KeyEvent(_Immutable):
             return char
 
         return None
+
+
+class ModifiersEvent(_Immutable):
+    """修饰键状态快照（不可变）"""
+
+    __slots__ = ("ctrl", "shift", "alt")
+
+    ctrl: bool
+    shift: bool
+    alt: bool
+
+    def __init__(self, ctrl: bool = False, shift: bool = False, alt: bool = False):
+        object.__setattr__(self, "ctrl", ctrl)
+        object.__setattr__(self, "shift", shift)
+        object.__setattr__(self, "alt", alt)
 
 
 class WindowEvent(_Immutable):
@@ -505,6 +532,14 @@ class KeyInputEvent(Event):
     def __init__(self, event_type: EventType, key_data: KeyEvent, source=None):
         super().__init__(event_type, source)
         self.key = key_data
+
+
+class ModifiersInputEvent(Event):
+    """修饰键状态变化事件"""
+
+    def __init__(self, event_type: EventType, modifiers_data: ModifiersEvent, source=None):
+        super().__init__(event_type, source)
+        self.modifiers = modifiers_data
 
 
 class WindowInputEvent(Event):

@@ -2339,6 +2339,14 @@ class WindowsWindow(IWindow):
             source=self._hwnd,
         )
 
+    def _current_key_modifiers(self) -> Tuple[bool, bool, bool]:
+        """读取当前修饰键状态（ctrl, shift, alt），供键盘事件快照使用。"""
+        get_key_state = windll.user32.GetKeyState
+        ctrl_pressed = (get_key_state(0x11) & 0x8000) != 0  # VK_CONTROL
+        shift_pressed = (get_key_state(0x10) & 0x8000) != 0  # VK_SHIFT
+        alt_pressed = (get_key_state(0x12) & 0x8000) != 0  # VK_MENU (Alt)
+        return ctrl_pressed, shift_pressed, alt_pressed
+
     def _wheel_input(self, wparam: int, lparam: int, *, horizontal: bool = False) -> MouseInputEvent:
         """把滚轮消息转为 MOUSE_WHEEL 事件（屏幕坐标 → 客户区逻辑像素）。"""
         delta = wheel_delta(wparam)
@@ -2479,9 +2487,9 @@ class WindowsWindow(IWindow):
         # WM_KEYDOWN = 0x0100
         elif msg == 0x0100:
             # 检测 Shift 和 Ctrl 键状态
-            shift_pressed = (windll.user32.GetKeyState(0x10) & 0x8000) != 0  # VK_SHIFT
-            ctrl_pressed = (windll.user32.GetKeyState(0x11) & 0x8000) != 0  # VK_CONTROL
-            alt_pressed = (windll.user32.GetKeyState(0x12) & 0x8000) != 0  # VK_MENU (Alt)
+            ctrl_pressed, shift_pressed, alt_pressed = self._current_key_modifiers()
+            # lParam bit 30：前一条消息该键已按下（自动重复）
+            repeat = bool(lparam & 0x40000000)
 
             # ✅ 使用 ToUnicode 获取按键对应的字符
             char = None
@@ -2512,13 +2520,30 @@ class WindowsWindow(IWindow):
             # ✅ 创建键盘事件，包含字符信息
             return KeyInputEvent(
                 EventType.KEY_DOWN,
-                KeyEvent(key_code=wparam, char=char, shift=shift_pressed, ctrl=ctrl_pressed, alt=alt_pressed),
+                KeyEvent(
+                    key_code=wparam,
+                    char=char,
+                    ctrl=ctrl_pressed,
+                    shift=shift_pressed,
+                    alt=alt_pressed,
+                    repeat=repeat,
+                ),
                 source=self._hwnd,
             )
 
         # WM_KEYUP = 0x0101
         elif msg == 0x0101:
-            return KeyInputEvent(EventType.KEY_UP, KeyEvent(key_code=wparam), source=self._hwnd)
+            ctrl_pressed, shift_pressed, alt_pressed = self._current_key_modifiers()
+            return KeyInputEvent(
+                EventType.KEY_UP,
+                KeyEvent(
+                    key_code=wparam,
+                    ctrl=ctrl_pressed,
+                    shift=shift_pressed,
+                    alt=alt_pressed,
+                ),
+                source=self._hwnd,
+            )
 
         # WM_CHAR = 0x0102 - 字符输入（包括中文、数字、字母等）
         elif msg == 0x0102:

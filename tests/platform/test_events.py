@@ -10,6 +10,8 @@ from tiny_gui.core.events import (
     FocusInputEvent,
     KeyEvent,
     KeyInputEvent,
+    ModifiersEvent,
+    ModifiersInputEvent,
     MouseEvent,
     MouseInputEvent,
     PaintEvent,
@@ -133,6 +135,14 @@ def test_key_event_creation():
     assert ke.ctrl is False
     assert ke.shift is False
     assert ke.alt is False
+    assert ke.repeat is False
+    assert ke.is_synthetic is False
+
+
+def test_key_event_repeat_and_synthetic_flags():
+    ke = KeyEvent(65, repeat=True, is_synthetic=True)
+    assert ke.repeat is True
+    assert ke.is_synthetic is True
 
 
 def test_key_event_immutable():
@@ -164,6 +174,29 @@ def test_key_event_character():
     assert KeyEvent(65, char="A").character == "A"
     assert KeyEvent(65).character == "A"  # from key_code
     assert KeyEvent(8).character is None  # Backspace
+
+
+# ==================== ModifiersEvent ====================
+
+
+def test_modifiers_event_creation():
+    me = ModifiersEvent(ctrl=True, shift=False, alt=True)
+    assert me.ctrl is True
+    assert me.shift is False
+    assert me.alt is True
+
+
+def test_modifiers_event_immutable():
+    me = ModifiersEvent(ctrl=True)
+
+    with pytest.raises(AttributeError):
+        me.ctrl = False
+
+
+def test_modifiers_input_event_type():
+    event = ModifiersInputEvent(EventType.MODIFIERS_CHANGED, ModifiersEvent(ctrl=True))
+    assert event.type == EventType.MODIFIERS_CHANGED
+    assert event.modifiers.ctrl is True
 
 
 # ==================== WindowEvent ====================

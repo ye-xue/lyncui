@@ -279,8 +279,11 @@ menu.on(EventType.MOUSE_CLICK, lambda event: print(event.target, event.local_x, 
 8. **鼠标捕获与平台层联动**：`focus_manager.request_mouse_capture()` 自动同步
    SetCapture，拖拽出窗口仍能收到 MOUSE_MOVE / MOUSE_UP；系统夺走捕获
    （如 Alt+Tab，WM_CAPTURECHANGED）时自动清理逻辑捕获状态
-9. **键盘事件派发**：`KEY_DOWN` / `KEY_UP` 优先派发给聚焦组件（走捕获/目标/冒泡
-   三阶段）；无聚焦组件时对整棵组件树做一次深度优先派发（命中即停）
+9. **键盘事件派发**：`KEY_DOWN` / `KEY_UP` / `MODIFIERS_CHANGED` 优先派发给聚焦组件
+   （走捕获/目标/冒泡三阶段）；无聚焦组件时对整棵组件树做一次深度优先派发（命中即停）。
+   键盘事件携带 ctrl / shift / alt 修饰键快照（`KEY_UP` 同样携带），`KeyEvent.repeat`
+   标记自动重复；窗口失焦时按 LIFO 为仍按下的键合成 `KEY_UP`（`is_synthetic=True`），
+   随后派发修饰键复位的 `MODIFIERS_CHANGED`，避免按键状态卡住
 
 ## 浮层：命中路径 vs 传播路径
 

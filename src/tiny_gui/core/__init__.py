@@ -56,6 +56,8 @@ from .events import (
     ImePurpose,
     KeyEvent,
     KeyInputEvent,
+    ModifiersEvent,
+    ModifiersInputEvent,
     MonitorChangedEvent,
     MonitorChangedInputEvent,
     MouseEvent,
@@ -161,11 +163,13 @@ __all__ = [
     "Event",  # 事件基类
     "MouseEvent",  # 鼠标事件数据
     "KeyEvent",  # 键盘事件数据
+    "ModifiersEvent",  # 修饰键状态数据
     "WindowEvent",  # 窗口事件数据
     "FocusEvent",  # 焦点事件数据
     "ScrollEvent",  # 滚动事件数据
     "MouseInputEvent",  # 鼠标事件
     "KeyInputEvent",  # 键盘事件
+    "ModifiersInputEvent",  # 修饰键状态变化事件
     "WindowInputEvent",  # 窗口事件
     "FocusInputEvent",  # 焦点事件
     "ScrollInputEvent",  # 滚动事件
