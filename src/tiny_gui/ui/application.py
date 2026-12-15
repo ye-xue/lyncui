@@ -46,6 +46,8 @@ class App:
         quit_on_last_window_closed: bool = True,
         event_loop: Optional[EventLoop] = None,
         message_loop: Optional[Any] = None,
+        on_app_foreground: Optional[Callable[[], None]] = None,
+        on_app_background: Optional[Callable[[], None]] = None,
     ) -> None:
         self._ui_thread_id = threading.get_ident()
         self._event_loop = event_loop if event_loop is not None else EventLoop()
@@ -61,6 +63,11 @@ class App:
         self._exit_code = 0
         self._shutdown_done = False
         self._closing_all = False
+        # 应用级前后台状态单一事实来源：平台可能向所有顶层窗口各发一次
+        # WM_ACTIVATEAPP，UI 层在此去重，回调每个真实状态变化只触发一次。
+        self._is_foreground = False
+        self.on_app_foreground = on_app_foreground
+        self.on_app_background = on_app_background
 
         # 应用级托盘（单图标 / 多窗口菜单）。Window.bind_tray 会复用该配置。
         self._tray_configured = False
@@ -113,6 +120,11 @@ class App:
     @property
     def is_shutdown(self) -> bool:
         return self._shutdown_done
+
+    @property
+    def is_foreground(self) -> bool:
+        """应用是否处于前台（由 APP_FOREGROUND / APP_BACKGROUND 事件驱动）。"""
+        return bool(self._is_foreground)
 
     # ==================== 窗口注册 ====================
 
@@ -210,6 +222,32 @@ class App:
             return
         if not self._windows and self._quit_on_last_window_closed:
             self.quit()
+
+    def _set_app_foreground(self, foreground: bool) -> None:
+        """更新应用级前后台状态并向 App / 各窗口广播一次（状态未变则忽略）。"""
+        if self._shutdown_done or self._is_foreground == foreground:
+            return
+        self._is_foreground = foreground
+        app_callback = self.on_app_foreground if foreground else self.on_app_background
+        if app_callback is not None:
+            try:
+                app_callback()
+            except Exception:
+                logger.exception("[APP] on_app_%s callback error", "foreground" if foreground else "background")
+        for window in list(self._windows):
+            if getattr(window, "_closed", False):
+                continue
+            callback = window.on_app_foreground if foreground else window.on_app_background
+            if callback is None:
+                continue
+            try:
+                callback()
+            except Exception:
+                logger.exception(
+                    "[APP] on_app_%s callback error (window=%r)",
+                    "foreground" if foreground else "background",
+                    window,
+                )
 
     # ==================== 运行与退出 ====================
 

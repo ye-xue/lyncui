@@ -204,6 +204,7 @@ on_unmount() 执行 ← 清理副作用
 11. **托盘**：应用级单图标（`App.bind_tray()`）；`Window.bind_tray()` 复用同一图标；多窗口菜单默认按插入序恢复窗口；`bind_tray(show=False)` 后用 `show_tray()` / `hide_tray()` 控制图标，激活最小化窗口先 `restore()`。
 12. **窗口位置**：`App.create_window(x=..., y=...)` 指定初始位置；未指定按级联策略（30px 步长）。
 13. **创建期规格与首帧后显示**：`Window.open()` 将标题 / 尺寸 / 位置 / 图标 / `title_bar` / `frame` / `corner_radius` 打包为不可变 `WindowSpec` 一次传给平台窗口，平台在创建窗口时应用装饰样式（不再先创建再逐个 setter）；支持首帧延迟显示的后端在隐藏状态完成首帧绘制后再 `ShowWindow`，避免空白窗口闪现。
+14. **App 前后台归属**：`APP_FOREGROUND` / `APP_BACKGROUND` 以 App 为单一事实来源去重（`app.is_foreground`）。状态发生真实变化时，`App(on_app_foreground=..., on_app_background=...)` 回调触发一次，并向所有已登记窗口的兼容回调 `on_app_foreground` / `on_app_background` 各广播一次；重复的窗口级平台事件不再重复触发。
 
 **测试约定**：headless 多窗口用 `App(message_loop=HeadlessMessageLoop())` + `App.create_window(open=False)` + `HeadlessRunner` + `App.attach_window()`；用 `pump_once()` / `pump_frame()` 步进，不对 headless 调 `App.run()`。
 

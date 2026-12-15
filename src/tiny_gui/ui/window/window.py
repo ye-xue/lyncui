@@ -187,8 +187,9 @@ class Window(WindowPlatformFacade, Component, IRootHost):
             on_monitor_changed: 显示器变化回调，签名 (monitor_id, reason: str)
                 reason ∈ {"window_moved", "display_change"}；
                 monitor_id（MonitorInfo.id）可通过 get_system().get_monitor_info(id) 查询详情
-            on_app_foreground: 应用进入前台回调（无参）
-            on_app_background: 应用进入后台回调（无参）
+            on_app_foreground: 应用进入前台回调（无参；App 级状态变化时每个
+                已登记窗口各触发一次，状态去重由 App 统一负责）
+            on_app_background: 应用进入后台回调（无参；语义同 on_app_foreground）
             on_window_focus: 窗口获得焦点回调（无参）
             on_window_blur: 窗口失去焦点回调（无参）
             on_window_move: 窗口移动回调，签名 (x: int, y: int) 逻辑像素客户区坐标

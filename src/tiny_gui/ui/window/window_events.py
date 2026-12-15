@@ -248,16 +248,21 @@ class WindowEventRouter:
             event.stop_propagation()
             return
 
-        elif event.type == EventType.APP_FOREGROUND:
-            window._notify_activation()
-            if window.on_app_foreground:
-                window.on_app_foreground()
-            event.stop_propagation()
-            return
-
-        elif event.type == EventType.APP_BACKGROUND:
-            if window.on_app_background:
-                window.on_app_background()
+        elif event.type in (EventType.APP_FOREGROUND, EventType.APP_BACKGROUND):
+            foreground = event.type == EventType.APP_FOREGROUND
+            app = getattr(window, "_app", None)
+            if app is not None:
+                # 应用级事件归 App：多窗口收到的 WM_ACTIVATEAPP 在此去重，
+                # 状态变化时广播一次 App 级与各窗口级兼容回调。
+                app._set_app_foreground(foreground)
+            else:
+                # 无 App 的独立窗口保留单窗口兼容行为
+                if foreground:
+                    window._notify_activation()
+                    if window.on_app_foreground:
+                        window.on_app_foreground()
+                elif window.on_app_background:
+                    window.on_app_background()
             event.stop_propagation()
             return
 
