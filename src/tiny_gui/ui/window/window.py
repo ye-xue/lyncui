@@ -1149,8 +1149,12 @@ class Window(WindowPlatformFacade, Component, IRootHost):
     # ==================== IRootHost 窄接口（平台层调用，不暴露私有状态） ====================
 
     def dispatch_event(self, event: Event) -> None:
-        """投递平台事件到窗口事件循环（与组件事件共用同一队列顺序）"""
-        self.event_loop.post_event(lambda: self.handle_event(event))
+        """投递平台事件到窗口事件循环（与组件事件共用同一队列顺序）
+
+        平台事件与帧交付同为 ``HIGH``：同优先级 FIFO 保证已入队的输入/平台
+        事件先于后到的帧回调处理，同时不被普通 UI 回调挤压。
+        """
+        self.event_loop.post_event(lambda: self.handle_event(event), TaskPriority.HIGH)
 
     def on_paint_requested(self, hwnd):
         """平台请求立即绘制（WM_PAINT 等同步路径）"""
@@ -1181,12 +1185,12 @@ class Window(WindowPlatformFacade, Component, IRootHost):
         self._on_timer(timer_id)
 
     def on_pointer_leave(self) -> None:
-        """鼠标离开窗口客户区（WM_MOUSELEAVE）：投递到事件循环"""
-        self.event_loop.post_event(self.handle_mouse_leave)
+        """鼠标离开窗口客户区（WM_MOUSELEAVE）：投递到事件循环（输入级 HIGH）"""
+        self.event_loop.post_event(self.handle_mouse_leave, TaskPriority.HIGH)
 
     def on_capture_lost(self) -> None:
-        """鼠标捕获被系统夺走（WM_CAPTURECHANGED）：投递到事件循环"""
-        self.event_loop.post_event(self.handle_capture_lost)
+        """鼠标捕获被系统夺走（WM_CAPTURECHANGED）：投递到事件循环（输入级 HIGH）"""
+        self.event_loop.post_event(self.handle_capture_lost, TaskPriority.HIGH)
 
     def _notify_activation(self) -> None:
         """平台焦点/前台事件：更新 App 的 active window（组件归属不依赖它）。"""

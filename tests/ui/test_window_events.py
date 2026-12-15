@@ -65,6 +65,46 @@ class TestWindowResizeEvent:
         assert calls == []
 
 
+# ==================== 平台事件优先级 ====================
+
+
+class TestPlatformEventPriority:
+    """平台事件与帧交付同级（HIGH）：同优先级 FIFO，先入队先处理。"""
+
+    def test_platform_event_before_frame_is_handled_first(self):
+        win = Window(title="T", width=400, height=300)
+        order = []
+        win.handle_event = lambda event: order.append("event")  # type: ignore[method-assign]
+
+        win.dispatch_event(_win_event(EventType.WINDOW_RESIZE))
+        win.post_frame_callback(lambda: order.append("frame"))
+        win.event_loop.process_events()
+
+        assert order == ["event", "frame"]
+
+    def test_pointer_leave_before_frame_is_handled_first(self):
+        win = Window(title="T", width=400, height=300)
+        order = []
+        win.handle_mouse_leave = lambda: order.append("leave")  # type: ignore[method-assign]
+
+        win.on_pointer_leave()
+        win.post_frame_callback(lambda: order.append("frame"))
+        win.event_loop.process_events()
+
+        assert order == ["leave", "frame"]
+
+    def test_capture_lost_before_frame_is_handled_first(self):
+        win = Window(title="T", width=400, height=300)
+        order = []
+        win.handle_capture_lost = lambda: order.append("capture_lost")  # type: ignore[method-assign]
+
+        win.on_capture_lost()
+        win.post_frame_callback(lambda: order.append("frame"))
+        win.event_loop.process_events()
+
+        assert order == ["capture_lost", "frame"]
+
+
 # ==================== WINDOW_MINIMIZE / MAXIMIZE / RESTORE ====================
 
 

@@ -1951,21 +1951,22 @@ class WindowsWindow(IWindow):
             if special_result is not None:
                 return special_result
 
-            # 第2步：将平台消息转换为Event并入队
-            event = self._convert_message_to_event(msg, wparam, lparam)
+            # 第2步：将平台消息转换为 Event 并入队（一条消息可能产生多个事件）
+            events = self._convert_message_to_events(msg, wparam, lparam)
 
-            if event:
+            if events:
                 # 第3步：找到根组件，经 IRootHost 投递到 UI 事件循环
                 root = self._root_component
                 if root:
-                    root.dispatch_event(event)
+                    for event in events:
+                        root.dispatch_event(event)
 
                     # WM_RBUTTONUP 被本类消费后不再交给 DefWindowProc，系统不会
                     # 自动生成 WM_CONTEXTMENU（Win32 默认行为由 DefWindowProc
                     # 在处理 WM_RBUTTONUP 时生成）；鼠标右键在此补发一次。
-                    if msg == 0x0205 and isinstance(event, MouseInputEvent):
+                    if msg == 0x0205 and isinstance(events[0], MouseInputEvent):
                         root.dispatch_event(
-                            MouseInputEvent(EventType.CONTEXT_MENU, event.mouse, source=self._hwnd)
+                            MouseInputEvent(EventType.CONTEXT_MENU, events[0].mouse, source=self._hwnd)
                         )
 
                     # 返回0表示已接收（实际处理在下一轮循环）
@@ -2357,8 +2358,69 @@ class WindowsWindow(IWindow):
             source=self._hwnd,
         )
 
+    def _convert_message_to_events(self, msg: int, wparam: int, lparam: int) -> List[Event]:
+        """将 Windows 消息转换为事件列表（一条消息可能对应多个 UI 事件）。
+
+        WM_IME_COMPOSITION 的 lParam 可同时置 GCS_COMPSTR / GCS_RESULTSTR，
+        需要按「预编辑 → 提交结果」顺序产出一个或多个事件，不能只取其中一个。
+        """
+        if msg == 0x010F:
+            return self._convert_ime_composition(lparam)
+        event = self._convert_message_to_event(msg, wparam, lparam)
+        return [event] if event is not None else []
+
+    def _convert_ime_composition(self, lparam: int) -> List[Event]:
+        """WM_IME_COMPOSITION → IME 事件列表（预编辑先于提交结果）
+
+        回归：lParam 同时带 GCS_COMPSTR 与 GCS_RESULTSTR 时，旧实现先处理
+        预编辑并直接返回，同一消息里的最终提交文本被丢弃。
+        """
+        GCS_COMPSTR = 0x0008  # 组合中字符串
+        GCS_RESULTSTR = 0x0800  # 最终结果字符串
+        if not self._ime_allowed:
+            return []
+
+        himc = windll.imm32.ImmGetContext(self._hwnd)
+        if not himc:
+            return []
+
+        events: List[Event] = []
+        try:
+            if lparam & GCS_COMPSTR:
+                preedit_text = self._read_ime_string(himc, GCS_COMPSTR)
+                events.append(
+                    KeyInputEvent(
+                        EventType.IME_PREEDIT,
+                        KeyEvent(key_code=0, char=preedit_text),
+                        source=self._hwnd,
+                    )
+                )
+            if lparam & GCS_RESULTSTR:
+                ime_text = self._read_ime_string(himc, GCS_RESULTSTR)
+                if ime_text:
+                    events.append(
+                        KeyInputEvent(
+                            EventType.IME_COMPOSITION_END,
+                            KeyEvent(key_code=0, char=ime_text),
+                            source=self._hwnd,
+                        )
+                    )
+        finally:
+            windll.imm32.ImmReleaseContext(self._hwnd, himc)
+        return events
+
+    @staticmethod
+    def _read_ime_string(himc: Any, flag: int) -> str:
+        """读取 ImmGetCompositionStringW 指定 flag 的字符串（长度按字节）。"""
+        byte_length = windll.imm32.ImmGetCompositionStringW(himc, flag, None, 0)
+        if byte_length <= 0:
+            return ""
+        buffer = ctypes.create_unicode_buffer(byte_length // 2 + 1)
+        windll.imm32.ImmGetCompositionStringW(himc, flag, buffer, byte_length)
+        return buffer.value
+
     def _convert_message_to_event(self, msg: int, wparam: int, lparam: int) -> Optional[Event]:
-        """将 Windows 消息转换为 Event（WM_PAINT 与 WM_DESTROY 的清理在特殊消息路径处理）"""
+        """将 Windows 消息转换为单个 Event（WM_PAINT 与 WM_DESTROY 的清理在特殊消息路径处理）"""
         # ✅ 获取总缩放比例（系统 DPI * 自定义缩放）
         total_scale = self.get_total_scale()
 
@@ -2526,47 +2588,8 @@ class WindowsWindow(IWindow):
             return self._wheel_input(wparam, lparam, horizontal=True)
 
         # IME 消息 - 支持中文输入法
-        # WM_IME_COMPOSITION = 0x010F - IME 组合事件
-        elif msg == 0x010F:
-            GCS_COMPSTR = 0x0008  # 组合中字符串
-            GCS_RESULTSTR = 0x0800  # 最终结果字符串
-
-            # 先检查 IME 是否被禁用
-            if not self._ime_allowed:
-                return None
-
-            himc = windll.imm32.ImmGetContext(self._hwnd)
-            if not himc:
-                return None
-
-            try:
-                # 处理组合中字符串（Preedit）- 必须在 ResultStr 之前处理
-                if lparam & GCS_COMPSTR:
-                    str_len = windll.imm32.ImmGetCompositionStringW(himc, GCS_COMPSTR, None, 0)
-                    preedit_text = ""
-                    if str_len > 0:
-                        buffer = ctypes.create_unicode_buffer(str_len // 2 + 1)
-                        windll.imm32.ImmGetCompositionStringW(himc, GCS_COMPSTR, buffer, str_len)
-                        preedit_text = buffer.value
-
-                    return KeyInputEvent(EventType.IME_PREEDIT, KeyEvent(key_code=0, char=preedit_text), source=self._hwnd)
-
-                # 处理最终结果字符串
-                if lparam & GCS_RESULTSTR:
-                    str_len = windll.imm32.ImmGetCompositionStringW(himc, GCS_RESULTSTR, None, 0)
-                    if str_len > 0:
-                        buffer = ctypes.create_unicode_buffer(str_len // 2 + 1)
-                        windll.imm32.ImmGetCompositionStringW(himc, GCS_RESULTSTR, buffer, str_len)
-
-                        ime_text = buffer.value
-                        if ime_text:
-                            return KeyInputEvent(
-                                EventType.IME_COMPOSITION_END, KeyEvent(key_code=0, char=ime_text), source=self._hwnd
-                            )
-            finally:
-                windll.imm32.ImmReleaseContext(self._hwnd, himc)
-
-            return None
+        # WM_IME_COMPOSITION (0x010F) 需要预编辑 + 提交结果多事件，由
+        # _convert_message_to_events → _convert_ime_composition 处理。
 
         # WM_IME_STARTCOMPOSITION = 0x010D - IME 开始组合
         elif msg == 0x010D:
