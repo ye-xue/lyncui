@@ -555,7 +555,7 @@ Phase 2 把 ComponentToken 层从 5 个试点扩到 20 个组件，并补齐 3 �
 | FormItem | — | `label_gap` `body_gap` `help_gap` `horizontal_gap` | — |
 | FormList | — | `spacing` | — |
 | Image | `placeholder_bg` `border` | `border_width` | — |
-| PreviewGroup | `preview_text` | `thumb_width` `thumb_height` `spacing` `border_radius` `preview_gap` `preview_row_gap` | — |
+| PreviewGroup | `preview_text` `preview_operation_bg` `preview_operation_bg_hover` `preview_operation_color` `preview_operation_color_disabled` | `thumb_width` `thumb_height` `spacing` `border_radius` `preview_gap` `preview_row_gap` `preview_control_size` `preview_control_icon_size` `preview_control_margin` `preview_footer_offset` `preview_image_max_height_ratio` | — |
 | Fullscreen | `bg` | `close_size` `corner_margin` | — |
 
 - **默认来源**：颜色默认值来自 `_component_tokens._STATIC_COLOR_DEFAULTS`（Alias 名或

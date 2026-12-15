@@ -10,12 +10,16 @@ from ...core.events import EventType
 from ...core.logger import logger
 from ...platform.rendering import IGraphicsContext
 from ...platform.window import CursorType
+from ...theme import theme_manager
 from .._color import ColorLike
+from .._focus_ring import FocusableMixin, dispatch_click
+from .._hit_area import contains_hit
 from .._metrics import resolve_component_tokens
 from ..attributes import color_attr, reactive_attr
 from ..core import BoxConstraints, Component
 from ..enums import ImageFit
-from ..layouts import Column, Row, Wrap
+from ..layouts import Wrap
+from .icon import Icon
 
 
 class Image(Component):
@@ -448,6 +452,249 @@ class PreviewGroup(Component):
             self._root.paint(context)
 
 
+class _PreviewActionButton(FocusableMixin, Component):
+    """Image 预览操作件（上一张 / 下一张 / 关闭，对齐 antd v6）。
+
+    视觉与交互对齐 antd ``.ant-image-preview-switch`` / ``-close``：
+
+    - 常态 / 按下：``preview_operation_bg`` 圆形底 + 实心白色图标；
+    - hover：``preview_operation_bg_hover`` 圆形底；
+    - disabled：透明底 + ``preview_operation_color_disabled``，不响应点击 / 键盘，
+      光标 not-allowed；
+    - 可聚焦，Enter / Space 等价点击（``dispatch_click`` 复用原生回调链）。
+    """
+
+    def __init__(
+        self,
+        icon: Icon,
+        on_click: Optional[Callable] = None,
+        **kwargs,
+    ):
+        super().__init__(on_click=on_click, **kwargs)
+        self._icon = icon
+        self._hovered = False
+        self._pressed = False
+        self.add_child(icon)
+        self._init_focusable()
+        self.on(EventType.KEY_DOWN, self._handle_key_down)
+        self.on(EventType.MOUSE_ENTER, self._handle_mouse_enter)
+        self.on(EventType.MOUSE_LEAVE, self._handle_mouse_leave)
+        self.on(EventType.MOUSE_DOWN, self._handle_mouse_down)
+        self.on(EventType.MOUSE_UP, self._handle_mouse_up)
+
+    @property
+    def disabled(self) -> bool:
+        return self._disabled
+
+    @disabled.setter
+    def disabled(self, value: bool):
+        value = bool(value)
+        if self._disabled == value:
+            return
+        self._disabled = value
+        if value:
+            if getattr(self, "_pressed", False):
+                self._pressed = False
+            if getattr(self, "_hovered", False):
+                self.set_cursor(CursorType.NO)
+        elif getattr(self, "_hovered", False):
+            self.set_cursor(CursorType.HAND)
+        self.request_repaint()
+
+    def _handle_mouse_enter(self, event):
+        self._hovered = True
+        if self.disabled:
+            self._pressed = False
+            self.set_cursor(CursorType.NO)
+        else:
+            self.set_cursor(CursorType.HAND)
+        self.request_repaint()
+
+    def _handle_mouse_leave(self, event):
+        self._hovered = False
+        self._pressed = False
+        self.set_cursor(CursorType.ARROW)
+        self.request_repaint()
+
+    def _handle_mouse_down(self, event):
+        if self.disabled:
+            return
+        self._pressed = True
+        self.request_repaint()
+
+    def _handle_mouse_up(self, event):
+        if not self._pressed:
+            return
+        self._pressed = False
+        self.request_repaint()
+
+    def _handle_key_down(self, event):
+        """Enter / Space 与鼠标点击等价（antd button 语义）。"""
+        if self.disabled or not hasattr(event, "key"):
+            return
+        if event.key.key_name.lower() in ("enter", "space"):
+            dispatch_click(self)
+            event.stop_propagation()
+
+    def get_preferred_size(self) -> Tuple[float, float]:
+        size = float(resolve_component_tokens("PreviewGroup")["preview_control_size"])
+        return (size, size)
+
+    def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
+        tokens = resolve_component_tokens("PreviewGroup")
+        size = float(tokens["preview_control_size"])
+        self.width = max(constraints.min_width, min(size, constraints.max_width))
+        self.height = max(constraints.min_height, min(size, constraints.max_height))
+        icon_size = min(
+            float(tokens["preview_control_icon_size"]),
+            self.width,
+            self.height,
+        )
+        self._icon.layout(BoxConstraints.tight(icon_size, icon_size))
+        self._icon.set_bounds_internal(
+            (self.width - icon_size) / 2.0,
+            (self.height - icon_size) / 2.0,
+            icon_size,
+            icon_size,
+        )
+        return (self.width, self.height)
+
+    def render(self, context: IGraphicsContext):
+        tokens = resolve_component_tokens("PreviewGroup")
+        if self.enabled:
+            if self._pressed:
+                bg = cast(Color, tokens["preview_operation_bg"])
+            elif self._hovered:
+                bg = cast(Color, tokens["preview_operation_bg_hover"])
+            else:
+                bg = cast(Color, tokens["preview_operation_bg"])
+            icon_color = cast(Color, tokens["preview_operation_color"])
+        else:
+            bg = None
+            icon_color = cast(Color, tokens["preview_operation_color_disabled"])
+
+        radius = min(self.width, self.height) / 2.0
+        if bg is not None and bg.a > 0:
+            context.draw_rectangle(
+                Rect(0.0, 0.0, self.width, self.height),
+                fill_color=bg,
+                border_color=None,
+                border_width=0,
+                radius=radius,
+            )
+        if self._icon.color != icon_color:
+            self._icon.color = icon_color
+        self._icon.paint(context)
+        if self.enabled:
+            self.paint_focus_ring(
+                context,
+                Rect(0.0, 0.0, self.width, self.height),
+                radius=radius,
+                border_width=theme_manager.current_theme.line_width,
+            )
+
+    # ── 命中：整个圆形按钮即命中区（42×42 ≥ 24，无需外扩）──
+
+    def find_component_at(self, x: float, y: float) -> Optional[Component]:
+        if not self.visible or self.width <= 0 or self.height <= 0:
+            return None
+        if not contains_hit((0.0, 0.0, float(self.width), float(self.height)), x, y):
+            return None
+        return self
+
+
+class _ImagePreviewPanel(Component):
+    """Image 预览面板（全屏遮罩内的内容层）。
+
+    布局对齐 antd Image preview：图片居中且最大宽 100% / 高 70%，上一张 / 下一张
+    贴左右边缘垂直居中，关闭件贴右上角，计数居中贴底（距底 ``preview_footer_offset``）。
+    """
+
+    def __init__(
+        self,
+        *,
+        image: Image,
+        counter: Component,
+        prev_btn: Component,
+        next_btn: Component,
+        close_btn: Component,
+    ):
+        super().__init__()
+        self._image = image
+        self._counter = counter
+        self._prev_btn = prev_btn
+        self._next_btn = next_btn
+        self._close_btn = close_btn
+        for child in (image, prev_btn, next_btn, close_btn, counter):
+            self.add_child(child)
+
+    def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
+        tokens = resolve_component_tokens("PreviewGroup")
+        width = (
+            constraints.max_width
+            if constraints.max_width != float("inf")
+            else constraints.min_width
+        )
+        height = (
+            constraints.max_height
+            if constraints.max_height != float("inf")
+            else constraints.min_height
+        )
+        self.width, self.height = constraints.constrain(width, height)
+
+        # 图片：max-width 100% / max-height 70%，contain 由 Image 自身按比例居中绘制
+        ratio = float(tokens["preview_image_max_height_ratio"]) / 100.0
+        image_width = self.width
+        image_height = self.height * ratio
+        self._image.layout(BoxConstraints.tight(image_width, image_height))
+        self._image.set_bounds_internal(
+            0.0,
+            (self.height - image_height) / 2.0,
+            image_width,
+            image_height,
+        )
+
+        control_size = float(tokens["preview_control_size"])
+        margin = float(tokens["preview_control_margin"])
+        for control in (self._prev_btn, self._next_btn, self._close_btn):
+            if control.visible:
+                control.layout(BoxConstraints.tight(control_size, control_size))
+
+        center_y = (self.height - control_size) / 2.0
+        if self._prev_btn.visible:
+            self._prev_btn.set_bounds_internal(margin, center_y, control_size, control_size)
+        if self._next_btn.visible:
+            self._next_btn.set_bounds_internal(
+                max(0.0, self.width - margin - control_size),
+                center_y,
+                control_size,
+                control_size,
+            )
+        if self._close_btn.visible:
+            self._close_btn.set_bounds_internal(
+                max(0.0, self.width - margin - control_size),
+                max(0.0, min(margin, self.height - control_size)),
+                control_size,
+                control_size,
+            )
+
+        counter_w, counter_h = self._counter.layout(
+            BoxConstraints.loose(self.width, self.height)
+        )
+        footer_offset = float(tokens["preview_footer_offset"])
+        self._counter.set_bounds_internal(
+            max(0.0, (self.width - counter_w) / 2.0),
+            max(0.0, self.height - footer_offset - counter_h),
+            counter_w,
+            counter_h,
+        )
+        return (self.width, self.height)
+
+    def render(self, context: IGraphicsContext):
+        for child in self._children:
+            child.paint(context)
+
+
 def _is_in_subtree(component: Optional[Component], root: Component) -> bool:
     """组件是否在 ``root`` 的宿主父链子树内（含 root 自身）。"""
     node = component
@@ -478,20 +725,25 @@ def _restore_preview_focus(window, target: Optional[Component]) -> None:
 def _show_image_preview(
     window, sources: List[Union[str, bytes]], start_index: int = 0, owner=None
 ) -> None:
-    """打开全屏图片预览（ModalMask + 上一张/下一张 + 关闭）。
+    """打开全屏图片预览（ModalMask + 上一张/下一张 + 关闭，对齐 antd v6）。
 
     走 ``window.show_overlay`` 而非直接取 ``window.modal_mask`` 服务：
     预览浮层绑定 ``owner``，图片组件卸载时级联销毁，不再残留。
 
     焦点协议（对齐 Modal）：预览采用到 ``modal`` 层（barrier + focus_trap），
-    打开时焦点进入浮层内首个可聚焦控制件；控制件均为 ``Button``（Enter / Space
-    等价点击）。预览同时记录打开前焦点，关闭（关闭按钮 / ESC）时归还，避免
-    焦点停留在被遮挡内容或空态上。
+    打开时焦点进入浮层内首个可聚焦控制件；控制件 Enter / Space 等价点击。
+    预览同时记录打开前焦点，关闭（关闭按钮 / ESC）时归还，避免焦点停留在
+    被遮挡内容或空态上。
+
+    操作响应对齐 antd：
+    - 多图才显示左右切换按钮；首张禁用上一张、末张禁用下一张，不循环；
+    - 点击遮罩空白 / 图片 contain 留白关闭；图片本体与操作件不关闭；
+    - ESC 关闭，←/→ 仅多图切换（边界不循环）。
     """
     if window is None or not sources:
         return
     from ..feedback.modal import ModalMask
-    from .button import Button
+    from .icons import Close, Left, Right
     from .text import Text
 
     manager = getattr(window, "focus_manager", None)
@@ -499,23 +751,24 @@ def _show_image_preview(
     # 预览自行记录一份，保证「打开 → 关闭」后键盘焦点回到原处）
     focus_before = manager.get_focused() if manager is not None else None
 
-    max_width = max(200.0, float(window.width) * 0.75)
-    max_height = max(150.0, float(window.height) * 0.75)
+    tokens = resolve_component_tokens("PreviewGroup")
     state = {"index": max(0, min(start_index, len(sources) - 1))}
 
-    image = Image(src=sources[state["index"]], width=max_width, height=max_height, fit="contain")
-    tokens = resolve_component_tokens("PreviewGroup")
+    image = Image(src=sources[state["index"]], fit="contain")
     counter = Text(
         text=f"{state['index'] + 1} / {len(sources)}",
         color=tokens["preview_text"],
     )
 
     def apply(index: int):
-        state["index"] = max(0, min(index, len(sources) - 1))
-        image.src = sources[state["index"]]
-        counter.text = f"{state['index'] + 1} / {len(sources)}"
-        prev_btn.disabled = state["index"] == 0
-        next_btn.disabled = state["index"] == len(sources) - 1
+        # antd onActive：越界忽略（不循环）
+        if index < 0 or index >= len(sources) or index == state["index"]:
+            return
+        state["index"] = index
+        image.src = sources[index]
+        counter.text = f"{index + 1} / {len(sources)}"
+        prev_btn.disabled = index == 0
+        next_btn.disabled = index == len(sources) - 1
 
     handle_holder: dict = {}
 
@@ -526,25 +779,28 @@ def _show_image_preview(
             handle.close()
         _restore_preview_focus(window, focus_before)
 
-    prev_btn = Button(text="‹", variant="text", on_click=lambda e: apply(state["index"] - 1))
-    next_btn = Button(text="›", variant="text", on_click=lambda e: apply(state["index"] + 1))
-    close_btn = Button(text="✕", variant="text", on_click=close_preview)
-    viewer = Column(
-        children=[
-            Row(
-                children=[prev_btn, image, next_btn],
-                spacing=int(tokens["preview_gap"]),
-                main_axis_align="center",
-                cross_axis_align="center",
-            ),
-            Row(
-                children=[counter, close_btn],
-                spacing=int(tokens["preview_row_gap"]),
-                main_axis_align="center",
-            ),
-        ],
-        spacing=int(tokens["preview_gap"]),
-        cross_axis_align="center",
+    icon_size = float(tokens["preview_control_icon_size"])
+    prev_btn = _PreviewActionButton(
+        Left(size=icon_size),
+        on_click=lambda e: apply(state["index"] - 1),
+        key="preview-prev",
+    )
+    next_btn = _PreviewActionButton(
+        Right(size=icon_size),
+        on_click=lambda e: apply(state["index"] + 1),
+        key="preview-next",
+    )
+    close_btn = _PreviewActionButton(
+        Close(size=icon_size),
+        on_click=close_preview,
+        key="preview-close",
+    )
+    viewer = _ImagePreviewPanel(
+        image=image,
+        counter=counter,
+        prev_btn=prev_btn,
+        next_btn=next_btn,
+        close_btn=close_btn,
     )
     if len(sources) == 1:
         prev_btn.visible = False
@@ -561,7 +817,7 @@ def _show_image_preview(
     )
 
     # antd 的 preview body 是 pointer-events:none，只有图片与操作件接收点击，
-    # 其余落回 mask（默认 closable）。这里的 Column / Row 透明区域同样是视觉上的
+    # 其余落回 mask（默认 closable）。这里的预览面板透明区域同样是视觉上的
     # 遮罩：按下面板空白必须关闭预览，而不是把 CLICK 冒泡给缩略图再开一层。
     preview_controls = (counter, prev_btn, next_btn, close_btn)
 
@@ -590,7 +846,7 @@ def _show_image_preview(
     viewer.on(EventType.MOUSE_DOWN, _on_preview_press)
 
     def _on_preview_key(event):
-        """预览键盘补充：ESC 关闭、←/→ 切换（多图）；Enter/Space 由 Button 处理。"""
+        """预览键盘补充：ESC 关闭、←/→ 切换（多图）；Enter/Space 由操作件处理。"""
         key = getattr(getattr(event, "key", None), "key_name", "").lower()
         if key == "escape":
             close_preview()

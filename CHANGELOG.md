@@ -5,6 +5,26 @@
 > **破坏性**：删除静态拖拽区 API（`set_drag_region` / `clear_drag_region`），
 > 改为事件期拖拽 `DragArea`。
 
+### 修复：PreviewGroup 预览缺少上一张 / 下一张切换按钮（对齐 antd preview）
+
+此前预览浮层把上一张 / 下一张 / 关闭做成 `variant="text"` 的文字按钮（仅 14×18 的
+`‹` / `›` / `✕` 字形），夹在图片两侧且无底色，几乎看不出是切换控件；操作响应也与
+antd 不完全一致。现对齐 antd v6 `Image.preview`：
+
+- 新增 `_ImagePreviewPanel` 预览面板：图片居中（最大宽 100% / 高 70%），
+  上一张 / 下一张为 42×42 圆形半透明图标按钮（`Left` / `Right` Outlined 图标）
+  贴左右边缘垂直居中，关闭件贴右上角，计数居中贴底；单图隐藏左右切换件。
+- 新增 `_PreviewActionButton` 操作件：常态 / hover / 按下 / 禁用状态色走
+  `PreviewGroup` 组件 token（`preview_operation_bg` / `preview_operation_bg_hover` /
+  `preview_operation_color` / `preview_operation_color_disabled`），可聚焦、
+  Enter / Space 等价点击、禁用不占 Tab 且光标 not-allowed。
+- 操作响应对齐 antd：首张禁用上一张、末张禁用下一张，点击与 ←/→ 均不循环；
+  点击遮罩空白 / contain 留白关闭，点图片本体与操作件不关闭；ESC 关闭；
+  多图才启用 ←/→ 切换。
+- 新增 `PreviewGroup` 指标 `preview_control_size` / `preview_control_icon_size` /
+  `preview_control_margin` / `preview_footer_offset` / `preview_image_max_height_ratio`；
+  同步组件令牌文档与回归用例（布局几何、禁用点击、边界不循环、操作件配色）。
+
 ### 修复：DComp 局部更新未裁剪绘制，半透明底逐帧叠加变深（Table 斑马纹）
 
 DComp 分层渲染做局部更新时，`IDCompositionSurface::BeginDraw(updateRect)` 只限定

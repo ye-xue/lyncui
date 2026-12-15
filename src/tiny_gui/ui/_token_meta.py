@@ -464,7 +464,19 @@ TOKEN_META: Dict[str, Dict[str, TokenMeta]] = {
     "Image": _meta_map("Image", sizes=("border_width",)),
     "PreviewGroup": _meta_map(
         "PreviewGroup",
-        sizes=("thumb_width", "thumb_height", "spacing", "border_radius", "preview_gap", "preview_row_gap"),
+        sizes=(
+            "thumb_width",
+            "thumb_height",
+            "spacing",
+            "border_radius",
+            "preview_gap",
+            "preview_row_gap",
+            "preview_control_size",
+            "preview_control_icon_size",
+            "preview_control_margin",
+            "preview_footer_offset",
+            "preview_image_max_height_ratio",
+        ),
     ),
     "Fullscreen": _meta_map("Fullscreen", sizes=("close_size", "corner_margin")),
 }

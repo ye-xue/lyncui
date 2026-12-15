@@ -66,6 +66,7 @@ from tiny_gui.ui._metrics import (
     input_number_metrics,
     picker_metrics,
     radio_metrics,
+    resolve_component_tokens,
     segmented_metrics,
     select_metrics,
     slider_metrics,
@@ -381,18 +382,56 @@ def _preview_viewer() -> Component:
 
 
 class TestImagePreviewMetrics:
-    def test_preview_spacing_defaults_are_theme_spacing_tokens(self):
+    def _layout_viewer(self, width=800.0, height=600.0):
         viewer = _preview_viewer()
-        assert isinstance(viewer, Column)
-        spacings = [viewer.spacing] + [child.spacing for child in viewer._children if hasattr(child, "spacing")]
-        assert spacings == [8, 8, 16]
+        viewer.layout(BoxConstraints(0, width, 0, height))
+        return viewer
+
+    def test_preview_control_geometry_defaults_follow_antd(self):
+        viewer = self._layout_viewer()
+        image, prev_btn, next_btn, close_btn, counter = viewer._children
+        assert image.offset_x == 0 and image.width == 800
+        assert image.height == 420
+        assert image.offset_y == (600 - 420) / 2
+        # 操作件 42，边距 12，贴边垂直居中；关闭件贴右上角
+        assert (prev_btn.width, prev_btn.height) == (42, 42)
+        assert (prev_btn.offset_x, prev_btn.offset_y) == (12, (600 - 42) / 2)
+        assert (next_btn.offset_x, next_btn.offset_y) == (800 - 12 - 42, (600 - 42) / 2)
+        assert (close_btn.offset_x, close_btn.offset_y) == (800 - 12 - 42, 12)
+        # 计数贴底居中，距底 32
+        assert counter.offset_x == (800 - counter.width) / 2
+        assert counter.offset_y + counter.height == 600 - 32
 
     def test_preview_spacing_follows_seed_spacing_unit(self):
         with _seeded_theme(spacing_unit=6) as theme:
             assert (theme.spacing_xs, theme.spacing_md) == (12, 24)
-            viewer = _preview_viewer()
-            spacings = [viewer.spacing] + [child.spacing for child in viewer._children if hasattr(child, "spacing")]
-            assert spacings == [12, 12, 24]
+            tokens = resolve_component_tokens("PreviewGroup")
+            viewer = self._layout_viewer()
+            _image, prev_btn, _next_btn, _close_btn, _counter = viewer._children
+            assert prev_btn.width == tokens["preview_control_size"] == 54
+            assert prev_btn.offset_x == tokens["preview_control_margin"] == 18
+            assert tokens["preview_footer_offset"] == theme.spacing_xl
+
+    def test_preview_geometry_follows_component_overrides(self):
+        with _seeded_theme(
+            components={
+                "PreviewGroup": {
+                    "preview_control_size": 30,
+                    "preview_control_icon_size": 10,
+                    "preview_control_margin": 5,
+                    "preview_footer_offset": 7,
+                    "preview_image_max_height_ratio": 50,
+                }
+            }
+        ):
+            viewer = self._layout_viewer()
+            image, prev_btn, next_btn, close_btn, counter = viewer._children
+            assert image.height == 300
+            assert (prev_btn.width, prev_btn.height) == (30, 30)
+            assert prev_btn.offset_x == 5
+            assert next_btn.offset_x == 800 - 5 - 30
+            assert (close_btn.offset_x, close_btn.offset_y) == (800 - 5 - 30, 5)
+            assert counter.offset_y + counter.height == 600 - 7
 
 
 # ==================== P2-19 Select ====================

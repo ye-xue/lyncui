@@ -563,6 +563,11 @@ _SCHEMA_KEYS: Dict[str, Tuple[str, ...]] = {
         "border_radius",
         "preview_gap",
         "preview_row_gap",
+        "preview_control_size",
+        "preview_control_icon_size",
+        "preview_control_margin",
+        "preview_footer_offset",
+        "preview_image_max_height_ratio",
     ),
     "fullscreen": ("close_size", "corner_margin"),
     "tooltip": (
@@ -2447,6 +2452,14 @@ def _build(theme: Theme) -> Dict[str, _Metrics]:
             "border_radius": theme.border_radius_sm,
             "preview_gap": theme.spacing_xs,
             "preview_row_gap": theme.spacing_md,
+            # antd Image preview（组件 style/index.ts）：
+            # 操作件 42×42 = fontSizeIcon(12)×1.5 + paddingSM(12)×2；
+            # 距窗口边 marginSM(12)；footer 距底 marginXL(32)；图片 max-height 70%。
+            "preview_control_icon_size": int(theme.font_size_sm * 3 // 2),
+            "preview_control_size": int(theme.font_size_sm * 3 // 2) + 2 * int(theme.spacing_sm),
+            "preview_control_margin": theme.spacing_sm,
+            "preview_footer_offset": theme.spacing_xl,
+            "preview_image_max_height_ratio": 70,
         },
         "fullscreen": {
             "close_size": 14,

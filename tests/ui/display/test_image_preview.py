@@ -4,7 +4,9 @@ import base64
 from typing import Iterator
 
 from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button, Image, PreviewGroup, Text, Window
+from tiny_gui.ui import Image, PreviewGroup, Text, Window
+from tiny_gui.ui._metrics import resolve_component_tokens
+from tiny_gui.ui.display.image import _PreviewActionButton
 
 PNG_1X1 = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
@@ -25,9 +27,16 @@ def _walk(component) -> Iterator[object]:
         yield from _walk(child)
 
 
-def _find_button(root, text: str):
+def _find_control(root, key: str):
     return next(
-        (c for c in _walk(root) if isinstance(c, Button) and c.text == text), None
+        (
+            c
+            for c in _walk(root)
+            if isinstance(c, _PreviewActionButton)
+            and c.key is not None
+            and c.key.value == key
+        ),
+        None,
     )
 
 
@@ -83,7 +92,7 @@ class TestImagePreview:
         win, runner = _mount(image)
         try:
             mask = _open_preview(win, runner, image)
-            close_btn = _find_button(mask, "✕")
+            close_btn = _find_control(mask, "preview-close")
             assert close_btn is not None
             runner.click(
                 int(close_btn.get_absolute_position()[0] + close_btn.width / 2),
@@ -201,7 +210,7 @@ class TestPreviewGroup:
             runner.pump_frame()
             assert len(win.overlays) == 1
             mask = win.overlays[-1]
-            next_btn = _find_button(mask, "›")
+            next_btn = _find_control(mask, "preview-next")
             assert next_btn is not None
             runner.click(
                 int(next_btn.get_absolute_position()[0] + next_btn.width / 2),
@@ -211,6 +220,124 @@ class TestPreviewGroup:
             assert win.overlays == (mask,)
             texts = [c.text for c in _walk(mask) if isinstance(c, Text)]
             assert "2 / 2" in texts
+        finally:
+            runner.teardown()
+
+    def test_group_preview_switches_follow_antd_layout(self):
+        """预览浮层上一张 / 下一张 / 关闭按钮（圆形操作件）按 antd 布局可见。"""
+        group = PreviewGroup(sources=[PNG_1X1, PNG_1X1, PNG_1X1], width=80, height=60)
+        win, runner = _mount(group)
+        try:
+            runner.click(20, 20)
+            runner.pump_frame()
+            mask = win.overlays[-1]
+            panel = mask.child
+            assert panel is not None
+            tokens = resolve_component_tokens("PreviewGroup")
+            control_size = tokens["preview_control_size"]
+            margin = tokens["preview_control_margin"]
+
+            prev_btn = _find_control(mask, "preview-prev")
+            next_btn = _find_control(mask, "preview-next")
+            close_btn = _find_control(mask, "preview-close")
+            assert prev_btn is not None and next_btn is not None and close_btn is not None
+            assert prev_btn.visible and next_btn.visible and close_btn.visible
+            for btn in (prev_btn, next_btn, close_btn):
+                assert (btn.width, btn.height) == (control_size, control_size)
+
+            # 上一张 / 下一张贴左右边缘垂直居中；关闭件贴右上角
+            assert prev_btn.offset_x == margin
+            assert next_btn.offset_x + next_btn.width == panel.width - margin
+            assert prev_btn.offset_y == (panel.height - control_size) / 2
+            assert next_btn.offset_y == prev_btn.offset_y
+            assert close_btn.offset_x + close_btn.width == panel.width - margin
+            assert close_btn.offset_y == margin
+
+            # 图片居中，最大高 = 面板高 × 70%
+            image = next(c for c in _walk(mask) if isinstance(c, Image))
+            assert image.width == panel.width
+            assert image.height == panel.height * tokens["preview_image_max_height_ratio"] / 100
+            assert image.offset_y == (panel.height - image.height) / 2
+        finally:
+            runner.teardown()
+
+    def test_group_preview_single_source_hides_switch_controls(self):
+        group = PreviewGroup(sources=[PNG_1X1], width=80, height=60)
+        win, runner = _mount(group)
+        try:
+            runner.click(20, 20)
+            runner.pump_frame()
+            mask = win.overlays[-1]
+            prev_btn = _find_control(mask, "preview-prev")
+            next_btn = _find_control(mask, "preview-next")
+            close_btn = _find_control(mask, "preview-close")
+            assert prev_btn is not None and next_btn is not None and close_btn is not None
+            assert prev_btn.visible is False
+            assert next_btn.visible is False
+            assert close_btn.visible is True
+        finally:
+            runner.teardown()
+
+    def test_group_preview_disabled_switch_ignores_click_and_boundaries(self):
+        """首张禁用上一张 / 末张禁用下一张：点击无响应且不循环、不关闭预览。"""
+        group = PreviewGroup(sources=[PNG_1X1, PNG_1X1], width=80, height=60)
+        win, runner = _mount(group)
+        try:
+            runner.click(20, 20)
+            runner.pump_frame()
+            mask = win.overlays[-1]
+            prev_btn = _find_control(mask, "preview-prev")
+            next_btn = _find_control(mask, "preview-next")
+            assert prev_btn is not None and next_btn is not None
+            assert prev_btn.disabled is True and next_btn.disabled is False
+
+            def click_control(control):
+                x, y = control.get_absolute_position()
+                runner.click(int(x + control.width / 2), int(y + control.height / 2))
+                runner.pump_frame()
+
+            click_control(prev_btn)
+            assert win.overlays == (mask,)
+            assert "1 / 2" in [c.text for c in _walk(mask) if isinstance(c, Text)]
+
+            click_control(next_btn)
+            assert win.overlays == (mask,)
+            assert "2 / 2" in [c.text for c in _walk(mask) if isinstance(c, Text)]
+            assert next_btn.disabled is True and prev_btn.disabled is False
+
+            click_control(next_btn)
+            assert win.overlays == (mask,)
+            assert "2 / 2" in [c.text for c in _walk(mask) if isinstance(c, Text)]
+
+            click_control(prev_btn)
+            assert "1 / 2" in [c.text for c in _walk(mask) if isinstance(c, Text)]
+        finally:
+            runner.teardown()
+
+    def test_group_preview_control_visuals_use_operation_tokens(self):
+        group = PreviewGroup(sources=[PNG_1X1, PNG_1X1], width=80, height=60)
+        win, runner = _mount(group)
+        try:
+            runner.click(20, 20)
+            ctx = runner.pump_frame()
+            tokens = resolve_component_tokens("PreviewGroup")
+            prev_btn = _find_control(win.overlays[-1], "preview-prev")
+            next_btn = _find_control(win.overlays[-1], "preview-next")
+            close_btn = _find_control(win.overlays[-1], "preview-close")
+            assert prev_btn is not None and next_btn is not None and close_btn is not None
+            # 首张的上一张为禁用态：透明底 + 25% 白图标；可用按钮为实心白图标
+            assert prev_btn._icon.color == tokens["preview_operation_color_disabled"]
+            assert next_btn._icon.color == tokens["preview_operation_color"]
+            assert close_btn._icon.color == tokens["preview_operation_color"]
+            radius = tokens["preview_control_size"] / 2.0
+            circles = [
+                call
+                for call in ctx.calls
+                if call["method"] == "draw_rectangle"
+                and call["fill"] == tokens["preview_operation_bg"]
+                and call["radius"] == radius
+            ]
+            assert len(circles) == 2  # 下一张 + 关闭；禁用的上一张透明底
         finally:
             runner.teardown()
 

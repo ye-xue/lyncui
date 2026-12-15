@@ -818,6 +818,21 @@ def _transparent(_theme: Theme) -> Color:
     return Color(0, 0, 0, 0)
 
 
+def _preview_operation_bg(theme: Theme) -> Color:
+    """antd Image preview 操作件底：``colorBgMask`` 10%（operationBg）。"""
+    return theme.bg_mask.with_alpha(0.1)
+
+
+def _preview_operation_bg_hover(theme: Theme) -> Color:
+    """antd Image preview 操作件悬停底：``colorBgMask`` 20%（operationBgHover）。"""
+    return theme.bg_mask.with_alpha(0.2)
+
+
+def _preview_operation_color_disabled(theme: Theme) -> Color:
+    """antd Image preview 操作件禁用色：``colorTextLightSolid`` 25%。"""
+    return theme.text_light_solid.with_alpha(0.25)
+
+
 _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
     "Menu": {
         "bg": "bg_container",
@@ -999,7 +1014,16 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "reference": "error",
     },
     "Image": {"placeholder_bg": "bg_layout", "border": "border_secondary"},
-    "PreviewGroup": {"preview_text": "text_light_solid"},
+    "PreviewGroup": {
+        "preview_text": "text_light_solid",
+        # antd Image preview 操作件（上一张 / 下一张 / 关闭）：
+        # 圆底 = colorBgMask 10%（hover 20%），图标 = colorTextLightSolid，
+        # 禁用 = 透明底 + colorTextLightSolid 25%。
+        "preview_operation_bg": _preview_operation_bg,
+        "preview_operation_bg_hover": _preview_operation_bg_hover,
+        "preview_operation_color": "text_light_solid",
+        "preview_operation_color_disabled": _preview_operation_color_disabled,
+    },
     "Fullscreen": {"bg": "bg_layout"},
     # ==================== Phase 3：剩余组件（原先只有实例参数入口） ====================
     "Svg": {"color": "text"},

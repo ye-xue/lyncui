@@ -13,6 +13,7 @@ from typing import Iterator
 from tiny_gui.core.events import EventType
 from tiny_gui.platform.headless import HeadlessRunner
 from tiny_gui.ui import Button, Column, Image, PreviewGroup, Text, Window
+from tiny_gui.ui.display.image import _PreviewActionButton
 
 PNG_1X1 = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
@@ -37,9 +38,13 @@ def _walk(component) -> Iterator[object]:
         yield from _walk(child)
 
 
-def _find_button(root, text: str):
+def _find_control(root, key: str):
     for component in _walk(root):
-        if isinstance(component, Button) and component.text == text:
+        if (
+            isinstance(component, _PreviewActionButton)
+            and component.key is not None
+            and component.key.value == key
+        ):
             return component
     return None
 
@@ -71,7 +76,7 @@ def _focused_overlay_controls(win):
     return [
         component
         for component in win.focus_manager.focus_order()
-        if isinstance(component, Button)
+        if isinstance(component, _PreviewActionButton)
     ]
 
 
@@ -86,7 +91,7 @@ class TestImagePreviewFocus:
             focused = win.focus_manager.get_focused()
             assert focused is not None
             assert _is_inside(focused, mask)
-            assert isinstance(focused, Button)
+            assert isinstance(focused, _PreviewActionButton)
         finally:
             runner.teardown()
 
@@ -96,7 +101,7 @@ class TestImagePreviewFocus:
         win, runner = _mount(Column(children=[content_btn, image], spacing=4))
         try:
             mask = _open_preview_from_image(win, runner, content_btn, image)
-            close_btn = _find_button(mask, "✕")
+            close_btn = _find_control(mask, "preview-close")
             assert close_btn is not None
             assert close_btn in win.focus_manager.focus_order()
 
@@ -151,15 +156,17 @@ class TestPreviewGroupKeyboard:
     def test_preview_controls_in_focus_order(self, headless_runner):
         win, runner, content_btn, mask = self._open(headless_runner)
         controls = _focused_overlay_controls(win)
-        assert _find_button(mask, "›") in controls
-        assert _find_button(mask, "✕") in controls
+        # 首张的上一张禁用（antd disabled button 不进入 Tab 顺序）
+        assert _find_control(mask, "preview-prev") not in controls
+        assert _find_control(mask, "preview-next") in controls
+        assert _find_control(mask, "preview-close") in controls
 
     def test_next_button_enter_switches_and_arrows_navigate(self, headless_runner):
         win, runner, content_btn, mask = self._open(headless_runner)
         assert _overlay_texts(mask) == ["1 / 2"]
 
-        next_btn = _find_button(mask, "›")
-        prev_btn = _find_button(mask, "‹")
+        next_btn = _find_control(mask, "preview-next")
+        prev_btn = _find_control(mask, "preview-prev")
         assert next_btn is not None and prev_btn is not None
         assert next_btn.enabled and not prev_btn.enabled
 
@@ -177,6 +184,16 @@ class TestPreviewGroupKeyboard:
         runner.dispatch_key(EventType.KEY_DOWN, ARROW_RIGHT_KEY)
         runner.pump_frame()
         assert _overlay_texts(mask) == ["2 / 2"]
+
+        # 末张再 → / 首张再 ← 不循环（antd onActive 边界忽略）
+        runner.dispatch_key(EventType.KEY_DOWN, ARROW_RIGHT_KEY)
+        runner.pump_frame()
+        assert _overlay_texts(mask) == ["2 / 2"]
+        runner.dispatch_key(EventType.KEY_DOWN, ARROW_LEFT_KEY)
+        runner.pump_frame()
+        runner.dispatch_key(EventType.KEY_DOWN, ARROW_LEFT_KEY)
+        runner.pump_frame()
+        assert _overlay_texts(mask) == ["1 / 2"]
 
     def test_escape_closes_group_preview_and_returns_focus(self, headless_runner):
         win, runner, content_btn, mask = self._open(headless_runner)
