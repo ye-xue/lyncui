@@ -316,15 +316,17 @@ class DCompRenderer(D2DRenderer):
         if not layer.pending_full and layer.content_set and layer.pending_rect is not None:
             update_rect = self._to_surface_update_rect(layer.pending_rect, final_scale, width, height)
 
-        # BeginDraw 的 updateRect 仅限定本次提交区域；`_begin_surface_draw`
-        # 返回后 RT 变换已按 updateOffset 预置，此处一律以表面绝对坐标绘制。
-        # 部分更新区域内先 clear 再全树重绘（绘制被 updateRect 裁剪），
-        # 区域外表面内容保持不变。
+        # BeginDraw 的 updateRect 仅限定 EndDraw 的写回区域，**不会裁剪**后续的
+        # Direct2D 绘制；`_begin_surface_draw` 返回后 RT 变换已按 updateOffset 预置，
+        # 此处一律以表面绝对坐标绘制。若不在上下文层显式裁剪到 updateRect，
+        # 整棵组件树的半透明绘制（斑马纹 / hover 行背景等）会叠加到更新区域外
+        # 保留的旧表面像素上，逐帧变深。
         rt = c_void_p()
         offset = wintypes.POINT(0, 0)
         hr = self._begin_surface_draw(layer.surface, update_rect, rt, offset)
         if (hr != 0 or not rt) and update_rect is not None:
-            # 部分更新失败 → 回退整表面更新
+            # 部分更新失败 → 回退整表面更新（整表面无需裁剪）
+            update_rect = None
             rt = c_void_p()
             offset = wintypes.POINT(0, 0)
             hr = self._begin_surface_draw(layer.surface, None, rt, offset)
@@ -332,7 +334,7 @@ class DCompRenderer(D2DRenderer):
             logger.error("[DComp] BeginDraw failed (layer %s): 0x%08X", layer_token, hr & 0xFFFFFFFF)
             return D2DGraphicsContext(None, 1.0, hwnd, 0, 0, **context_kwargs)
 
-        return D2DGraphicsContext(
+        context = D2DGraphicsContext(
             rt,
             final_scale,
             hwnd,
@@ -342,6 +344,27 @@ class DCompRenderer(D2DRenderer):
             brushes_cache=self._get_layer_brushes(hwnd, layer_token),
             **context_kwargs,
         )
+        if update_rect is not None:
+            self._clip_context_to_update_rect(context, update_rect, final_scale)
+            context._dcomp_update_clipped = True
+        return context
+
+    @staticmethod
+    def _clip_context_to_update_rect(context: D2DGraphicsContext, update_rect, scale: float) -> None:
+        """把上下文裁剪到表面局部更新的 updateRect（物理像素）范围内。
+
+        ``updateRect`` 是表面物理像素坐标；上下文绘制使用逻辑坐标（内部按
+        ``scale`` 放大，再叠加 RT 的 ``updateOffset`` 平移），因此裁剪矩形按
+        ``scale`` 换算回逻辑坐标。使用上下文自身裁剪栈（``save_clip`` /
+        ``clip_rect``），由 ``end_paint_layer`` 对称 ``restore_clip``。
+        """
+        inv = 1.0 / scale if scale > 0 else 1.0
+        x = update_rect.left * inv
+        y = update_rect.top * inv
+        w = (update_rect.right - update_rect.left) * inv
+        h = (update_rect.bottom - update_rect.top) * inv
+        context.save_clip()
+        context.clip_rect(x, y, w, h)
 
     def _begin_surface_draw(self, surface, update_rect, rt: c_void_p, offset: wintypes.POINT):
         """开启表面绘制并返回 HRESULT（DeviceContext 优先，回退 RenderTarget）
@@ -426,6 +449,9 @@ class DCompRenderer(D2DRenderer):
         assert_ui_thread(self, "end_paint_layer")
         comp = self._compositions.get(window_handle)
         if isinstance(context, D2DGraphicsContext):
+            if getattr(context, "_dcomp_update_clipped", False):
+                context._dcomp_update_clipped = False
+                context.restore_clip()
             context.dispose()
         if comp is None:
             return

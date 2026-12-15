@@ -5,6 +5,22 @@
 > **破坏性**：删除静态拖拽区 API（`set_drag_region` / `clear_drag_region`），
 > 改为事件期拖拽 `DragArea`。
 
+### 修复：DComp 局部更新未裁剪绘制，半透明底逐帧叠加变深（Table 斑马纹）
+
+DComp 分层渲染做局部更新时，`IDCompositionSurface::BeginDraw(updateRect)` 只限定
+`EndDraw` 写回的表面区域，**不会裁剪**其后的 Direct2D 绘制。此前的实现只在
+`updateRect` 内 `clear` 后重绘整棵组件树，于是半透明填充（Table 斑马纹 / hover
+行背景等 alpha 色）被继续画到更新区域外的旧表面像素上逐帧累积——典型症状：
+鼠标在页面中任意表格上移动时，视口内其他表格未被重绘的斑马纹行逐帧变深，
+多次 hover 后从 2% 灰变成深灰。
+
+- 渲染器在局部更新时把 `D2DGraphicsContext` 显式裁剪到 `updateRect`（按缩放换算
+  回逻辑坐标，与 `updateOffset` 预置的 RT 变换一致），并在 `end_paint_layer`
+  对称 `restore_clip` 后再 `dispose`；整表面更新路径不受影响。
+- 新增回归：`tests/platform/test_dcomp_renderer.py::TestPartialUpdateClipsDraw`
+  （裁剪矩形换算、裁剪/恢复配对），并在真实 DComp 窗口中验证多个表格反复 hover
+  后斑马纹像素保持稳定。
+
 ### 修复：Tree 选中背景切割箭头 / 压住勾选框、勾选框与文字重叠
 
 此前 Tree 把行高亮画成「整行内缩 8px」的直角色带：`switcher` / 勾选框在色带之外

@@ -158,6 +158,51 @@ class TestUpdateOffsetHandling:
         assert calls == []
 
 
+class TestPartialUpdateClipsDraw:
+    """回归：DComp 部分更新（BeginDraw(updateRect)）只限定提交区域，不裁剪
+    Direct2D 绘制。若不把上下文裁剪到 updateRect，整棵组件树的半透明绘制
+    （斑马纹 / hover 行背景等 alpha 填充）会叠加到更新区外的旧表面像素上，
+    表现为「鼠标在第一个表上移动时，第二个表的斑马纹逐帧加深」。
+    """
+
+    def test_clip_rect_matches_physical_update_rect(self, monkeypatch):
+        from ctypes import wintypes
+
+        from tiny_gui.platform.windows.d2d_context import D2DGraphicsContext
+        from tiny_gui.platform.windows.dcomp_renderer_impl import DCompRenderer
+
+        clips = []
+        ctx = object.__new__(D2DGraphicsContext)
+        ctx.render_target = object()
+        ctx._scale = 1.25
+        monkeypatch.setattr(
+            D2DGraphicsContext,
+            "clip_rect",
+            lambda self, x, y, w, h: clips.append((x, y, w, h)),
+        )
+        monkeypatch.setattr(D2DGraphicsContext, "save_clip", lambda self: None)
+
+        rect = wintypes.RECT(19, 209, 1087, 496)
+        DCompRenderer._clip_context_to_update_rect(ctx, rect, 1.25)
+        assert len(clips) == 1
+        x, y, w, h = clips[0]
+        assert (x, y, w, h) == pytest.approx((19 / 1.25, 209 / 1.25, (1087 - 19) / 1.25, (496 - 209) / 1.25))
+
+    def test_end_paint_layer_restores_clip_before_dispose(self, dcomp_renderer):
+        """局部更新裁剪必须与 dispose 配对（裁剪栈成对，不泄漏到下一帧）。"""
+        from tiny_gui.platform.windows.d2d_context import D2DGraphicsContext
+
+        order = []
+        ctx = object.__new__(D2DGraphicsContext)
+        ctx.render_target = None
+        ctx._dcomp_update_clipped = True
+        ctx.restore_clip = lambda: order.append("restore_clip")  # type: ignore[method-assign]
+        ctx.dispose = lambda: order.append("dispose")  # type: ignore[method-assign]
+
+        dcomp_renderer.end_paint_layer(0, "token", ctx)
+        assert order == ["restore_clip", "dispose"]
+
+
 @pytest.mark.skipif(
     not _REAL_WINDOW_TESTS,
     reason="真实窗口测试需交互式桌面：设置 TINY_GUI_REAL_WINDOW_TESTS=1 启用",

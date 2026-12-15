@@ -335,6 +335,10 @@ renderer.end_layered_frame(hwnd)              # 本帧唯一一次 Commit + EndP
   `_DAMAGE_PAD_PX = 3` 物理像素抗锯齿边缘；覆盖 ≥ `_DAMAGE_FULL_THRESHOLD = 0.6`
   时退化为整表面）。`IDCompositionSurface::BeginDraw(updateRect)` 返回的
   `updateOffset` 会被预置成 RT 变换，之后一律用**表面绝对坐标**绘制。
+  `updateRect` 只限定写回区域、**不裁剪绘制**，因此渲染器还会把上下文显式裁剪到
+  `updateRect`（`save_clip` + `clip_rect`，按缩放换算回逻辑坐标），
+  `end_paint_layer` 对称 `restore_clip`。缺少这层裁剪时，整树的半透明绘制会叠到
+  更新区域外的旧表面像素上逐帧变深。
 - 整组失效（`pending_full`）或新建表面首绘 → 整表面更新。
 
 ### 5.5 隐藏条目表面回收
