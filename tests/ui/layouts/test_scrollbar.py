@@ -132,11 +132,54 @@ class TestScrollbar:
     def test_thumb_rect_computed(self):
         sb = Scrollbar(content_size=200, viewport_size=100, max_scroll=100, scroll_offset=0)
         sb._track_length = 300
+        sb.width = 8
         sb.height = 300
         sb._update_thumb_rect()
         assert sb.thumb_rect.width == 8
         assert sb.thumb_rect.height >= 20
         assert sb.thumb_rect.y >= 0
+
+    def _render_rects(self, sb):
+        ctx = HeadlessGraphicsContext()
+        sb.render(ctx)
+        return [call for call in ctx.calls if call["method"] == "draw_rectangle"]
+
+    def test_track_and_thumb_thickness_match_under_wider_constraints(self):
+        """回归：父约束把交叉轴拉到 12 时，轨道与滑块仍同粗（fixed_size）且居中。"""
+        sb = Scrollbar(mode="always", content_size=300, viewport_size=100, max_scroll=100)
+        sb.layout(BoxConstraints.tight(12.0, 200.0))
+        assert sb.width == 12
+        assert sb.thumb_rect.width == sb.fixed_size
+        assert sb.thumb_rect.x == pytest.approx((12 - sb.fixed_size) / 2)
+
+        track, thumb = self._render_rects(sb)
+        assert track["rect"].x == pytest.approx(2.0)
+        assert thumb["rect"].x == pytest.approx(2.0)
+        assert track["rect"].width == thumb["rect"].width == sb.fixed_size
+
+    def test_track_and_thumb_thickness_clamped_to_narrow_constraints(self):
+        """交叉轴被压窄到 4 时，轨道与滑块同为 4，不越出布局矩形。"""
+        sb = Scrollbar(mode="always", content_size=300, viewport_size=100, max_scroll=100)
+        sb.layout(BoxConstraints.tight(4.0, 200.0))
+        assert sb.thumb_rect.width == 4
+
+        track, thumb = self._render_rects(sb)
+        assert track["rect"].width == thumb["rect"].width == 4
+        assert track["rect"].x == thumb["rect"].x == pytest.approx(0.0)
+        assert track["radius"] == thumb["radius"] == pytest.approx(2.0)
+
+    def test_horizontal_track_and_thumb_thickness_match_under_taller_constraints(self):
+        sb = Scrollbar(
+            orientation="horizontal", mode="always", content_size=300, viewport_size=100, max_scroll=100
+        )
+        sb.layout(BoxConstraints.tight(200.0, 12.0))
+        assert sb.height == 12
+        assert sb.thumb_rect.height == sb.fixed_size
+        assert sb.thumb_rect.y == pytest.approx((12 - sb.fixed_size) / 2)
+
+        track, thumb = self._render_rects(sb)
+        assert track["rect"].y == thumb["rect"].y == pytest.approx(2.0)
+        assert track["rect"].height == thumb["rect"].height == sb.fixed_size
 
     def test_thumb_position_with_scroll(self):
         sb = Scrollbar(content_size=200, viewport_size=100, max_scroll=100, scroll_offset=50)

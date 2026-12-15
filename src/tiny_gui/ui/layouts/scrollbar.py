@@ -376,11 +376,35 @@ class Scrollbar(Component):
             track_length, self.min_thumb_size, self.viewport_size, self.content_size
         )
 
+    def _visual_thickness(self) -> float:
+        """轨道 / 滑块交叉轴粗细：``fixed_size`` 与布局分配尺寸取小。
+
+        父容器 tight 约束可能把交叉轴拉宽（如 ``SizedBox(width=12)``）或压窄；
+        轨道与滑块必须同粗细且落在布局矩形内，多余空间在交叉轴居中。
+        """
+        if self.orientation == ScrollDirection.VERTICAL:
+            allocated = float(self.width)
+        else:
+            allocated = float(self.height)
+        return max(0.0, min(self.fixed_size, allocated))
+
+    def _track_rect(self) -> Rect:
+        """轨道视觉矩形（局部坐标）：交叉轴居中、与滑块同粗细。"""
+        thickness = self._visual_thickness()
+        if self.orientation == ScrollDirection.VERTICAL:
+            cross = max(0.0, (float(self.width) - thickness) / 2)
+            return Rect(cross, 0.0, thickness, float(self.height))
+        cross = max(0.0, (float(self.height) - thickness) / 2)
+        return Rect(0.0, cross, float(self.width), thickness)
+
     def _update_thumb_rect(self):
         if self.content_size <= 0 or self.max_scroll <= 0:
             self.thumb_rect = Rect(0, 0, 0, 0)
             return
 
+        thickness = self._visual_thickness()
+        thumb_x: float
+        thumb_y: float
         if self.orientation == ScrollDirection.VERTICAL:
             track_height = self._track_length if self._track_length > 0 else self.height
             thumb_height = self.thumb_extent(track_height)
@@ -390,10 +414,10 @@ class Scrollbar(Component):
                 available_track = track_height - thumb_height
                 thumb_y = int(scroll_ratio * available_track)
             else:
-                thumb_y = 0
+                thumb_y = 0.0
 
-            thumb_x = 0
-            self.thumb_rect = Rect(thumb_x, thumb_y, self.fixed_size, thumb_height)
+            thumb_x = max(0.0, (float(self.width) - thickness) / 2)
+            self.thumb_rect = Rect(thumb_x, thumb_y, thickness, thumb_height)
         else:
             track_width = self._track_length if self._track_length > 0 else self.width
             thumb_width = self.thumb_extent(track_width)
@@ -403,10 +427,10 @@ class Scrollbar(Component):
                 available_track = track_width - thumb_width
                 thumb_x = int(scroll_ratio * available_track)
             else:
-                thumb_x = 0
+                thumb_x = 0.0
 
-            thumb_y = 0
-            self.thumb_rect = Rect(thumb_x, thumb_y, thumb_width, self.fixed_size)
+            thumb_y = max(0.0, (float(self.height) - thickness) / 2)
+            self.thumb_rect = Rect(thumb_x, thumb_y, thumb_width, thickness)
 
     def _get_thumb_color(self) -> Color:
         # antd 语义：滑块 colorFillSecondary，hover/拖拽加深为 colorFill
@@ -447,15 +471,17 @@ class Scrollbar(Component):
         if opacity < 1.0:
             context.set_opacity(opacity)
 
+        thickness = self._visual_thickness()
+        radius = min(self.radius, thickness / 2)
+
         # 轨道/滑块用局部坐标绘制
         if self._should_show_track():
-            track_rect = Rect(0, 0, self.width, self.height)
             context.draw_rectangle(
-                track_rect,
+                self._track_rect(),
                 fill_color=self._get_track_color(),
                 border_color=None,
                 # 轨道与滑块同一胶囊半径来源（F-PRIM-12）
-                radius=self.radius,
+                radius=radius,
             )
 
         # 滑块用局部坐标：thumb_rect 已是相对滚动条原点的偏移
@@ -467,7 +493,7 @@ class Scrollbar(Component):
             fill_color=self._get_thumb_color(),
             border_color=None,
             # 轨道与滑块同一胶囊半径来源（F-PRIM-12）
-            radius=self.radius,
+            radius=radius,
         )
 
     def find_component_at(self, x: float, y: float):

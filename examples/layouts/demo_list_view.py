@@ -600,7 +600,7 @@ def create_demo_window():
                         child=manual_list,
                     ),
                     SizedBox(width=12),
-                    SizedBox(width=12, height=MANUAL_VIEWPORT, child=manual_bar),
+                    SizedBox(height=MANUAL_VIEWPORT, child=manual_bar),
                 ],
             ),
             SizedBox(height=10),

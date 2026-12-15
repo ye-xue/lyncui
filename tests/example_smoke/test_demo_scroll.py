@@ -89,6 +89,9 @@ def test_manual_scrollbar_syncs_programmatic_and_wheel_scroll(demo_window):
     assert manual_bar.viewport_size == 180
     assert manual_bar.max_scroll == 456
     assert manual_bar.content_size == 636
+    # 滚动条宽度取主题 metrics，轨道与滑块同粗（回归：曾被 SizedBox 宽度撑成轨道更宽）
+    assert manual_bar.width == manual_bar.fixed_size
+    assert manual_bar.thumb_rect.width == manual_bar.fixed_size
 
     click("独立滚动条：滚到 120")
     assert manual_list.scroll_offset == 120
