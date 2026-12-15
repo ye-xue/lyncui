@@ -238,7 +238,7 @@ class Pagination(FocusableMixin, Component):
             current: 当前页码
             on_change: 用户翻页回调，接收 (page, page_size)
             show_total: None 不显示总数；或 fn(total, range) -> str
-            pager_count: 显示的页码按钮数量（含省略号）
+            pager_count: 页码区最多显示的项数（含首末页与省略号；默认 7，小于 5 按 5 处理）
             size: 组件尺寸（ComponentSize 或字符串 small/default/large），决定按钮尺寸/字号的默认值
             btn_size: 页码按钮尺寸（None 使用 size 档位默认值）
             gap: 按钮之间的间距（None 使用 size 档位 metrics 默认值）
@@ -256,6 +256,10 @@ class Pagination(FocusableMixin, Component):
         self._hovered_pager = -1
         # 键盘焦点所在分页按钮（roving focus；首次获得焦点时对齐当前页）
         self._focus_pager_index = -1
+        # 最近一次 layout 的可用宽度（None = 尚未布局，按首选宽度生成几何）
+        self._layout_width: Optional[float] = None
+        # 总数文本是否放得下（窄约束下放不下时整个省略，不绘制半个元素）
+        self._total_shown = True
         self._on_change = on_change
         self._current = 1
         self._total = 0
@@ -359,13 +363,30 @@ class Pagination(FocusableMixin, Component):
             new_page = key
         else:
             return
+        self._apply_user_page(new_page, focus_key=key)
+
+    def _apply_user_page(self, new_page: int, focus_key=None) -> bool:
+        """用户翻页的唯一出口：更新页码、请求重排（页码/简洁模式文本宽度会变）、
+        回调并同步焦点索引。"""
         if new_page == self._current or not (1 <= new_page <= self._total_pages):
-            return
-        self._current = new_page
+            return False
+        # 走 current setter：成功更新后由它统一 request_layout，
+        # 避免各交互路径只 repaint 导致宽度/几何陈旧（选中页 6 后 > 被裁掉）。
+        self.current = new_page
+        if focus_key is not None:
+            self._focus_pager_with_key(focus_key)
         if self._on_change:
             self._on_change(new_page, self._page_size)
-        self.request_layout()
         self.request_repaint()
+        return True
+
+    def _focus_pager_with_key(self, key) -> None:
+        """把焦点索引对齐到指定分页按钮键（翻页后按钮列表位置可能变化）。"""
+        for index, rect in enumerate(self._get_pager_rects()):
+            if rect[0] == key:
+                self._focus_pager_index = index
+                return
+        self._sync_focus_pager()
 
     def _handle_key_down(self, event) -> None:
         """键盘导航：方向键移动焦点并翻页（与 RadioGroup/Tabs 同一自动激活语义），
@@ -418,37 +439,86 @@ class Pagination(FocusableMixin, Component):
         return focus_ring_bounds(self.width, self.height)
 
     def _get_pagers(self) -> List:
-        total_pages = self._total_pages
-        pager_count = self.pager_count
-        current = self._current
+        """按首选 ``pager_count`` 生成的页码项（总数恒 ≤ ``max(5, pager_count)``）。
 
-        if total_pages <= pager_count:
+        ``pager_count`` 含首末页与省略号：总页数超出时恒返回同样数量的项
+        （默认 7：``1 2 3 4 5 … 末页`` / ``1 … 中间3页 … 末页`` / ``1 … 末页-4..末页``），
+        这样换页时页码行宽度不抖动。
+        """
+        count = max(5, int(self.pager_count))
+        return self._compute_pagers(self._total_pages, self._current, count)
+
+    def _compute_pagers(self, total_pages: int, current: int, count: int) -> List:
+        """生成总项数恰为 ``count``（总页数更少时为全部页码）的页码项列表。"""
+        if total_pages <= 0:
+            return []
+        count = max(5, int(count))
+        if total_pages <= count:
             return list(range(1, total_pages + 1))
+        current = max(1, min(int(current), total_pages))
+        window = count - 2
+        if current <= window:
+            # 靠近首页：1..window + 省略号 + 末页
+            return [*range(1, window + 1), "next_ellipsis", total_pages]
+        if current > total_pages - window:
+            # 靠近末页：首页 + 省略号 + 末页-window+1..末页
+            start = total_pages - window + 1
+            return [1, "prev_ellipsis", *range(start, total_pages + 1)]
+        # 中间：首页 + 省略号 + 居中连续页码 + 省略号 + 末页
+        middle = count - 4
+        start = current - (middle - 1) // 2
+        start = max(2, min(start, total_pages - middle))
+        return [1, "prev_ellipsis", *range(start, start + middle), "next_ellipsis", total_pages]
 
-        half = pager_count // 2
-        start = max(2, current - half + 1)
-        end = min(total_pages - 1, start + pager_count - 3)
-        start = max(2, end - pager_count + 3)
+    def _fit_pagers(self, target: int) -> List:
+        """窄约束下缩减页码项，使总项数不超过 ``target``（仍含当前页）。"""
+        total_pages = self._total_pages
+        if total_pages <= 0 or target <= 0:
+            return []
+        if target >= total_pages:
+            return list(range(1, total_pages + 1))
+        if target >= 5:
+            return self._compute_pagers(total_pages, self._current, target)
+        current = max(1, min(self._current, total_pages))
+        if target >= 3:
+            # 极窄时退化为「首页 / 当前页 / 末页」，保持元素完整可点
+            items: List = [1]
+            if current not in (1, total_pages):
+                items.append(current)
+            if total_pages not in items:
+                items.append(total_pages)
+            return items[:target]
+        return [current]
 
-        pagers = [1]
-        if start > 2:
-            pagers.append("prev_ellipsis")  # type: ignore[arg-type]
-        pagers.extend(range(start, end + 1))
-        if end < total_pages - 1:
-            pagers.append("next_ellipsis")  # type: ignore[arg-type]
-        if total_pages > 1:
-            pagers.append(total_pages)
-        return pagers
+    def _fitted_pagers(self) -> Optional[List]:
+        """按当前布局可用宽度适配的页码项；返回 None 表示页码行整体放不下。"""
+        if self._total == 0:
+            return None
+        full = self._get_pagers()
+        if self._layout_width is None:
+            return full
+        btn = self.effective_btn_size
+        gap = self.effective_gap
+        step = btn + gap
+        if step <= 0:
+            return full
+        available = self._layout_width - self._get_offset_x()
+        if available < btn - 1e-6:
+            return None
+        max_slots = int(math.floor((available + gap) / step + 1e-9))
+        full_slots = len(full) + 2
+        if max_slots >= full_slots:
+            return full
+        if max_slots < 2:
+            return None
+        return self._fit_pagers(max_slots - 2)
 
     def _simple_label(self) -> str:
         """简洁模式的中间文本：``当前页 / 总页数``。"""
         return f"{self._current} / {self._total_pages}"
 
-    def _simple_rects(self) -> List[Tuple]:
-        """简洁模式的三块区域：上一页 / 中间文本 / 下一页（本地坐标）。
-
-        中间文本宽度按实际测量结果计算（页码从 1 位变 2 位时不会与下一页按钮重叠）。
-        """
+    def _simple_blocks(self) -> List[Tuple]:
+        """简洁模式三块区域的首选几何：上一页 / 中间文本 / 下一页。"""
         btn = self.effective_btn_size
         gap = self.effective_gap
         metrics = pagination_metrics(self.size)
@@ -463,6 +533,27 @@ class Pagination(FocusableMixin, Component):
             ("next", btn + gap + label_w + gap, 0.0, float(btn), float(btn)),
         ]
 
+    def _simple_rects(self) -> List[Tuple]:
+        """简洁模式的可见区域（按可用宽度只保留完整放得下的前缀块）。
+
+        中间文本宽度按实际测量结果计算（页码从 1 位变 2 位时不会与下一页按钮重叠）。
+        """
+        blocks = self._simple_blocks()
+        if self._layout_width is None:
+            return blocks
+        available = self._layout_width - self._get_offset_x()
+        if available <= 0:
+            return []
+        gap = self.effective_gap
+        rects: List[Tuple] = []
+        x = 0.0
+        for key, _x, y, w, h in blocks:
+            if x + w > available + 1e-6:
+                break
+            rects.append((key, x, y, w, h))
+            x += w + gap
+        return rects
+
     def _get_pager_rects(self) -> List[Tuple]:
         """返回按钮的本地坐标矩形列表（相对于组件左上角）。
 
@@ -472,7 +563,9 @@ class Pagination(FocusableMixin, Component):
             return []
         if self.simple:
             return self._simple_rects()
-        pagers = self._get_pagers()
+        pagers = self._fitted_pagers()
+        if pagers is None:
+            return []
         btn_size = self.effective_btn_size
         gap = self.effective_gap
         x = 0.0
@@ -498,16 +591,17 @@ class Pagination(FocusableMixin, Component):
         return rects
 
     def _get_total_width(self) -> float:
+        """首选宽度（不含窄约束适配；供 get_preferred_size / resize 触发重排）。"""
         btn_size = self.effective_btn_size
         metrics = pagination_metrics(self.size)
-        offset_x = self._get_offset_x()
+        offset_x = self._preferred_offset_x()
         extra_gap = float(metrics["extra_gap"])
 
         if self.simple:
             if self._total == 0:
                 # 空数据无页码行，只剩可能的总数文本（F-NAV-28）
                 return float(offset_x)
-            last = self._simple_rects()[-1]
+            last = self._simple_blocks()[-1]
             return float(offset_x + last[1] + last[3])
 
         width = offset_x
@@ -522,14 +616,18 @@ class Pagination(FocusableMixin, Component):
         if self._quick_jumper:
             if width > 0:
                 width += extra_gap
-            width += (
-                self._jump_label_width("跳至")
-                + metrics["jump_gap"]
-                + metrics["jump_input_width"]
-                + metrics["jump_gap"]
-                + self._jump_label_width("页")
-            )
+            width += self._jump_total_width()
         return float(width)
+
+    def _jump_total_width(self) -> float:
+        metrics = pagination_metrics(self.size)
+        return (
+            self._jump_label_width("跳至")
+            + float(metrics["jump_gap"])
+            + float(metrics["jump_input_width"])
+            + float(metrics["jump_gap"])
+            + self._jump_label_width("页")
+        )
 
     def _jump_label_width(self, text: str) -> float:
         return self._measure_text_width(text, self.effective_font_size)
@@ -543,15 +641,19 @@ class Pagination(FocusableMixin, Component):
         return children[0] if children else None
 
     def _sync_widget_height(self) -> None:
-        """让附加控件的首选高度跟随页码按钮（size 档位变化后仍保持一致）。"""
+        """让附加控件的首选高度 / 字号跟随页码按钮（size / font_size 档位变化后仍一致）。"""
         height = self._widget_height()
+        font_size = self.effective_font_size
         for box, inner in ((self._size_select, self._size_inner), (self._jump_input, self._jump_inner())):
             if box is None:
                 continue
             if box.preferred_height != height:
                 box.preferred_height = height
-            if inner is not None and inner.preferred_height != height:
-                inner.preferred_height = height
+            if inner is not None:
+                if inner.preferred_height != height:
+                    inner.preferred_height = height
+                if hasattr(inner, "font_size") and inner.font_size != font_size:
+                    inner.font_size = font_size
 
     @property
     def page_size_options(self) -> List[int]:
@@ -609,7 +711,8 @@ class Pagination(FocusableMixin, Component):
 
         for widget in (self._size_select, self._jump_input):
             if widget is not None:
-                widget.visible = not self.simple
+                if self.simple and widget.visible:
+                    widget.visible = False
                 child = widget._children[0] if getattr(widget, "_children", None) else None
                 if child is not None and hasattr(child, "disabled"):
                     child.disabled = self.disabled
@@ -642,11 +745,7 @@ class Pagination(FocusableMixin, Component):
             return
         page = max(1, min(page, self._total_pages))
         setattr(inner, "value", "")
-        if page != self._current:
-            self._current = page
-            if self._on_change:
-                self._on_change(page, self._page_size)
-            self.request_repaint()
+        self._apply_user_page(page)
 
     def _handle_mouse_move(self, event):
         if not self.enabled or not hasattr(event, "mouse") or not event.mouse:
@@ -693,11 +792,7 @@ class Pagination(FocusableMixin, Component):
                     new_page = self._current + 1
                 elif isinstance(key, int):
                     new_page = key
-                if new_page != self._current and 1 <= new_page <= self._total_pages:
-                    self._current = new_page
-                    if self._on_change:
-                        self._on_change(new_page, self._page_size)
-                    self.request_repaint()
+                self._apply_user_page(new_page, focus_key=key)
                 break
 
     def get_preferred_size(self) -> Tuple[float, float]:
@@ -708,61 +803,98 @@ class Pagination(FocusableMixin, Component):
 
     def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
         pref_w, pref_h = self.get_preferred_size()
-        self.width = max(constraints.min_width, min(pref_w, constraints.max_width))
-        self.height = max(constraints.min_height, min(pref_h, constraints.max_height))
+        self.width, self.height = constraints.constrain(pref_w, pref_h)
+        self._layout_width = self.width
+        self._total_shown = self._compute_total_shown(self.width)
         self._layout_widgets()
         return (self.width, self.height)
+
+    def _compute_total_shown(self, width: float) -> bool:
+        """总数文本是否完整放得进当前布局宽度。"""
+        text = self._total_text()
+        if text is None:
+            return False
+        if not math.isfinite(width):
+            return True
+        text_w, _ = self._measure_text(text, self.effective_font_size)
+        return text_w <= width + 1e-6
 
     def _layout_widgets(self) -> None:
         self._size_rect = None
         self._jump_rect = None
         self._jump_prefix_rect = None
         self._jump_suffix_rect = None
-        # 简洁模式切换后在布局阶段同步可见性（simple 为声明式属性，无 setter 钩子）
-        for box in (self._size_select, self._jump_input):
-            if box is not None and box.visible == self.simple:
-                box.visible = not self.simple
+        # 简洁模式 / 窄约束适配都在布局阶段同步可见性（visible 同时控制绘制与子控件命中）
         if self.simple:
+            for box in (self._size_select, self._jump_input):
+                if box is not None and box.visible:
+                    box.visible = False
             return
         self._sync_widget_height()
         metrics = pagination_metrics(self.size)
         jump_gap = float(metrics["jump_gap"])
         extra_gap = float(metrics["extra_gap"])
         offset_x = self._get_offset_x()
-        btn = self.effective_btn_size
+        limit = self._layout_width if self._layout_width is not None else self.width
+        x = offset_x
         if self._total > 0:
-            pagers = self._get_pagers()
-            pager_w = (len(pagers) + 2) * btn + (len(pagers) + 1) * self.effective_gap
-            x = offset_x + pager_w + extra_gap
-        else:
-            # 空数据无页码行：附属控件紧接总数文本（F-NAV-28）
-            x = offset_x
+            rects = self._get_pager_rects()
+            if rects:
+                x = offset_x + max(rx + rw for _key, rx, _ry, rw, _rh in rects)
+
+        def _with_gap(pos: float) -> float:
+            return pos + extra_gap if pos > 0 else pos
+
         if self._size_select is not None:
-            w, h = self._size_select.layout(
-                BoxConstraints.tight(float(metrics["size_select_width"]), self._widget_height())
-            )
-            self._size_select.set_bounds_internal(x, (self.height - h) / 2, w, h)
-            self._size_rect = (x, (self.height - h) / 2, w, h)
-            x += w + extra_gap
+            size_x = _with_gap(x)
+            size_w = float(metrics["size_select_width"])
+            if size_x + size_w <= limit + 1e-6:
+                w, h = self._size_select.layout(
+                    BoxConstraints.tight(size_w, self._widget_height())
+                )
+                self._size_select.set_bounds_internal(size_x, (self.height - h) / 2, w, h)
+                self._size_rect = (size_x, (self.height - h) / 2, w, h)
+                if not self._size_select.visible:
+                    self._size_select.visible = True
+                x = size_x + w
+            else:
+                if self._size_select.visible:
+                    self._size_select.visible = False
         if self._jump_input is not None:
-            prefix = "跳至"
-            prefix_w, prefix_h = self._measure_text(prefix, self.effective_font_size)
-            self._jump_prefix_rect = (x, (self.height - prefix_h) / 2, prefix_w, prefix_h)
-            x += prefix_w + jump_gap
-            w, h = self._jump_input.layout(
-                BoxConstraints.tight(float(metrics["jump_input_width"]), self._widget_height())
-            )
-            self._jump_input.set_bounds_internal(x, (self.height - h) / 2, w, h)
-            self._jump_rect = (x, (self.height - h) / 2, w, h)
-            x += w + jump_gap
-            suffix_w, suffix_h = self._measure_text("页", self.effective_font_size)
-            self._jump_suffix_rect = (x, (self.height - suffix_h) / 2, suffix_w, suffix_h)
+            jump_x = _with_gap(x)
+            if jump_x + self._jump_total_width() <= limit + 1e-6:
+                prefix_w, prefix_h = self._measure_text("跳至", self.effective_font_size)
+                self._jump_prefix_rect = (
+                    jump_x,
+                    (self.height - prefix_h) / 2,
+                    prefix_w,
+                    prefix_h,
+                )
+                input_x = jump_x + prefix_w + jump_gap
+                w, h = self._jump_input.layout(
+                    BoxConstraints.tight(float(metrics["jump_input_width"]), self._widget_height())
+                )
+                self._jump_input.set_bounds_internal(input_x, (self.height - h) / 2, w, h)
+                self._jump_rect = (input_x, (self.height - h) / 2, w, h)
+                suffix_x = input_x + w + jump_gap
+                suffix_w, suffix_h = self._measure_text("页", self.effective_font_size)
+                self._jump_suffix_rect = (
+                    suffix_x,
+                    (self.height - suffix_h) / 2,
+                    suffix_w,
+                    suffix_h,
+                )
+                if not self._jump_input.visible:
+                    self._jump_input.visible = True
+            else:
+                if self._jump_input.visible:
+                    self._jump_input.visible = False
 
     def render(self, context: IGraphicsContext):
         # 空数据且无附属内容：整个组件不绘制（antd 空数据隐藏，F-NAV-28）
         if self._is_empty:
             return
-        if self._total_text() is not None:
+        if self._total_shown and self._total_text() is not None:
             self._render_total(context)
         if self.simple:
             if self._total > 0:
@@ -867,13 +999,19 @@ class Pagination(FocusableMixin, Component):
         w, _ = self._measure_text(text, font_size)
         return w
 
-    def _get_offset_x(self) -> float:
-        """获取总条数文本区域的宽度偏移（文本宽 + ``total_gap`` 留白）"""
+    def _preferred_offset_x(self) -> float:
+        """首选总条数文本区域宽度（文本宽 + ``total_gap`` 留白，与约束无关）。"""
         text = self._total_text()
         if text is None:
             return 0.0
         total_gap = float(pagination_metrics(self.size)["total_gap"])
         return self._measure_text_width(text, self.effective_font_size) + total_gap
+
+    def _get_offset_x(self) -> float:
+        """当前布局下总条数文本的实际宽度偏移；文本放不下被省略时为 0。"""
+        if not self._total_shown:
+            return 0.0
+        return self._preferred_offset_x()
 
     def _render_pagers(self, context: IGraphicsContext):
         rects = self._get_pager_rects()
