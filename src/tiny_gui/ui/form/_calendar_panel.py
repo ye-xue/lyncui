@@ -614,6 +614,11 @@ class Calendar(ThemeListenerMixin):
             if self._hovered == cell_date:
                 cell.bg_color = t.fill_tertiary
             return
+        is_today = cell_date == self._today
+        if is_today:
+            # antd 今天描边始终保留，与选中 / 区间 / 悬停背景叠加
+            cell.border_color = t.primary
+            cell.border_width = theme_manager.current_theme.line_width
         hover_start, hover_end = self._hover_range or (None, None)
         if cell_date in (self._selected, self._range_start, self._range_end) or (
             hover_start is not None and cell_date in (hover_start, hover_end)
@@ -623,13 +628,11 @@ class Calendar(ThemeListenerMixin):
         elif self._in_range(cell_date) or self._in_hover_range(cell_date):
             cell.bg_color = surface_colors(t).bg
             text.color = t.text
-        elif cell_date == self._today:
-            cell.border_color = t.primary
-            cell.border_width = theme_manager.current_theme.line_width
-            text.color = t.primary
         elif self._hovered == cell_date:
             cell.bg_color = t.fill_tertiary
             text.color = t.text
+        elif is_today:
+            text.color = t.primary
         else:
             text.color = t.text
 

@@ -380,6 +380,27 @@ class TestRangeHoverPreview:
         finally:
             runner.teardown()
 
+    def test_hover_today_keeps_today_border_and_shows_hover_bg(self):
+        from tiny_gui.theme import theme_manager
+
+        picker = RangePicker()
+        _, runner = _mount(picker)
+        try:
+            picker._open_panel()
+            left = picker._calendars[0]
+            today = date(left.view_year, left.view_month, 15)
+            left._today = today
+            left._refresh()
+            index = left._cell_index[today]
+            left._handle_cell_enter(index)
+            t = theme_manager.current_theme
+            cell = left._cells[index]
+            assert cell.bg_color == t.fill_tertiary
+            assert cell.border_color == t.primary
+            assert cell.border_width == t.line_width
+        finally:
+            runner.teardown()
+
 
 class TestRangeFormIntegration:
     def test_form_item_collects_range(self):
