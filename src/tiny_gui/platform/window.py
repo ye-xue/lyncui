@@ -665,6 +665,8 @@ class IWindow(ABC):
 
         隐藏标题栏后窗口仍需保留任务栏条目：Windows 实现会补
         ``WS_EX_APPWINDOW``，恢复标题栏时只撤销平台自己补的那一份。
+        Windows 实现保留 caption 样式位、只通过 ``WM_NCCALCSIZE`` 去掉视觉
+        非客户区（对齐 winit），因此样式位不能再用于推断标题栏可见性。
 
         本方法**只控制 caption**，不影响系统边框；系统边框由
         ``set_frame_visible`` 独立控制。
@@ -687,9 +689,10 @@ class IWindow(ABC):
     def set_frame_visible(self, visible: bool):
         """设置系统边框（可缩放粗边框）是否可见
 
-        关闭系统边框后，平台不再提供缩放热区 / 系统阴影 / Aero Snap；
-        若同时关闭标题栏（无装饰窗口），Windows 实现会接管客户区铺满与
-        自绘缩放热区，保证窗口仍可缩放与拖动。
+        关闭系统边框后，平台不再提供缩放热区 / 系统阴影 / Aero Snap。
+        无装饰窗口保留系统边框时，Windows 实现会在客户区顶部留 1px 非客户区
+        触发 DWM 投影（对齐 winit 的 ``undecorated_shadow``，代价是顶部 1px
+        描边）；缩放热区与拖拽由平台 / ``DragArea`` 负责。
 
         平台不支持时静默降级（不抛异常）。
 

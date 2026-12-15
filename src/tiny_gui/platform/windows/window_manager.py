@@ -78,6 +78,7 @@ SWP_FRAMECHANGED = 0x0020
 SWP_SHOWWINDOW = 0x0040
 HWND_TOPMOST = -1
 HWND_NOTOPMOST = -2
+MONITOR_DEFAULTTONULL = 0
 MONITOR_DEFAULTTONEAREST = 2
 
 # DPI 感知相关常量
@@ -379,6 +380,8 @@ user32.GetMonitorInfoW.restype = wintypes.BOOL
 # MonitorFromWindow 已是 stdcall 函数，无 argtypes 也能用；显式声明提高 64 位稳定性
 user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
 user32.MonitorFromWindow.restype = c_void_p
+user32.MonitorFromRect.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+user32.MonitorFromRect.restype = c_void_p
 
 # GetDpiForMonitor（Win8.1+，shcore 可用时设置）
 if shcore is not None:

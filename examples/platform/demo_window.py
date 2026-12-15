@@ -27,7 +27,8 @@
           位移超阈值才拖、子按钮自动排除、双击最大化；Input 演示组件级
           DROP_FILES）
   - 无边框/圆角：title_bar（系统标题栏）与 frame（系统边框 / 缩放 / 投影 /
-          Aero Snap）正交组合；无 caption 时客户区铺满、最大化贴工作区、
+          Aero Snap）正交组合；无 caption 时客户区铺满（顶部 1px 用于系统投影）、
+          最大化客户区贴工作区、
           四边/四角缩放、标题栏双击由 DragArea 处理
   - 重绘调度：invalidate_rect/schedule_repaint/update_window（通过 request_repaint 间接触发）
 """
@@ -69,8 +70,12 @@ taskbar_progress_text, set_taskbar_progress_text = create_signal("任务栏进�
 taskbar_state_text, set_taskbar_state_text = create_signal("任务栏进度状态: 已清除")
 taskbar_flash_text, set_taskbar_flash_text = create_signal("任务栏闪烁: 停止")
 drop_text, set_drop_text = create_signal("文件拖放: 未收到（从资源管理器拖入文件试试）")
-frameless_text, set_frameless_text = create_signal("无边框：关（圆角仅在无边框模式下可见）")
+frameless_text, set_frameless_text = create_signal("title_bar=可见 · frame=保留 · 圆角=0px")
+frameless_projection_text, set_frameless_projection_text = create_signal("系统投影：标准标题栏窗口自带")
 status_text, set_status_text = create_signal("就绪")
+
+# 由 §15 注册：标题栏 / 边框状态变化时同步刷新无边框演示区的状态行
+_frameless_state_refresher = [None]
 
 
 def demo_window_features():
@@ -117,6 +122,8 @@ def demo_window_features():
         set_visible_text(f"可见: {'是' if win.is_visible() else '否'}")
         set_focus_text(f"焦点: {'是' if win.has_focus() else '否'}")
         set_title_bar_text(f"标题栏: {'可见' if win.is_title_bar_visible() else '隐藏'}")
+        if _frameless_state_refresher[0] is not None:
+            _frameless_state_refresher[0]()
 
         # 刷新率 / 缩放
         if win.hwnd:
@@ -800,37 +807,82 @@ def demo_window_features():
         padding=16,
     )
 
-    # ==================== 15. 无边框窗口与圆角 ====================
-    _frameless_radius = [12]
+    # ==================== 15. 无边框窗口与圆角（winit 对齐） ====================
+    # 对齐 winit：无标题栏时保留 caption 样式位，由 WM_NCCALCSIZE 吃掉非客户区；
+    # frame=保留且圆角=0 时顶部留 1px 非客户区触发 DWM 投影（顶部 1px 描边）。
+    def refresh_frameless_state():
+        """刷新当前组合与系统投影状态（由 update_info 与操作按钮共同调用）"""
+        title_state = "可见" if win.is_title_bar_visible() else "隐藏"
+        frame_state = "保留" if win.is_frame_visible() else "移除"
+        radius = win.get_corner_radius()
+        set_frameless_text(f"title_bar={title_state} · frame={frame_state} · 圆角={radius:g}px")
 
-    def on_enable_frameless(event=None):
-        win.hide_title_bar()
-        win.frame = True  # 保留系统边框：仍有投影 / Aero Snap / 四边缩放
-        win.corner_radius = _frameless_radius[0]
-        # 拖拽由下方 drag_strip（DragArea）在事件期发起，无需声明静态区域
-        set_frameless_text(f"无边框：开（保留系统边框）· 圆角 {_frameless_radius[0]:g}px")
-        set_status("已切到无边框：客户区铺满 / 最大化贴工作区 / 四边可缩放")
+        if win.is_title_bar_visible():
+            hint = "系统投影：有（标准标题栏窗口自带）"
+        elif not win.is_frame_visible():
+            hint = "系统投影：无（frame=False，已移除系统边框）"
+        elif radius > 0:
+            hint = "系统投影：无（自定义圆角使用 SetWindowRgn，会关闭 DWM 投影）"
+        else:
+            hint = "系统投影：有（winit 1px 顶部非客户区；顶部可见 1px 描边）"
+        set_frameless_projection_text(hint)
 
-    def on_disable_frameless(event=None):
-        win.corner_radius = 0
-        win.frame = True
-        win.show_title_bar()
-        set_frameless_text("无边框：关（圆角仅在无边框模式下可见）")
-        set_status("已恢复系统标题栏")
+    _frameless_state_refresher[0] = refresh_frameless_state
+
+    def apply_chrome_state(title_bar: bool, frame: bool, radius: float, status: str):
+        """一次切换 title_bar / frame / corner_radius 并刷新状态行"""
+        win.frame = frame
+        if title_bar:
+            win.show_title_bar()
+        else:
+            win.hide_title_bar()
+        win.corner_radius = radius
+        refresh_frameless_state()
+        set_status(status)
+
+    def on_frameless_with_shadow(event=None):
+        apply_chrome_state(
+            False,
+            True,
+            0,
+            "无边框 + 系统边框（圆角 0）：DWM 投影已启用，顶部保留 1px 描边",
+        )
+
+    def on_frameless_with_rounding(event=None):
+        apply_chrome_state(
+            False,
+            True,
+            12,
+            "无边框 + 圆角 12：SetWindowRgn 裁切会关闭 DWM 投影",
+        )
+
+    def on_restore_standard(event=None):
+        apply_chrome_state(True, True, 0, "已恢复标准窗口：系统标题栏 + 系统边框")
+
+    def on_fixed_dialog(event=None):
+        apply_chrome_state(True, False, 0, "固定尺寸对话框：有标题栏、无系统边框，不再提供边缘缩放")
+
+    def on_frameless_without_frame(event=None):
+        apply_chrome_state(False, False, 0, "完全无装饰：客户区铺满、固定尺寸、无系统投影")
 
     def on_toggle_frame(event=None):
         """演示 title_bar / frame 两个维度正交：无标题栏时也能单独去掉系统边框"""
         win.frame = not win.is_frame_visible()
-        state = "保留" if win.is_frame_visible() else "移除"
-        hint = "可缩放、有系统投影" if win.is_frame_visible() else "固定尺寸、无系统投影"
-        set_frameless_text(f"边框：{state}（{hint}）")
-        set_status(f"系统边框已{state}：缩放 / 投影 / 贴边分屏由 frame 独立控制")
+        refresh_frameless_state()
+        if win.is_frame_visible():
+            set_status("系统边框已保留：边缘缩放 / Aero Snap / 系统投影（圆角 0 时）生效")
+        else:
+            set_status("系统边框已移除：固定尺寸、无系统投影")
 
     def on_frameless_radius(radius: int):
-        _frameless_radius[0] = radius
         win.corner_radius = radius
-        state = "开" if not win.is_title_bar_visible() else "关（切到无边框后可见）"
-        set_frameless_text(f"无边框：{state} · 圆角 {radius}px")
+        refresh_frameless_state()
+        if win.is_title_bar_visible():
+            set_status(f"圆角 {radius}px 仅在无标题栏窗口可见生效")
+        elif radius > 0:
+            set_status(f"圆角 {radius}px 已应用：SetWindowRgn 会关闭 DWM 投影")
+        else:
+            set_status("圆角已关闭：系统投影恢复，顶部保留 1px 描边")
 
     drag_strip = DragArea(
         child=Container(
@@ -841,7 +893,7 @@ def demo_window_features():
             border_radius=4,
             alignment="center",
             child=Text(
-                "无边框模式下按住此条拖动窗口（双击最大化 / 还原；四边四角可缩放）",
+                "按住拖动 · 双击最大化/还原 · 拖到左右边缘/顶部验证 Aero Snap",
                 font_size=12,
                 color="secondary",
             ),
@@ -850,33 +902,51 @@ def demo_window_features():
 
     frameless_section = Column(
         children=[
-            Text("无边框窗口与圆角（title_bar / frame / corner_radius）", font_size=18, strong=True),
             Text(
-                "平台层负责：WM_NCCALCSIZE 客户区铺满、WM_GETMINMAXINFO 最大化贴工作区、"
-                "WM_NCHITTEST 四边缩放、SetWindowRgn 圆角；拖拽由 DragArea 在事件期发起"
-                "（取代静态 HTCAPTION 区域，浮层盖在标题栏上仍可交互）。title_bar（系统标题栏）"
-                "与 frame（系统边框 / 缩放 / 投影 / Aero Snap）是两个独立维度，可自由组合。",
+                "无边框窗口与圆角（title_bar / frame / corner_radius · winit 对齐）",
+                font_size=18,
+                strong=True,
+            ),
+            Text(
+                "对齐 winit：无标题栏时保留 caption 样式位，由 WM_NCCALCSIZE 吃掉非客户区；"
+                "frame=保留且圆角=0 时顶部留 1px 非客户区触发 DWM 投影（顶部可见 1px 描边），"
+                "最大化客户区贴工作区。圆角使用 SetWindowRgn，圆角>0 会关闭 DWM 投影。",
+                font_size=12,
+                color="info",
+            ),
+            Text(
+                "title_bar / frame 四种组合可直接切换；DragArea 用事件期拖拽（不声明静态 "
+                "HTCAPTION），拖到屏幕左右边缘 / 顶部可验证 Aero Snap。",
                 font_size=12,
                 color="info",
             ),
             drag_strip,
             Row(
                 children=[
-                    Button(text="无边框模式", on_click=on_enable_frameless),
-                    Button(text="恢复标题栏", on_click=on_disable_frameless),
+                    Button(text="无边框 + 投影（圆角 0）", on_click=on_frameless_with_shadow),
+                    Button(text="无边框 + 圆角 12（无投影）", on_click=on_frameless_with_rounding),
+                    Button(text="恢复标准窗口", on_click=on_restore_standard),
+                ],
+                spacing=8,
+            ),
+            Row(
+                children=[
+                    Button(text="固定尺寸对话框", on_click=on_fixed_dialog),
+                    Button(text="无边框 + 无系统边框", on_click=on_frameless_without_frame),
                     Button(text="切换系统边框", on_click=on_toggle_frame),
                 ],
                 spacing=8,
             ),
             Row(
                 children=[
-                    Button(text="圆角 0", on_click=lambda e: on_frameless_radius(0)),
+                    Button(text="圆角 0（保留投影）", on_click=lambda e: on_frameless_radius(0)),
                     Button(text="圆角 8", on_click=lambda e: on_frameless_radius(8)),
                     Button(text="圆角 16", on_click=lambda e: on_frameless_radius(16)),
                 ],
                 spacing=8,
             ),
             Text(frameless_text, font_size=12, color="info"),
+            Text(frameless_projection_text, font_size=12, color="info"),
         ],
         spacing=8,
         padding=16,

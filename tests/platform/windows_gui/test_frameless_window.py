@@ -2,7 +2,7 @@
 
 覆盖 A 方案移入库内的四项系统行为：
 - WM_NCCALCSIZE：客户区铺满整个窗口（不再留系统边框缝）
-- WM_GETMINMAXINFO：最大化贴合窗口所在显示器的工作区（不盖任务栏）
+- WM_NCCALCSIZE：最大化客户区贴合窗口所在显示器工作区（不盖任务栏）
 - WM_NCHITTEST：仅四边/四角缩放热区；客户区其余位置一律 HTCLIENT
   （窗口拖拽走事件期 ``start_drag()``，不在命中测试里声明 HTCAPTION 区域）
 - SetWindowRgn 圆角：普通状态裁切，最大化/最小化/恢复标题栏时取消
@@ -100,22 +100,22 @@ def frameless_window():
 
 
 def test_client_area_fills_window(frameless_window):
-    """WM_NCCALCSIZE：客户区与窗口矩形一致（无边框缝）"""
+    """WM_NCCALCSIZE：客户区铺满窗口（尺寸与窗口矩形一致）"""
     _, _, width, height = _window_rect(frameless_window)
     assert _client_size(frameless_window) == (width, height)
 
 
 def test_maximize_fits_monitor_work_area(frameless_window):
-    """WM_GETMINMAXINFO：最大化贴合所在显示器工作区，而不是整块屏幕"""
+    """WM_NCCALCSIZE：最大化客户区贴合所在显示器工作区（winit 语义）"""
     frameless_window.maximize()
     _pump()
 
     assert frameless_window.is_maximized() is True
     work = frameless_window.get_monitor().work_rect
-    left, top, width, height = _window_rect(frameless_window)
+    client_width, client_height = _client_size(frameless_window)
 
-    assert (left, top) == (int(work.x), int(work.y))
-    assert (width, height) == (int(work.width), int(work.height))
+    # 窗口矩形保留系统最大化外扩（含不可见边框），可见客户区 == 工作区
+    assert (client_width, client_height) == (int(work.width), int(work.height))
 
 
 def test_hit_test_edges_and_client_area(frameless_window):
@@ -239,6 +239,7 @@ def test_window_creation_ensures_taskbar_identity(monkeypatch):
 # === 系统边框与标题栏正交（Electron frame + thickFrame 语义） ===
 
 WS_CAPTION = 0x00C00000
+WS_SYSMENU = 0x00080000
 WS_THICKFRAME = 0x00040000
 
 
@@ -247,7 +248,7 @@ def _style(window) -> int:
 
 
 def test_frame_and_title_bar_are_independent_style_bits():
-    """两个维度各自独立改写样式位，互不干扰"""
+    """对齐 winit：caption / sysmenu 始终保留，只有粗边框随 frame 增删"""
     window = _new_windows_window("chrome-matrix", 360, 240)
     try:
         window.show()
@@ -258,24 +259,28 @@ def test_frame_and_title_bar_are_independent_style_bits():
         window.set_frame_visible(True)
         _pump()
         assert _style(window) & WS_CAPTION
+        assert _style(window) & WS_SYSMENU
         assert _style(window) & WS_THICKFRAME
 
         # (True, False)：固定尺寸对话框——有 caption 无粗边框
         window.set_frame_visible(False)
         _pump()
         assert _style(window) & WS_CAPTION
+        assert _style(window) & WS_SYSMENU
         assert not (_style(window) & WS_THICKFRAME)
 
-        # (False, False)：完全无装饰
+        # (False, False)：无视觉装饰；caption 样式位仍保留（winit 语义）
         window.set_title_bar_visible(False)
         _pump()
-        assert not (_style(window) & WS_CAPTION)
+        assert _style(window) & WS_CAPTION
+        assert _style(window) & WS_SYSMENU
         assert not (_style(window) & WS_THICKFRAME)
 
         # (False, True)：自绘标题栏但保留系统缩放框（本次新增能力）
         window.set_frame_visible(True)
         _pump()
-        assert not (_style(window) & WS_CAPTION)
+        assert _style(window) & WS_CAPTION
+        assert _style(window) & WS_SYSMENU
         assert _style(window) & WS_THICKFRAME
     finally:
         window.destroy()
@@ -306,6 +311,30 @@ def test_frameless_without_frame_has_no_resize_hotspots(frameless_window):
     assert _client_size(frameless_window) == (width, height)
     assert _hit_test(frameless_window, 2, height // 2) == HTCLIENT
     assert _hit_test(frameless_window, width - 3, height // 2) == HTCLIENT
+
+
+def _client_origin_screen(window):
+    """客户区 (0,0) 的屏幕坐标（用于验证 winit 的 1px 顶部非客户区）"""
+    point = wintypes.POINT(0, 0)
+    _user32().ClientToScreen(window.handle, ctypes.byref(point))
+    return (point.x, point.y)
+
+
+def test_undecorated_shadow_uses_1px_top_nc_inset(frameless_window):
+    """对齐 winit：无标题栏 + 系统边框时顶部留 1px 非客户区触发 DWM 投影"""
+    frameless_window.set_frame_visible(True)
+    _pump()
+
+    left, top, width, height = _window_rect(frameless_window)
+    origin_x, origin_y = _client_origin_screen(frameless_window)
+    assert (origin_x, origin_y) == (left, top + 1)
+    assert _client_size(frameless_window) == (width, height)
+
+    # 去掉系统边框：不再留 1px，客户区从窗口顶部开始
+    frameless_window.set_frame_visible(False)
+    _pump()
+    left, top, _, _ = _window_rect(frameless_window)
+    assert _client_origin_screen(frameless_window) == (left, top)
 
 
 def test_frame_visible_query_round_trip():
@@ -340,6 +369,7 @@ def test_fullscreen_round_trip_preserves_frame_state():
 
         assert window.is_frame_visible() is True
         assert _style(window) & WS_THICKFRAME
-        assert not (_style(window) & WS_CAPTION)
+        # caption 样式位始终保留（winit）：无标题栏由 WM_NCCALCSIZE 表达
+        assert _style(window) & WS_CAPTION
     finally:
         window.destroy()

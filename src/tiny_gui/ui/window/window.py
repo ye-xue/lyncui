@@ -194,7 +194,8 @@ class Window(WindowPlatformFacade, Component, IRootHost):
                 与最大化 / 最小化动画）。与 ``title_bar`` 正交，四种组合均有效：
                 ``(True, True)`` 标准窗口；``(True, False)`` 固定尺寸对话框；
                 ``(False, True)`` 自绘标题栏但保留系统缩放与阴影（推荐给自定义
-                标题栏应用，对齐 Electron ``frame:false`` + ``thickFrame:true``）；
+                标题栏应用，对齐 Electron ``frame:false`` + ``thickFrame:true``；
+                Windows 下顶部会保留 1px 非客户区用于触发 DWM 投影）；
                 ``(False, False)`` 完全无装饰、客户区铺满且固定尺寸。
             corner_radius: 窗口圆角半径（逻辑像素，0 = 直角；仅 ``title_bar=False``
                 的无边框窗口可见生效；最大化 / 最小化时自动取消裁切）

@@ -80,6 +80,7 @@ from .window_manager import (
     HWND_TOPMOST,
     LWA_ALPHA,
     MONITOR_DEFAULTTONEAREST,
+    MONITOR_DEFAULTTONULL,
     MONITORINFOEXW,
     S_OK,
     SM_CXPADDEDBORDER,
@@ -1178,14 +1179,15 @@ class WindowsWindow(IWindow):
     def set_title_bar_visible(self, visible: bool):
         """设置窗口标题栏（caption）是否可见
 
-        通过修改窗口样式实现：
-        - 隐藏标题栏（无装饰）：移除 ``WS_CAPTION | WS_SYSMENU``，保留
-          ``WS_MINIMIZEBOX`` / ``WS_MAXIMIZEBOX``；同时补 ``WS_EX_APPWINDOW``
-          显式声明任务栏条目（不再依赖标题栏样式推断），并启用
-          ``WM_NCCALCSIZE`` 客户区铺满、``WM_GETMINMAXINFO`` 最大化贴工作区、
-          ``WM_NCHITTEST`` 自绘缩放热区与 ``CS_DBLCLKS`` 双击。
-        - 显示标题栏：恢复 ``WS_CAPTION | WS_SYSMENU``，撤销本窗口补的
-          ``WS_EX_APPWINDOW``（应用自行声明的保持不变）。
+        对齐 winit 的 Windows 实现：**始终保留 caption 样式位**
+        （``WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX``，
+        它们同时是 Aero Snap 等系统行为所需的框架样式），隐藏标题栏时只通过
+        ``WM_NCCALCSIZE`` 去掉非客户区；显示标题栏时恢复默认非客户区。
+        这样 DWM 仍按“有框架窗口”绘制系统投影（阴影由 ``set_frame_visible``
+        的 1px 顶部非客户区触发）。
+
+        无标题栏时补 ``WS_EX_APPWINDOW`` 显式声明任务栏条目（不再依赖标题栏
+        样式推断）；恢复标题栏时只撤销本窗口补的那一份。
 
         本方法**只控制 caption**；系统粗边框 / 阴影 / Aero Snap 由
         ``set_frame_visible`` 独立控制（对齐 Electron ``frame`` + ``thickFrame``）。
@@ -1208,11 +1210,12 @@ class WindowsWindow(IWindow):
     def set_frame_visible(self, visible: bool):
         """设置系统边框（``WS_THICKFRAME``）是否可见
 
-        - ``True``：保留可拖拽缩放的粗边框——同时带来系统投影、Aero Snap
-          与最大化 / 最小化动画。无 caption 时由 ``WM_NCHITTEST`` 返回
-          ``HTLEFT`` / ``HTTOP`` 等热区让系统接管缩放。
-        - ``False``：移除粗边框，窗口变为固定尺寸且无系统投影 / 贴边分屏；
-          无 caption 时也不再提供缩放热区。
+        - ``True``：保留可拖拽缩放的粗边框，并在无 caption 时由
+          ``WM_NCCALCSIZE`` 顶部/底部各留 1px 非客户区以触发 DWM 系统投影
+          （对齐 winit 的 ``undecorated_shadow``：代价是窗口顶部 1px 描边）。
+          由 ``WM_NCHITTEST`` 返回 ``HTLEFT`` / ``HTTOP`` 等热区让系统缩放。
+        - ``False``：移除粗边框，窗口变为固定尺寸、无系统投影 / 贴边分屏；
+          无 caption 时也不留 1px 非客户区，不再提供缩放热区。
 
         语义对齐 Electron 的 ``thickFrame``：只在无装饰 / 自绘标题栏时
         才改变观感，标准窗口下移除粗边框表现为固定尺寸对话框。
@@ -1236,23 +1239,21 @@ class WindowsWindow(IWindow):
     def _apply_chrome_styles(self) -> None:
         """按 ``_title_bar_visible`` + ``_frame_visible`` 统一写入窗口样式
 
-        两个开关正交，样式位独立增删（只动 caption / 边框相关位，保留应用
-        自行设置的其他样式）。所有样式变更**必须**经此出口，避免多处
-        各写一套样式计算而互相覆盖。
+        对齐 winit：caption / 系统菜单 / 最小化 / 最大化样式位**始终保留**
+        （隐藏标题栏只改 ``_frameless``，由 ``WM_NCCALCSIZE`` 决定客户区），
+        只有粗边框由 ``_frame_visible`` 增删。所有样式变更**必须**经此出口，
+        避免多处各写一套样式计算而互相覆盖。
         """
         if not self._hwnd:
             return
 
         style = _GetWindowLong(self._hwnd, GWL_STYLE)
 
-        # 标题栏：caption + 系统菜单 + 最小化 / 最大化按钮成组开关
-        if self._title_bar_visible:
-            style |= WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX
-        else:
-            style &= ~(WS_CAPTION | WS_SYSMENU)
-            style |= WS_MINIMIZEBOX | WS_MAXIMIZEBOX
+        # caption / 系统菜单 / 最小化 / 最大化：始终保留（winit 语义）。
+        # 无标题栏时非客户区由 WM_NCCALCSIZE 吃掉，不靠样式位隐藏。
+        style |= WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX
 
-        # 系统边框：粗边框（缩放 / 投影 / Snap）独立开关
+        # 系统边框：粗边框（缩放 / 1px 投影触发 / Snap）独立开关
         if self._frame_visible:
             style |= WS_THICKFRAME
         else:
@@ -1273,8 +1274,9 @@ class WindowsWindow(IWindow):
     def _set_appwindow_style(self, enabled: bool):
         """补 / 撤 ``WS_EX_APPWINDOW``：无边框窗口必须保留任务栏按钮
 
-        无边框窗口移除了 ``WS_CAPTION`` / ``WS_SYSMENU``；若应用随后给窗口设置
-        了属主（owner），系统会把它当作不可切换窗口而不创建任务栏按钮。
+        无边框窗口靠 ``WM_NCCALCSIZE`` 隐藏非客户区（caption 样式位仍保留）；
+        若应用随后给窗口设置了属主（owner），系统仍可能把它当作不可切换窗口
+        而不创建任务栏按钮。
         ``WS_EX_APPWINDOW`` 显式声明「该窗口属于任务栏」，使无边框窗口在样式
         变化、运行期切换后依然有任务栏条目。只在首次显示前设置最稳妥，因此
         ``set_title_bar_visible(False)`` 内同步补齐。
@@ -1304,10 +1306,9 @@ class WindowsWindow(IWindow):
         if self._title_bar_visible is not None:
             return self._title_bar_visible
 
-        # 默认认为标题栏可见（标准窗口样式）
+        # caption 样式位始终保留（winit 语义），不能再用 style bit 推断
         try:
-            style = _GetWindowLong(self._hwnd, GWL_STYLE)
-            return bool((style & WS_CAPTION) != 0)
+            return not self._frameless
         except Exception as e:
             logger.error("Error checking title bar visibility: %s", e)
             return True
@@ -1398,40 +1399,41 @@ class WindowsWindow(IWindow):
         scale = self.get_total_scale() or 1.0
         return ((rect.right - rect.left) / scale, (rect.bottom - rect.top) / scale)
 
-    def _on_nccalc_size(self, wparam: int, lparam: int) -> int:
-        """WM_NCCALCSIZE：无边框窗口的客户区 = 整个窗口矩形
+    def _on_nccalc_size(self, wparam: int, lparam: int) -> Optional[int]:
+        """WM_NCCALCSIZE：无标题栏窗口的客户区计算（对齐 winit）
 
-        wParam=TRUE 时从 lppos 取窗口新矩形；wParam=FALSE 时用 GetWindowRect
-        校正提案矩形（两者都是屏幕坐标）。
+        只在 ``wParam != 0`` 且无标题栏（非全屏）时接管：
+
+        - 最大化：客户区取所在显示器工作区（winit 用 ``MonitorFromRect``，
+          避免窗口矩形包含已不存在的非客户区）；
+        - 保留系统边框：客户区顶部/底部各下移 1px，留出 1px 非客户区让 DWM
+          绘制系统投影（winit 的 ``undecorated_shadow`` hack；代价是顶部 1px
+          描边）；其余情况客户区保持窗口矩形（铺满）。
+
+        ``wParam == 0`` / 全屏交给 DefWindowProc，与 winit 的分支一致。
         """
-        if wparam:
-            params = cast(lparam, POINTER(NCCALCSIZE_PARAMS)).contents
-            pos_ptr = params.lppos
-            if not pos_ptr:
-                return 0
-            pos = pos_ptr.contents
-            params.rgrc[0].left = pos.x
-            params.rgrc[0].top = pos.y
-            params.rgrc[0].right = pos.x + pos.cx
-            params.rgrc[0].bottom = pos.y + pos.cy
-            return 0
-        rect = wintypes.RECT()
-        if user32.GetWindowRect(self._hwnd, byref(rect)):
-            target = cast(lparam, POINTER(wintypes.RECT)).contents
-            target.left = rect.left
-            target.top = rect.top
-            target.right = rect.right
-            target.bottom = rect.bottom
-        return 0
-
-    def _on_get_min_max_info(self, lparam: int) -> Optional[int]:
-        """WM_GETMINMAXINFO：保留尺寸约束，并让最大化矩形贴合所在显示器工作区"""
-        constraints = self._size_constraints
-        frameless = self._frameless_active()
-        if not constraints and not frameless:
+        if not self._frameless_active() or not wparam:
             return None
 
+        params = cast(lparam, POINTER(NCCALCSIZE_PARAMS)).contents
+
+        if bool(user32.IsZoomed(self._hwnd)):
+            monitor = user32.MonitorFromRect(byref(params.rgrc[0]), MONITOR_DEFAULTTONULL)
+            info = MONITORINFOEXW()
+            info.cbSize = sizeof(MONITORINFOEXW)
+            if monitor and user32.GetMonitorInfoW(monitor, byref(info)):
+                params.rgrc[0] = info.rcWork
+        elif self._frame_visible:
+            # winit HACK：稍微缩小客户区以保留 DWM 投影（顶部 1px 描边）。
+            params.rgrc[0].top += 1
+            params.rgrc[0].bottom += 1
+
+        return 0
+
+    def _on_get_min_max_info(self, lparam: int) -> int:
+        """WM_GETMINMAXINFO：应用用户尺寸约束（最大化矩形交给 WM_NCCALCSIZE）"""
         info = cast(lparam, POINTER(MINMAXINFO)).contents
+        constraints = self._size_constraints
         if constraints:
             if constraints["min_width"] > 0:
                 info.ptMinTrackSize.x = constraints["min_width"]
@@ -1441,33 +1443,15 @@ class WindowsWindow(IWindow):
                 info.ptMaxTrackSize.x = constraints["max_width"]
             if constraints["max_height"] > 0:
                 info.ptMaxTrackSize.y = constraints["max_height"]
-
-        if frameless:
-            monitor = MONITORINFOEXW()
-            monitor.cbSize = sizeof(MONITORINFOEXW)
-            hmon = user32.MonitorFromWindow(self._hwnd, MONITOR_DEFAULTTONEAREST)
-            if hmon and user32.GetMonitorInfoW(hmon, byref(monitor)):
-                work = monitor.rcWork
-                max_width = work.right - work.left
-                max_height = work.bottom - work.top
-                if constraints:
-                    if constraints["max_width"] > 0:
-                        max_width = min(max_width, constraints["max_width"])
-                    if constraints["max_height"] > 0:
-                        max_height = min(max_height, constraints["max_height"])
-                info.ptMaxPosition.x = work.left
-                info.ptMaxPosition.y = work.top
-                info.ptMaxSize.x = max_width
-                info.ptMaxSize.y = max_height
         return 0
 
     def _frameless_hit_test(self, lparam: int) -> int:
         """无 caption 窗口的 WM_NCHITTEST：四边/四角缩放，其余按客户区处理
 
-        ``_frameless`` 让 ``WM_NCCALCSIZE`` 把客户区铺满整窗，系统原有缩放
-        热区随之消失，因此**被保留**的系统边框（``_frame_visible=True``）
-        必须由这里自绘热区补回；边框被移除时（``_frame_visible=False``）
-        窗口按设计变为固定尺寸，不再提供缩放。
+        ``_frameless`` 让 ``WM_NCCALCSIZE`` 吃掉非客户区（保留系统边框时
+        顶部 1px 留给 DWM 投影），系统原有缩放热区随之消失，因此**被保留**的
+        系统边框（``_frame_visible=True``）必须由这里自绘热区补回；边框被
+        移除时（``_frame_visible=False``）窗口按设计变为固定尺寸，不再提供缩放。
 
         最大化状态不提供缩放手柄。客户区**一律返回 HTCLIENT**：标题栏拖拽
         走事件期拖拽（``DragArea`` → ``start_drag()``），不在命中测试里声明
