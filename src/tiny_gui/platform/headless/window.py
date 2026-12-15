@@ -16,7 +16,15 @@ from typing import Any, Callable, List, Optional
 from ...core.events import ImePurpose
 from ...core.graphics import Rect
 from ..rendering import IGraphicsContext, IRenderer  # noqa: F401  (类型注解用)
-from ..window import CursorType, IRootHost, IWindow, MonitorInfo, TaskbarProgressState, WindowState
+from ..window import (
+    CursorType,
+    IRootHost,
+    IWindow,
+    MonitorInfo,
+    TaskbarProgressState,
+    WindowSpec,
+    WindowState,
+)
 
 
 class HeadlessWindow(IWindow):
@@ -36,13 +44,20 @@ class HeadlessWindow(IWindow):
 
     def __init__(
         self,
-        title: str,
-        width: int,
-        height: int,
+        title: str = "",
+        width: int = 0,
+        height: int = 0,
         icon_path: Optional[str] = None,
         dpi_scale: float = 1.0,
         refresh_rate: int = 60,
+        *,
+        spec: Optional[WindowSpec] = None,
     ):
+        if spec is not None:
+            title = spec.title
+            width = spec.width
+            height = spec.height
+            icon_path = spec.icon_path
         # === 标识与根组件 ===
         self._hwnd: int = HeadlessWindow._next_handle
         HeadlessWindow._next_handle += 1
@@ -65,6 +80,13 @@ class HeadlessWindow(IWindow):
         self._title_bar_visible: bool = True
         self._frame_visible: bool = True
         self._corner_radius: float = 0.0
+        if spec is not None:
+            if spec.x is not None and spec.y is not None:
+                self._x = int(spec.x)
+                self._y = int(spec.y)
+            self._title_bar_visible = bool(spec.title_bar)
+            self._frame_visible = bool(spec.frame)
+            self._corner_radius = max(0.0, float(spec.corner_radius))
         self._scale_factor: float = 1.0
         self._cursor: Optional[CursorType] = None
         self._cursor_override: Optional[CursorType] = None

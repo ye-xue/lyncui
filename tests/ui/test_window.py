@@ -188,6 +188,14 @@ class TestFinalizePlatformSetup:
         win = Window(title="T", width=200, height=150)
         win._finalize_platform_setup()  # 不应抛异常
 
+    def test_apply_chrome_false_skips_style_setters(self):
+        win = self._make_window(title_bar=False, frame=False, corner_radius=12)
+        win._finalize_platform_setup(apply_chrome=False)
+        win._platform_window.set_title_bar_visible.assert_not_called()
+        win._platform_window.set_frame_visible.assert_not_called()
+        win._platform_window.set_corner_radius.assert_not_called()
+        win._platform_window.set_icon.assert_called_once()
+
     def test_file_drop_enabled_on_headless(self, headless_runner):
         win = Window(title="T", width=200, height=150, on_drop_files=lambda *a: None)
         runner = headless_runner(win)
@@ -381,6 +389,7 @@ class TestIWindowUiCoverage:
 
     # 平台/管线内部驱动（由 run()/close()/FocusManager/帧循环负责）
     _INTERNAL_ONLY = {
+        "show_after_first_paint",
         "destroy",
         "register_root_component",
         "schedule_repaint",

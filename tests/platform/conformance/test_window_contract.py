@@ -51,6 +51,13 @@ class TestHeadlessWindowBehavior:
         window.hide()
         assert window.is_visible() is False
 
+    def test_show_after_first_paint_shows_window(self):
+        window = self._window()
+        assert window.is_visible() is False
+        window.show_after_first_paint()
+        assert window.is_visible() is True
+        assert any(call["method"] == "show" for call in window.calls)
+
     def test_bounds_and_client_rect(self):
         from tiny_gui.core import Rect
 

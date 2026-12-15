@@ -506,6 +506,7 @@ class _PositionRecordingPlatformWindow:
     def __init__(self, *args, **kwargs):
         self.handle = len(_PositionRecordingPlatformWindow.instances) + 9500
         self.position = None
+        self.spec = kwargs.get("spec")
         self.show_calls = 0
         self.destroy_calls = 0
         _PositionRecordingPlatformWindow.instances.append(self)
@@ -539,7 +540,7 @@ def test_create_window_cascades_positions_and_honors_explicit_xy(monkeypatch):
     monkeypatch.setattr(
         window_mod,
         "PlatformWindow",
-        lambda *a, **k: _PositionRecordingPlatformWindow(),
+        lambda *a, **k: _PositionRecordingPlatformWindow(*a, **k),
     )
     app = _make_app(quit_on_last=False)
 
@@ -549,10 +550,10 @@ def test_create_window_cascades_positions_and_honors_explicit_xy(monkeypatch):
         win_c = app.create_window(title="C", width=120, height=80, x=400, y=300)
 
         instances = _PositionRecordingPlatformWindow.instances
-        assert instances[0].position == (100, 100)
-        assert instances[1].position == (130, 130)
-        assert instances[2].position == (400, 300)
-        assert instances[0].position != instances[1].position
+        assert (instances[0].spec.x, instances[0].spec.y) == (100, 100)
+        assert (instances[1].spec.x, instances[1].spec.y) == (130, 130)
+        assert (instances[2].spec.x, instances[2].spec.y) == (400, 300)
+        assert instances[0].position is None
 
         assert win_a.is_open and win_b.is_open and win_c.is_open
     finally:

@@ -179,7 +179,7 @@ on_unmount() 执行 ← 清理副作用
 | 阶段 | 入口 | 行为 |
 |:---|:---|:---|
 | 创建 | `app.create_window(...)` | 构造窗口；默认立即 `open()` |
-| 打开 | `Window.open()` | 创建平台窗口、attach/mount、`on_ready`、show、登记到 App |
+| 打开 | `Window.open()` | 以 `WindowSpec` 创建平台窗口、attach/mount、`on_ready`、首帧完成后显示、登记到 App |
 | 运行 | `App.run()` | 启动唯一消息循环；阻塞直到 `quit()` 或退出策略触发 |
 | 关闭 | `Window.close()` | 只注销/清理自身；不停止进程循环；关闭后不可重开 |
 | 退出 | `App.quit()` | 关闭所有窗口、停止循环、`shutdown_system()` 一次 |
@@ -203,6 +203,7 @@ on_unmount() 执行 ← 清理副作用
 10. **资源所有权**：renderer 默认归 Window（注入归调用方）；close 顺序 `cleanup(hwnd)` → 平台窗口销毁 → 自有 renderer `shutdown()`；D2D 工厂引用计数、DComp 设备链 / system 由 App 退出统一释放。
 11. **托盘**：应用级单图标（`App.bind_tray()`）；`Window.bind_tray()` 复用同一图标；多窗口菜单默认按插入序恢复窗口；`bind_tray(show=False)` 后用 `show_tray()` / `hide_tray()` 控制图标，激活最小化窗口先 `restore()`。
 12. **窗口位置**：`App.create_window(x=..., y=...)` 指定初始位置；未指定按级联策略（30px 步长）。
+13. **创建期规格与首帧后显示**：`Window.open()` 将标题 / 尺寸 / 位置 / 图标 / `title_bar` / `frame` / `corner_radius` 打包为不可变 `WindowSpec` 一次传给平台窗口，平台在创建窗口时应用装饰样式（不再先创建再逐个 setter）；支持首帧延迟显示的后端在隐藏状态完成首帧绘制后再 `ShowWindow`，避免空白窗口闪现。
 
 **测试约定**：headless 多窗口用 `App(message_loop=HeadlessMessageLoop())` + `App.create_window(open=False)` + `HeadlessRunner` + `App.attach_window()`；用 `pump_once()` / `pump_frame()` 步进，不对 headless 调 `App.run()`。
 

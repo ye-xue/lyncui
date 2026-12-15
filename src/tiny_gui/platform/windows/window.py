@@ -47,7 +47,15 @@ from ...core.events import (
 )
 from ...core.frame_clock import FrameClock
 from ...core.logger import logger
-from ..window import CursorType, IRootHost, IWindow, MonitorInfo, TaskbarProgressState, WindowState
+from ..window import (
+    CursorType,
+    IRootHost,
+    IWindow,
+    MonitorInfo,
+    TaskbarProgressState,
+    WindowSpec,
+    WindowState,
+)
 from .coordinates import (
     decode_point,
     decode_size,
@@ -235,6 +243,17 @@ def shutdown_window_manager():
         pass
 
 
+def _initial_window_styles(title_bar: bool, frame: bool) -> Tuple[int, int]:
+    """创建期窗口样式：caption 位始终保留，仅粗边框与 APPWINDOW 按规格增删。"""
+    style = WS_OVERLAPPEDWINDOW
+    if not frame:
+        style &= ~WS_THICKFRAME
+    ex_style = 0
+    if not title_bar:
+        ex_style |= WS_EX_APPWINDOW
+    return style, ex_style
+
+
 class WindowsWindow(IWindow):
     """Windows 平台窗口实现
 
@@ -245,13 +264,28 @@ class WindowsWindow(IWindow):
 
     def __init__(
         self,
-        title: str,
-        width: int,
-        height: int,
-        x: int = 100,
-        y: int = 100,
+        title: str = "",
+        width: int = 0,
+        height: int = 0,
+        x: Optional[int] = 100,
+        y: Optional[int] = 100,
         icon_path: Optional[str] = None,
+        *,
+        spec: Optional[WindowSpec] = None,
     ):
+        if spec is not None:
+            title = spec.title
+            width = spec.width
+            height = spec.height
+            icon_path = spec.icon_path
+            initial_title_bar = bool(spec.title_bar)
+            initial_frame = bool(spec.frame)
+            initial_corner_radius = max(0.0, float(spec.corner_radius))
+        else:
+            initial_title_bar = True
+            initial_frame = True
+            initial_corner_radius = 0.0
+
         # 获取进程级 WindowManager（窗口类注册 / WndProc 路由 / 共享 COM）
         self._wm = _get_window_manager()
         # UI 线程亲和性（debug 构建下关键窗口方法会校验）
@@ -291,14 +325,14 @@ class WindowsWindow(IWindow):
         self._frame_clock: Optional[FrameClock] = None
         self._frame_clock_enabled = frame_clock_enabled()
         self._scale_factor = 1.0
-        self._title_bar_visible: Optional[bool] = True
+        self._title_bar_visible: Optional[bool] = initial_title_bar
         # 无 caption 时由平台接管客户区铺满 / 缩放热区 / 最大化贴工作区 / 圆角
-        self._frameless = False
+        self._frameless = not initial_title_bar
         # 系统粗边框（WS_THICKFRAME）：缩放 / 投影 / Aero Snap，与 caption 正交
-        self._frame_visible = True
+        self._frame_visible = initial_frame
         # 是否由本窗口补的 WS_EX_APPWINDOW（恢复标题栏时只撤销自己补的那一个）
         self._appwindow_added = False
-        self._corner_radius = 0.0
+        self._corner_radius = initial_corner_radius
         self._file_drop_enabled = False
         # 禁用拖放时的 OLE 拒绝目标：让外部拖拽悬停显示“禁止”光标
         self._drop_reject_target: Optional[DropRejectTarget] = None
@@ -312,14 +346,23 @@ class WindowsWindow(IWindow):
         self._tracking_mouse_leave = False  # WM_MOUSELEAVE 追踪是否已武装（TME_LEAVE 一次性）
 
         # 【关键】不使用 WS_VISIBLE，避免窗口创建后立即接收事件
-        style = WS_OVERLAPPEDWINDOW  # | WS_VISIBLE
-
-        # ✅ 恢复：不使用 WS_EX_COMPOSITED
-        ex_style = 0
+        style, ex_style = _initial_window_styles(initial_title_bar, initial_frame)
+        if ex_style & WS_EX_APPWINDOW:
+            self._appwindow_added = True
 
         # ✅ 将逻辑像素转换为物理像素（平台层负责 DPI 转换）
         physical_width = int(width * dpi_scale)
         physical_height = int(height * dpi_scale)
+        if spec is not None:
+            if spec.x is not None and spec.y is not None:
+                create_x = int(spec.x * dpi_scale)
+                create_y = int(spec.y * dpi_scale)
+            else:
+                create_x = 100
+                create_y = 100
+        else:
+            create_x = x if x is not None else CW_USEDEFAULT
+            create_y = y if y is not None else CW_USEDEFAULT
 
         # 任务栏身份：未显式设置时补一个按入口路径派生的 AppUserModelID，
         # 否则任务栏按钮取解释器（python.exe / pythonw.exe）的图标而不是窗口图标
@@ -330,8 +373,8 @@ class WindowsWindow(IWindow):
             class_name,  # lpClassName
             title,  # lpWindowName
             style,  # dwStyle
-            x if x is not None else CW_USEDEFAULT,
-            y if y is not None else CW_USEDEFAULT,
+            create_x,
+            create_y,
             physical_width,  # nWidth (物理像素)
             physical_height,  # nHeight (物理像素)
             None,  # hWndParent
@@ -351,6 +394,10 @@ class WindowsWindow(IWindow):
         # 注册到 WindowManager 路由表（hwnd → WindowsWindow）
         self._wm._register_window(self._hwnd, self)
 
+        # 创建期已写入装饰样式；非标准装饰还需触发一次 WM_NCCALCSIZE / 圆角区域
+        if spec is not None and (self._frameless or not self._frame_visible):
+            self._apply_chrome_styles()
+
         # 默认禁用文件拖放：注册拒绝目标，外部拖拽悬停时显示禁止光标
         self._install_drop_reject_target()
 
@@ -368,6 +415,14 @@ class WindowsWindow(IWindow):
         """显示窗口（异步重绘，不绕过帧调度）"""
         assert_ui_thread(self, "show")
         user32.ShowWindow(self._hwnd, SW_SHOW)
+
+    def show_after_first_paint(self):
+        """先在隐藏状态绘制首帧，再显示窗口（避免空白窗口闪现）。"""
+        assert_ui_thread(self, "show_after_first_paint")
+        root = self._root_component
+        if root is not None and self._hwnd and not self._destroyed:
+            root.on_paint_requested(self._hwnd)
+        self.show()
 
     def hide(self):
         """隐藏窗口"""

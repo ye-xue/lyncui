@@ -27,7 +27,7 @@ from ...core import (
 from ...core.frame_metrics import FrameMetrics
 from ...core.logger import logger
 from ...core.scheduler import SchedulerBinding
-from ...platform import IRootHost
+from ...platform import IRootHost, WindowSpec
 from ...platform.system import ActivationReason, TrayMenuItem
 from ...theme import theme_manager
 from ..core import BoxConstraints, Component
@@ -651,6 +651,10 @@ class Window(WindowPlatformFacade, Component, IRootHost):
     def open(self) -> None:
         """创建平台窗口、挂载组件树并登记到 App（不启动消息循环）。
 
+        创建期标题 / 尺寸 / 位置 / 图标 / 标题栏 / 边框 / 圆角经不可变
+        :class:`WindowSpec` 一次性传给平台窗口；非最小化启动时优先在隐藏
+        状态完成首帧绘制后再显示。
+
         幂等：已打开时直接返回；关闭后的窗口不可重新打开（需要新建实例）。
         多窗口应用请通过 ``app.create_window()`` 创建窗口；单窗口兼容入口
         ``run()`` 会在内部创建隐式 App 后调用本方法。
@@ -664,14 +668,26 @@ class Window(WindowPlatformFacade, Component, IRootHost):
                 "Window.open() requires an App; use App.create_window() or Window.run()"
             )
 
-        platform_window = PlatformWindow(
-            self.title,
-            int(self.width),  # 逻辑像素
-            int(self.height),  # 逻辑像素
+        spec = WindowSpec(
+            title=self.title,
+            width=int(self.width),  # 逻辑像素
+            height=int(self.height),  # 逻辑像素
+            x=(
+                self._initial_x
+                if self._initial_x is not None and self._initial_y is not None
+                else None
+            ),
+            y=(
+                self._initial_y
+                if self._initial_x is not None and self._initial_y is not None
+                else None
+            ),
             icon_path=self.icon_path,
+            title_bar=bool(self._title_bar),
+            frame=bool(self._frame),
+            corner_radius=self._corner_radius,
         )
-        if self._initial_x is not None and self._initial_y is not None:
-            platform_window.set_position(self._initial_x, self._initial_y)
+        platform_window = PlatformWindow(spec=spec)
 
         # 动效档位确定性（AGENTS §8）：系统「减少动态效果」偏好必须在**挂载组件树
         # 之前**读取。惰性读取会在 platform system 初始化前后给出不同答案，导致同一
@@ -685,8 +701,8 @@ class Window(WindowPlatformFacade, Component, IRootHost):
             self.attach_platform(platform_window)
             # 登记后组件 / 后台任务共享 App 的唯一 EventLoop；active window 在首次登记时设置
             self._app.attach_window(self)
-            # 平台窗口附加后的通用配置（默认图标 / 标题栏 / 文件拖放）
-            self._finalize_platform_setup()
+            # 平台窗口附加后的通用配置；装饰样式已在创建期由 WindowSpec 应用
+            self._finalize_platform_setup(apply_chrome=False)
             # on_ready 在窗口已就绪、尚未 show 时调用（可设置图标 / 托盘等）
             if self._on_ready:
                 self._on_ready(self)
@@ -694,7 +710,12 @@ class Window(WindowPlatformFacade, Component, IRootHost):
             if self._tray.bound and self._tray.start_minimized:
                 self._tray.hidden = True
             else:
-                platform_window.show()
+                # 优先让平台先画首帧再显示（隐藏期间绘制，避免空白窗口闪现）
+                show_ready = getattr(platform_window, "show_after_first_paint", None)
+                if callable(show_ready):
+                    show_ready()
+                else:
+                    platform_window.show()
         except Exception:
             logger.exception("[WINDOW OPEN] Error opening window")
             self.close()
@@ -1256,13 +1277,13 @@ class Window(WindowPlatformFacade, Component, IRootHost):
             self._platform_window = None
             self.hwnd = None
 
-    def _finalize_platform_setup(self):
+    def _finalize_platform_setup(self, *, apply_chrome: bool = True):
         """附加平台窗口后的通用配置（``open()`` 自动调用；嵌入式宿主可复用）
 
         - 默认图标（未指定 ``icon_path`` 时使用内置图标）
-        - 标题栏可见性 + 系统边框可见性（构造 ``title_bar`` / ``frame``；两者
-          正交，平台按组合语义应用窗口样式）
-        - 圆角半径（构造 ``corner_radius``；仅无边框窗口可见生效）
+        - 标题栏可见性 + 系统边框可见性 + 圆角（仅 ``apply_chrome=True``：
+          ``open()`` 已通过 :class:`WindowSpec` 在创建期应用，传 ``False`` 跳过；
+          嵌入式宿主后附加平台窗口时用默认 ``True`` 下发构造期装饰配置）
         - 文件拖放自动启用（构造时已提供 ``on_drop_files`` 回调；运行期后赋值
           请显式调用 ``enable_file_drop()``）
         - 托盘模式对话框宿主窗口同步
@@ -1279,14 +1300,15 @@ class Window(WindowPlatformFacade, Component, IRootHost):
                 Window._default_icon_data, Window._default_icon_size, Window._default_icon_size
             )
 
-        # 标题栏 / 系统边框：两个维度独立下发（平台按组合语义应用样式）
-        platform_window.set_title_bar_visible(self._title_bar)
-        set_frame = getattr(platform_window, "set_frame_visible", None)
-        if set_frame is not None:
-            set_frame(self._frame)
+        if apply_chrome:
+            # 标题栏 / 系统边框：两个维度独立下发（平台按组合语义应用样式）
+            platform_window.set_title_bar_visible(self._title_bar)
+            set_frame = getattr(platform_window, "set_frame_visible", None)
+            if set_frame is not None:
+                set_frame(self._frame)
 
-        # 圆角：仅无边框窗口可见生效；0 表示直角（显式下发一次，便于平台清理旧区域）
-        platform_window.set_corner_radius(self._corner_radius)
+            # 圆角：仅无边框窗口可见生效；0 表示直角（显式下发一次，便于平台清理旧区域）
+            platform_window.set_corner_radius(self._corner_radius)
 
         # 文件拖放：构造时提供回调则自动启用（平台层 DragAcceptFiles）
         if self.on_drop_files is not None:

@@ -104,6 +104,29 @@ class WindowState:
     flags: int = 0             # 平台特定标志位（Win32 WINDOWPLACEMENT.flags）
 
 
+@dataclass(frozen=True)
+class WindowSpec:
+    """窗口创建规格（不可变值类型）。
+
+    ``Window.open()`` 在构造平台窗口时一次性传入，平台在 ``CreateWindowExW``
+    阶段应用标题 / 逻辑尺寸 / 位置 / 图标与窗口装饰（标题栏、系统边框、
+    圆角），避免创建后再逐个 setter 修改造成的闪现与冗余重排。
+
+    ``x`` / ``y`` 为逻辑像素屏幕坐标；两者都提供时生效，否则使用平台默认
+    位置（与历史行为一致）。``corner_radius`` 为逻辑像素。
+    """
+
+    title: str
+    width: int
+    height: int
+    x: Optional[int] = None
+    y: Optional[int] = None
+    icon_path: Optional[str] = None
+    title_bar: bool = True
+    frame: bool = True
+    corner_radius: float = 0.0
+
+
 class IRootHost(ABC):
     """UI 根组件（Window）暴露给平台层的窄接口
 
@@ -189,6 +212,14 @@ class IWindow(ABC):
     def show(self):
         """显示窗口"""
         pass
+
+    def show_after_first_paint(self):
+        """显示窗口；支持的后端延迟到首帧绘制完成后再真正显示。
+
+        默认实现直接调用 ``show()``。``Window.open()`` 在创建路径优先调用
+        本方法，成功完成首帧后再把窗口呈现给用户，避免空白窗口闪现。
+        """
+        self.show()
 
     @abstractmethod
     def hide(self):

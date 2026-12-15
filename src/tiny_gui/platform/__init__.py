@@ -105,7 +105,15 @@ from .system import (
     SystemThemeInfo,
     TrayMenuItem,
 )
-from .window import CursorType, IRootHost, IWindow, MonitorInfo, TaskbarProgressState, WindowState
+from .window import (
+    CursorType,
+    IRootHost,
+    IWindow,
+    MonitorInfo,
+    TaskbarProgressState,
+    WindowSpec,
+    WindowState,
+)
 
 # ==================== 后端注册与惰性解析 ====================
 # 后端选择在**首次解析**时进行（get_platform_backend / 别名访问 / get_system /
@@ -431,6 +439,7 @@ __all__ = [
     "BASE_LAYER",
     "MonitorInfo",
     "WindowState",
+    "WindowSpec",
     "Event",
     "MouseEvent",
     "KeyEvent",
