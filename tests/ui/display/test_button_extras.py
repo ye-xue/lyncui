@@ -2,7 +2,7 @@
 
 import tiny_gui.platform as platform_module
 from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button, ComponentSize, Window
+from tiny_gui.ui import BoxConstraints, Button, ComponentSize, Window
 from tiny_gui.ui.display.icons import Search
 from tiny_gui.ui.enums import ButtonVariant
 
@@ -49,6 +49,40 @@ class TestButtonIcon:
             assert "搜索" in ctx.texts()
         finally:
             runner.teardown()
+
+    def test_text_variant_icon_only_has_no_trailing_gap(self):
+        """文字为空时 text 按钮不保留图标与文字间距（悬停底右侧不多出空白）。"""
+        from unittest.mock import MagicMock
+
+        icon = Search(size=14)
+        button = Button(text="", icon=icon, variant="text")
+        assert button.get_preferred_size()[0] == 14
+        button.layout(BoxConstraints.loose(400, 160))
+        assert button.width == 14
+        assert icon.offset_x == 0
+
+        button._hovered = True
+        ctx = MagicMock()
+        button.render(ctx)
+        backgrounds = [
+            call for call in ctx.draw_rectangle.call_args_list if call.kwargs.get("fill_color") is not None
+        ]
+        assert backgrounds
+        assert backgrounds[0].args[0].width == 14
+
+    def test_text_variant_icon_with_text_keeps_gap(self):
+        from tiny_gui.ui._metrics import button_metrics
+
+        button = Button(text="搜索", icon=Search(size=14), variant="text")
+        gap = int(button_metrics(button.size)["icon_gap"])
+        assert button.get_preferred_size()[0] == 14 + gap + button._measure_text_width()
+
+    def test_circle_icon_only_centers_icon(self):
+        icon = Search(size=16)
+        button = Button(text="", icon=icon, type="primary", shape="circle")
+        button.layout(BoxConstraints.loose(400, 160))
+        assert button.width == button.height
+        assert icon.offset_x == (button.width - 16) / 2
 
 
 class TestButtonBlock:

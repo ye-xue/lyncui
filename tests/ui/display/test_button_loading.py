@@ -108,3 +108,10 @@ class TestButtonLoading:
         assert button.disabled is False
         assert button.enabled is True
         assert button._is_interaction_blocked() is True
+
+    def test_loading_icon_only_has_no_trailing_gap(self):
+        from tiny_gui.ui._metrics import button_metrics
+
+        button = Button(text="", variant="text", loading=True)
+        expected = int(button_metrics(button.size)["loading_icon_size"])
+        assert button.get_preferred_size()[0] == expected
