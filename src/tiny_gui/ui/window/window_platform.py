@@ -9,7 +9,7 @@
 icon_path 属性或托盘控制器，保留在 ``ui/window.py``。
 """
 
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, Tuple
 
 from ...core import Rect
 from ...core.events import ImePurpose
@@ -27,6 +27,7 @@ class WindowPlatformFacade:
     _corner_radius: float
     _title_bar: bool
     _frame: bool
+    _size_constraints_spec: Optional[Tuple[int, int, int, int]]
 
     # ==================== 位置与尺寸 ====================
 
@@ -66,10 +67,10 @@ class WindowPlatformFacade:
 
     def get_size(self) -> tuple:
         """
-        获取窗口大小
+        获取窗口客户区大小（逻辑像素）
 
         Returns:
-            (width, height) 元组，表示窗口的宽度和高度
+            (width, height) 元组，表示客户区的逻辑宽度和高度
         """
         if self._platform_window is None:
             return (0, 0)
@@ -195,21 +196,36 @@ class WindowPlatformFacade:
 
     def set_size_constraints(self, min_width: int = 0, min_height: int = 0, max_width: int = 0, max_height: int = 0):
         """
-        设置窗口大小约束
+        设置窗口大小约束（逻辑像素客户区尺寸）
 
         Args:
-            min_width: 最小宽度
-            min_height: 最小高度
-            max_width: 最大宽度
-            max_height: 最大高度
+            min_width: 最小客户区宽度（逻辑像素，0 表示无限制）
+            min_height: 最小客户区高度（逻辑像素，0 表示无限制）
+            max_width: 最大客户区宽度（逻辑像素，0 表示无限制）
+            max_height: 最大客户区高度（逻辑像素，0 表示无限制）
         """
-        if self._platform_window is not None:
-            self._platform_window.set_size_constraints(min_width, min_height, max_width, max_height)
+        self._size_constraints_spec = (
+            max(0, int(min_width)),
+            max(0, int(min_height)),
+            max(0, int(max_width)),
+            max(0, int(max_height)),
+        )
+        self._apply_size_constraints()
 
     def clear_size_constraints(self):
         """清除窗口大小约束"""
-        if self._platform_window is not None:
+        self._size_constraints_spec = None
+        self._apply_size_constraints()
+
+    def _apply_size_constraints(self) -> None:
+        """把已保存的逻辑约束下发给平台窗口（未附加平台窗口时暂存）。"""
+        if self._platform_window is None:
+            return
+        spec = self._size_constraints_spec
+        if spec is None:
             self._platform_window.clear_size_constraints()
+        else:
+            self._platform_window.set_size_constraints(*spec)
 
     def on_close(self, handler: Callable[[], bool]):
         """

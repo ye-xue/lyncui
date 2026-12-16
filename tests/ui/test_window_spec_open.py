@@ -133,3 +133,22 @@ def test_open_falls_back_to_show_when_platform_lacks_first_frame_show(monkeypatc
     finally:
         win.close()
         app.shutdown()
+
+
+def test_open_passes_custom_scale_factor_in_spec(monkeypatch):
+    """open() 创建平台窗口时把自定义 scale_factor 传给 WindowSpec。"""
+    import tiny_gui.ui.window.window as window_mod
+
+    _RecordingPlatformWindow.instances = []
+    renderer = _CountingRenderer()
+    monkeypatch.setattr(window_mod, "PlatformWindow", lambda *a, **k: _RecordingPlatformWindow(*a, **k))
+    monkeypatch.setattr(window_mod, "PlatformRenderer", lambda *a, **k: renderer)
+    app = App(quit_on_last_window_closed=False, message_loop=HeadlessMessageLoop())
+    win = app.create_window(open=False, title="Scaled", width=200, height=150)
+    win.scale_factor = 1.5
+    win.open()
+    try:
+        assert _RecordingPlatformWindow.instances[0].spec.scale_factor == 1.5
+    finally:
+        win.close()
+        app.shutdown()

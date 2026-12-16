@@ -129,6 +129,84 @@ def test_windows_window_creation_applies_spec_at_create_window(monkeypatch):
     assert chrome_calls == [(True, False)]
 
 
+def test_windows_window_creation_uses_client_area_and_scale_factor(monkeypatch):
+    """WindowSpec 宽高是逻辑客户区：创建期扩展非客户区并叠加自定义缩放。"""
+    from tiny_gui.platform.windows import window as win_mod
+
+    create_call = {}
+
+    class _FakeManager:
+        _class_names = {"PythonGUIWindow"}
+        _dpi_scale = 1.0
+
+        def __init__(self):
+            self.proc = object()
+
+        def register_window_class(self, name, icon_path=None):
+            self._class_names.add(name)
+
+        def _create_window_proc(self):
+            return self.proc
+
+        def _register_window(self, hwnd, window):
+            pass
+
+    manager = _FakeManager()
+
+    def fake_create_window_ex(*args):
+        create_call["args"] = args
+        return 5252
+
+    def fake_adjust_for_dpi(rect_ref, style, has_menu, ex_style, dpi):
+        rect = rect_ref._obj
+        rect.left = 0
+        rect.top = 0
+        rect.right += 10
+        rect.bottom += 40
+        return 1
+
+    monkeypatch.setattr(win_mod, "_get_window_manager", lambda: manager)
+    monkeypatch.setattr(win_mod, "ensure_app_user_model_id", lambda: None)
+    monkeypatch.setattr(
+        win_mod,
+        "user32",
+        SimpleNamespace(
+            GetDC=lambda hwnd: 1,
+            ReleaseDC=lambda hwnd, hdc: 1,
+            CreateWindowExW=fake_create_window_ex,
+            AdjustWindowRectExForDpi=fake_adjust_for_dpi,
+        ),
+    )
+    monkeypatch.setattr(
+        win_mod,
+        "gdi32",
+        SimpleNamespace(GetDeviceCaps=lambda hdc, index: 144),
+    )
+    monkeypatch.setattr(
+        win_mod,
+        "kernel32",
+        SimpleNamespace(GetModuleHandleW=lambda name: 77),
+    )
+    monkeypatch.setattr(win_mod.WindowsWindow, "_install_drop_reject_target", lambda self: None)
+
+    spec = WindowSpec(
+        title="Scaled",
+        width=300,
+        height=200,
+        x=40,
+        y=60,
+        scale_factor=1.5,
+    )
+    window = win_mod.WindowsWindow(spec=spec)
+
+    args = create_call["args"]
+    create_x, create_y, physical_width, physical_height = args[4], args[5], args[6], args[7]
+    # 系统 DPI 1.5 × 自定义 1.5 = 2.25：客户区 675×450，外框各加 10 / 40
+    assert (create_x, create_y) == (90, 135)
+    assert (physical_width, physical_height) == (685, 490)
+    assert window._scale_factor == 1.5
+
+
 def test_show_after_first_paint_paints_before_show(monkeypatch):
     from tiny_gui.platform.windows import window as win_mod
     from tiny_gui.platform.windows.threading_support import current_thread_id

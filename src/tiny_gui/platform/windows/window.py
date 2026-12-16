@@ -254,6 +254,34 @@ def _initial_window_styles(title_bar: bool, frame: bool) -> Tuple[int, int]:
     return style, ex_style
 
 
+def _adjust_window_rect_for_client(
+    client_width: int,
+    client_height: int,
+    *,
+    style: int,
+    ex_style: int,
+    dpi: int,
+) -> Tuple[int, int]:
+    """按窗口装饰把客户区物理尺寸扩展为窗口外框物理尺寸。
+
+    优先 ``AdjustWindowRectExForDpi``（Win10 1607+，按系统 DPI 计算非客户区），
+    旧系统退回 ``AdjustWindowRectEx``；测试桩缺少接口时保持客户区尺寸不变。
+    """
+    rect = wintypes.RECT(0, 0, client_width, client_height)
+    adjust_for_dpi = getattr(user32, "AdjustWindowRectExForDpi", None)
+    try:
+        if adjust_for_dpi is not None:
+            if adjust_for_dpi(byref(rect), style, False, ex_style, dpi):
+                return (rect.right - rect.left, rect.bottom - rect.top)
+            return (client_width, client_height)
+        adjust = getattr(user32, "AdjustWindowRectEx", None)
+        if adjust is not None and adjust(byref(rect), style, False, ex_style):
+            return (rect.right - rect.left, rect.bottom - rect.top)
+    except Exception:
+        logger.debug("AdjustWindowRect failed; using client size as window size", exc_info=True)
+    return (client_width, client_height)
+
+
 class WindowsWindow(IWindow):
     """Windows 平台窗口实现
 
@@ -273,6 +301,7 @@ class WindowsWindow(IWindow):
         *,
         spec: Optional[WindowSpec] = None,
     ):
+        initial_scale_factor = 1.0
         if spec is not None:
             title = spec.title
             width = spec.width
@@ -281,6 +310,12 @@ class WindowsWindow(IWindow):
             initial_title_bar = bool(spec.title_bar)
             initial_frame = bool(spec.frame)
             initial_corner_radius = max(0.0, float(spec.corner_radius))
+            try:
+                initial_scale_factor = float(spec.scale_factor)
+            except (TypeError, ValueError):
+                initial_scale_factor = 1.0
+            if initial_scale_factor <= 0:
+                initial_scale_factor = 1.0
         else:
             initial_title_bar = True
             initial_frame = True
@@ -324,7 +359,7 @@ class WindowsWindow(IWindow):
         # VSync 帧节拍器（惰性创建）：DWM 合成时钟对齐；不可用时回退 SetTimer
         self._frame_clock: Optional[FrameClock] = None
         self._frame_clock_enabled = frame_clock_enabled()
-        self._scale_factor = 1.0
+        self._scale_factor = initial_scale_factor
         self._title_bar_visible: Optional[bool] = initial_title_bar
         # 无 caption 时由平台接管客户区铺满 / 缩放热区 / 最大化贴工作区 / 圆角
         self._frameless = not initial_title_bar
@@ -350,16 +385,30 @@ class WindowsWindow(IWindow):
         if ex_style & WS_EX_APPWINDOW:
             self._appwindow_added = True
 
-        # ✅ 将逻辑像素转换为物理像素（平台层负责 DPI 转换）
-        physical_width = int(width * dpi_scale)
-        physical_height = int(height * dpi_scale)
+        # 逻辑客户区尺寸 → 物理外框尺寸：总缩放（系统 DPI × 自定义缩放）
+        # 换算客户区，再按初始装饰扩展非客户区（非客户区只随系统 DPI 缩放）
+        total_scale = dpi_scale * self._scale_factor
+        physical_client_width = max(1, int(round(width * total_scale)))
+        physical_client_height = max(1, int(round(height * total_scale)))
+        if initial_title_bar:
+            chrome_width, chrome_height = _adjust_window_rect_for_client(
+                0, 0, style=style, ex_style=ex_style, dpi=dpi
+            )
+        else:
+            # 无标题栏由 WM_NCCALCSIZE 让客户区铺满，非客户区为 0
+            chrome_width, chrome_height = 0, 0
+        physical_width = physical_client_width + chrome_width
+        physical_height = physical_client_height + chrome_height
         if spec is not None:
             if spec.x is not None and spec.y is not None:
-                create_x = int(spec.x * dpi_scale)
-                create_y = int(spec.y * dpi_scale)
+                create_x = int(round(spec.x * total_scale))
+                create_y = int(round(spec.y * total_scale))
             else:
                 create_x = 100
                 create_y = 100
+        elif x is not None and y is not None:
+            create_x = int(round(x * total_scale))
+            create_y = int(round(y * total_scale))
         else:
             create_x = x if x is not None else CW_USEDEFAULT
             create_y = y if y is not None else CW_USEDEFAULT
@@ -494,6 +543,38 @@ class WindowsWindow(IWindow):
         user32.GetWindowTextW(self._hwnd, buffer, 256)
         return buffer.value
 
+    def _chrome_size_delta(self) -> Tuple[int, int]:
+        """当前窗口装饰占用的非客户区物理尺寸 (宽, 高)。
+
+        无标题栏窗口（``_frameless``）由 ``WM_NCCALCSIZE`` 让客户区铺满，按 0
+        处理；标准窗口用实时样式与系统 DPI 计算——非客户区随系统 DPI 缩放，
+        不乘自定义 ``scale_factor``。
+        """
+        if getattr(self, "_frameless", False):
+            return (0, 0)
+        adjust_for_dpi = getattr(user32, "AdjustWindowRectExForDpi", None)
+        adjust_legacy = getattr(user32, "AdjustWindowRectEx", None)
+        if adjust_for_dpi is None and adjust_legacy is None:
+            return (0, 0)  # 无 Win32 接口（测试桩 / 非 Windows 宿主）
+        try:
+            style = _GetWindowLong(self._hwnd, GWL_STYLE)
+            ex_style = _GetWindowLong(self._hwnd, GWL_EXSTYLE)
+        except Exception:
+            style, ex_style = _initial_window_styles(
+                not getattr(self, "_frameless", False),
+                bool(getattr(self, "_frame_visible", True)),
+            )
+        dpi = int(round(self.get_dpi_scale() * 96.0)) or 96
+        return _adjust_window_rect_for_client(0, 0, style=style, ex_style=ex_style, dpi=dpi)
+
+    def _client_to_window_size(self, width: int, height: int) -> Tuple[int, int]:
+        """逻辑客户区尺寸 → 物理窗口外框尺寸（含当前装饰的非客户区）。"""
+        total_scale = self.get_total_scale()
+        physical_client_width = max(1, int(round(width * total_scale)))
+        physical_client_height = max(1, int(round(height * total_scale)))
+        chrome_width, chrome_height = self._chrome_size_delta()
+        return (physical_client_width + chrome_width, physical_client_height + chrome_height)
+
     def set_position(self, x: int, y: int):
         """
         设置窗口位置
@@ -518,19 +599,15 @@ class WindowsWindow(IWindow):
 
     def set_size(self, width: int, height: int):
         """
-        设置窗口大小
+        设置窗口客户区大小
 
         Args:
-            width: 新的宽度（逻辑像素，含系统 DPI 与自定义缩放）
-            height: 新的高度（逻辑像素，含系统 DPI 与自定义缩放）
+            width: 新的客户区宽度（逻辑像素，含系统 DPI 与自定义缩放）
+            height: 新的客户区高度（逻辑像素，含系统 DPI 与自定义缩放）
         """
         assert_ui_thread(self, "set_size")
-        # ✅ 逻辑像素 → 物理像素（get_total_scale = 系统 DPI × 自定义缩放）。
-        # 与窗口层逻辑尺寸的换算口径一致：缩放≠1 时 resize(w) 得到的窗口
-        # 逻辑宽度仍为 w（否则会被下一帧缩水为 w/scale）。
-        total_scale = self.get_total_scale()
-        physical_width = int(width * total_scale)
-        physical_height = int(height * total_scale)
+        # 逻辑客户区 → 物理外框（总缩放 + 当前装饰的非客户区）
+        physical_width, physical_height = self._client_to_window_size(width, height)
 
         flags = 0x0010  # SWP_NOACTIVATE - 不激活窗口
         flags |= 0x0002  # SWP_NOMOVE - 不移动位置
@@ -546,18 +623,17 @@ class WindowsWindow(IWindow):
         同时设置窗口位置和大小
 
         Args:
-            x: 新的 x 坐标（逻辑像素，屏幕坐标）
-            y: 新的 y 坐标（逻辑像素，屏幕坐标）
-            width: 新的宽度（逻辑像素，含系统 DPI 与自定义缩放）
-            height: 新的高度（逻辑像素，含系统 DPI 与自定义缩放）
+            x: 窗口左上角 x 坐标（逻辑像素，屏幕坐标）
+            y: 窗口左上角 y 坐标（逻辑像素，屏幕坐标）
+            width: 新的客户区宽度（逻辑像素，含系统 DPI 与自定义缩放）
+            height: 新的客户区高度（逻辑像素，含系统 DPI 与自定义缩放）
         """
         assert_ui_thread(self, "set_bounds")
-        # ✅ 逻辑像素 → 物理像素（口径与 set_size 一致：系统 DPI × 自定义缩放）
+        # 位置：逻辑屏幕坐标 × 总缩放；尺寸：逻辑客户区 → 物理外框
         total_scale = self.get_total_scale()
-        physical_x = int(x * total_scale)
-        physical_y = int(y * total_scale)
-        physical_width = int(width * total_scale)
-        physical_height = int(height * total_scale)
+        physical_x = int(round(x * total_scale))
+        physical_y = int(round(y * total_scale))
+        physical_width, physical_height = self._client_to_window_size(width, height)
 
         flags = 0x0010  # SWP_NOACTIVATE - 不激活窗口
         flags |= 0x0004  # SWP_NOZORDER - 不改变 Z 顺序
@@ -596,13 +672,13 @@ class WindowsWindow(IWindow):
 
     def get_size(self) -> tuple:
         """
-        获取窗口大小
+        获取窗口客户区大小（物理像素）
 
         Returns:
-            (width, height) 元组，表示窗口的宽度和高度
+            (width, height) 元组，表示客户区的物理宽度和高度
         """
         rect = wintypes.RECT()
-        if user32.GetWindowRect(self._hwnd, byref(rect)):
+        if user32.GetClientRect(self._hwnd, byref(rect)):
             width = rect.right - rect.left
             height = rect.bottom - rect.top
             return (width, height)
@@ -1494,18 +1570,28 @@ class WindowsWindow(IWindow):
         return 0
 
     def _on_get_min_max_info(self, lparam: int) -> int:
-        """WM_GETMINMAXINFO：应用用户尺寸约束（最大化矩形交给 WM_NCCALCSIZE）"""
+        """WM_GETMINMAXINFO：逻辑客户区约束 → 当前缩放下的物理外框约束
+
+        每次调用按当前总缩放与非客户区重新换算，DPI / 自定义缩放变化后
+        无需重设约束即可生效；最大化矩形交给 WM_NCCALCSIZE。
+        """
         info = cast(lparam, POINTER(MINMAXINFO)).contents
         constraints = self._size_constraints
         if constraints:
+            scale = self.get_total_scale()
+            chrome_width, chrome_height = self._chrome_size_delta()
+
+            def to_outer_px(logical: int, chrome: int) -> int:
+                return max(1, int(round(logical * scale))) + chrome
+
             if constraints["min_width"] > 0:
-                info.ptMinTrackSize.x = constraints["min_width"]
+                info.ptMinTrackSize.x = to_outer_px(constraints["min_width"], chrome_width)
             if constraints["min_height"] > 0:
-                info.ptMinTrackSize.y = constraints["min_height"]
+                info.ptMinTrackSize.y = to_outer_px(constraints["min_height"], chrome_height)
             if constraints["max_width"] > 0:
-                info.ptMaxTrackSize.x = constraints["max_width"]
+                info.ptMaxTrackSize.x = to_outer_px(constraints["max_width"], chrome_width)
             if constraints["max_height"] > 0:
-                info.ptMaxTrackSize.y = constraints["max_height"]
+                info.ptMaxTrackSize.y = to_outer_px(constraints["max_height"], chrome_height)
         return 0
 
     def _frameless_hit_test(self, lparam: int) -> int:
@@ -1556,10 +1642,10 @@ class WindowsWindow(IWindow):
         """设置窗口大小约束
 
         Args:
-            min_width: 最小宽度（0 表示无限制）
-            min_height: 最小高度（0 表示无限制）
-            max_width: 最大宽度（0 表示无限制）
-            max_height: 最大高度（0 表示无限制）
+            min_width: 最小客户区宽度（逻辑像素，0 表示无限制）
+            min_height: 最小客户区高度（逻辑像素，0 表示无限制）
+            max_width: 最大客户区宽度（逻辑像素，0 表示无限制）
+            max_height: 最大客户区高度（逻辑像素，0 表示无限制）
         """
         self._size_constraints = {
             "min_width": max(0, min_width),

@@ -112,8 +112,11 @@ class WindowSpec:
     阶段应用标题 / 逻辑尺寸 / 位置 / 图标与窗口装饰（标题栏、系统边框、
     圆角），避免创建后再逐个 setter 修改造成的闪现与冗余重排。
 
-    ``x`` / ``y`` 为逻辑像素屏幕坐标；两者都提供时生效，否则使用平台默认
-    位置（与历史行为一致）。``corner_radius`` 为逻辑像素。
+    ``width`` / ``height`` 为逻辑像素的客户区尺寸，平台按系统 DPI 与
+    ``scale_factor`` 换算为物理像素；``x`` / ``y`` 为逻辑像素的窗口左上角
+    屏幕坐标，两者都提供时生效，否则使用平台默认位置（与历史行为一致）。
+    ``corner_radius`` 为逻辑像素。``scale_factor`` 为自定义缩放因子
+    （默认 1.0），与系统 DPI 相乘后用于逻辑像素 ↔ 物理像素换算。
     """
 
     title: str
@@ -125,6 +128,7 @@ class WindowSpec:
     title_bar: bool = True
     frame: bool = True
     corner_radius: float = 0.0
+    scale_factor: float = 1.0
 
 
 class IRootHost(ABC):
@@ -275,11 +279,11 @@ class IWindow(ABC):
 
     @abstractmethod
     def set_size(self, width: int, height: int):
-        """设置窗口大小
+        """设置窗口客户区大小
 
         Args:
-            width: 宽度
-            height: 高度
+            width: 客户区宽度（逻辑像素；平台负责 DPI / 自定义缩放换算）
+            height: 客户区高度（逻辑像素；平台负责 DPI / 自定义缩放换算）
         """
         pass
 
@@ -294,28 +298,28 @@ class IWindow(ABC):
 
     @abstractmethod
     def get_size(self) -> tuple:
-        """获取窗口大小
+        """获取窗口客户区大小
 
         Returns:
-            (width, height) 元组，表示窗口宽度和高度
+            (width, height) 元组，表示客户区的物理像素宽度和高度
         """
         pass
 
     @abstractmethod
     def set_bounds(self, x: int, y: int, width: int, height: int):
-        """同时设置窗口位置和大小
+        """同时设置窗口位置和客户区大小
 
         Args:
-            x: X坐标
-            y: Y坐标
-            width: 宽度
-            height: 高度
+            x: 窗口左上角 X 坐标（逻辑像素，屏幕坐标）
+            y: 窗口左上角 Y 坐标（逻辑像素，屏幕坐标）
+            width: 客户区宽度（逻辑像素）
+            height: 客户区高度（逻辑像素）
         """
         pass
 
     @abstractmethod
     def get_client_rect(self) -> Rect:
-        """获取客户区矩形
+        """获取客户区矩形（逻辑像素）
 
         Returns:
             客户区矩形
@@ -563,10 +567,10 @@ class IWindow(ABC):
         """设置窗口大小约束
 
         Args:
-            min_width: 最小宽度（0表示无限制）
-            min_height: 最小高度（0表示无限制）
-            max_width: 最大宽度（0表示无限制）
-            max_height: 最大高度（0表示无限制）
+            min_width: 最小客户区宽度（逻辑像素，0 表示无限制）
+            min_height: 最小客户区高度（逻辑像素，0 表示无限制）
+            max_width: 最大客户区宽度（逻辑像素，0 表示无限制）
+            max_height: 最大客户区高度（逻辑像素，0 表示无限制）
         """
         pass
 

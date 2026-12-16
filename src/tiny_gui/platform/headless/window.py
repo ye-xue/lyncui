@@ -53,11 +53,18 @@ class HeadlessWindow(IWindow):
         *,
         spec: Optional[WindowSpec] = None,
     ):
+        initial_scale_factor = 1.0
         if spec is not None:
             title = spec.title
             width = spec.width
             height = spec.height
             icon_path = spec.icon_path
+            try:
+                initial_scale_factor = float(spec.scale_factor)
+            except (TypeError, ValueError):
+                initial_scale_factor = 1.0
+            if initial_scale_factor <= 0:
+                initial_scale_factor = 1.0
         # === 标识与根组件 ===
         self._hwnd: int = HeadlessWindow._next_handle
         HeadlessWindow._next_handle += 1
@@ -87,7 +94,7 @@ class HeadlessWindow(IWindow):
             self._title_bar_visible = bool(spec.title_bar)
             self._frame_visible = bool(spec.frame)
             self._corner_radius = max(0.0, float(spec.corner_radius))
-        self._scale_factor: float = 1.0
+        self._scale_factor: float = initial_scale_factor
         self._cursor: Optional[CursorType] = None
         self._cursor_override: Optional[CursorType] = None
         self._size_constraints: Optional[dict] = None
@@ -161,6 +168,7 @@ class HeadlessWindow(IWindow):
         self._record("set_position", x=x, y=y)
 
     def set_size(self, width: int, height: int):
+        """设置客户区大小（逻辑像素）"""
         old_w, old_h = self._width, self._height
         self._width = int(width)
         self._height = int(height)
@@ -173,10 +181,12 @@ class HeadlessWindow(IWindow):
         return (self._x, self._y)
 
     def get_size(self) -> tuple:
-        # 返回物理像素（与 Windows 实现一致）：logical * dpi_scale
-        return (int(self._width * self._dpi_scale), int(self._height * self._dpi_scale))
+        # 返回客户区物理像素（与 Windows 实现一致）：logical * dpi_scale * scale_factor
+        total_scale = self._dpi_scale * self._scale_factor
+        return (int(self._width * total_scale), int(self._height * total_scale))
 
     def set_bounds(self, x: int, y: int, width: int, height: int):
+        """设置窗口位置与客户区大小（逻辑像素）"""
         old_w, old_h = self._width, self._height
         self._x = x
         self._y = y
@@ -333,11 +343,12 @@ class HeadlessWindow(IWindow):
     def set_size_constraints(
         self, min_width: int = 0, min_height: int = 0, max_width: int = 0, max_height: int = 0
     ):
+        """设置客户区大小约束（逻辑像素）"""
         self._size_constraints = {
-            "min_width": min_width,
-            "min_height": min_height,
-            "max_width": max_width,
-            "max_height": max_height,
+            "min_width": max(0, int(min_width)),
+            "min_height": max(0, int(min_height)),
+            "max_width": max(0, int(max_width)),
+            "max_height": max(0, int(max_height)),
         }
         self._record("set_size_constraints")
 

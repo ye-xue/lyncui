@@ -9,6 +9,7 @@
 """
 
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -305,3 +306,79 @@ class TestWindowGeometryScale:
         total = win.get_total_scale()
         assert int(pw / total) == 400
         assert int(ph / total) == 320
+
+
+class TestWindowClientSizeSemantics:
+    """窗口尺寸按客户区语义换算：物理外框 = 客户区物理 + 非客户区装饰。"""
+
+    def _make_window(self, monkeypatch, *, dpi_scale=1.0, scale_factor=1.0, frameless=False):
+        from tiny_gui.platform.windows import window as win_mod
+
+        win = object.__new__(win_mod.WindowsWindow)
+        win._hwnd = 123
+        win._scale_factor = scale_factor
+        win._frameless = frameless
+        win._frame_visible = True
+        win._current_dpi = int(96 * dpi_scale)
+        win._fullscreen_state = None
+        monkeypatch.setattr(win, "get_dpi_scale", lambda: dpi_scale)
+        monkeypatch.setattr(
+            win_mod,
+            "_GetWindowLong",
+            lambda hwnd, index: 0x00CF0000 if index == win_mod.GWL_STYLE else 0,
+        )
+        captured = {}
+
+        def fake_adjust_for_dpi(rect_ref, style, has_menu, ex_style, dpi):
+            rect = rect_ref._obj
+            rect.left = 0
+            rect.top = 0
+            rect.right += 10
+            rect.bottom += 40
+            return 1
+
+        def fake_set_window_pos(hwnd, insert_after, x, y, w, h, flags):
+            captured["rect"] = (x, y, w, h)
+            return 1
+
+        def fake_get_client_rect(hwnd, ref):
+            rect = ref._obj
+            rect.left = 0
+            rect.top = 0
+            rect.right = 600
+            rect.bottom = 300
+            return 1
+
+        monkeypatch.setattr(
+            win_mod,
+            "user32",
+            SimpleNamespace(
+                AdjustWindowRectExForDpi=fake_adjust_for_dpi,
+                SetWindowPos=fake_set_window_pos,
+                GetClientRect=fake_get_client_rect,
+            ),
+        )
+        return win, captured
+
+    def test_set_size_expands_client_size_to_outer_window(self, monkeypatch):
+        win, captured = self._make_window(monkeypatch, dpi_scale=2.0, scale_factor=1.5)
+        win.set_size(200, 100)
+        # 客户区 200×3=600、100×3=300，外框各加 10 / 40
+        assert captured["rect"] == (0, 0, 610, 340)
+
+    def test_set_size_frameless_uses_client_size_directly(self, monkeypatch):
+        win, captured = self._make_window(
+            monkeypatch, dpi_scale=2.0, scale_factor=1.5, frameless=True
+        )
+        win.set_size(200, 100)
+        assert captured["rect"] == (0, 0, 600, 300)
+
+    def test_set_bounds_scales_position_and_expands_client_size(self, monkeypatch):
+        win, captured = self._make_window(monkeypatch, dpi_scale=2.0, scale_factor=1.5)
+        win.set_bounds(10, 20, 300, 150)
+        # 位置 10×3 / 20×3；客户区 300×3+10、150×3+40
+        assert captured["rect"] == (30, 60, 910, 490)
+
+    def test_get_size_returns_physical_client_size(self, monkeypatch):
+        win, _captured = self._make_window(monkeypatch, dpi_scale=2.0, scale_factor=1.5)
+        assert win.get_size() == (600, 300)

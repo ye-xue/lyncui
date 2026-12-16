@@ -67,6 +67,18 @@ class TestHeadlessWindowBehavior:
         assert window.get_size() == (300, 200)
         assert window.get_client_rect() == Rect(0, 0, 300, 200)
 
+    def test_size_constraints_record_logical_values(self):
+        window = self._window()
+        window.set_size_constraints(320, 240, 800, 600)
+        assert window.size_constraints == {
+            "min_width": 320,
+            "min_height": 240,
+            "max_width": 800,
+            "max_height": 600,
+        }
+        window.clear_size_constraints()
+        assert window.size_constraints is None
+
     def test_opacity_round_trip(self):
         window = self._window()
         assert window.set_opacity(0.5) is True

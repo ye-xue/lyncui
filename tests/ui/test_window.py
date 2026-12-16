@@ -204,6 +204,33 @@ class TestFinalizePlatformSetup:
         assert "enable_file_drop" in methods
 
 
+class TestSizeConstraintsPending:
+    """窗口约束在平台窗口未附加前暂存，attach 时统一下发（逻辑像素客户区）。"""
+
+    def test_constraints_set_before_attach_applied_on_attach(self, headless_runner):
+        win = Window(title="T", width=200, height=150)
+        win.set_size_constraints(320, 240, 1024, 768)
+
+        runner = headless_runner(win)
+
+        assert runner.headless_window.size_constraints == {
+            "min_width": 320,
+            "min_height": 240,
+            "max_width": 1024,
+            "max_height": 768,
+        }
+
+    def test_constraints_update_and_clear_forward_to_platform(self, headless_runner):
+        win = Window(title="T", width=200, height=150)
+        runner = headless_runner(win)
+
+        win.set_size_constraints(300, 200)
+        assert runner.headless_window.size_constraints["min_width"] == 300
+
+        win.clear_size_constraints()
+        assert runner.headless_window.size_constraints is None
+
+
 class TestWindowCornerRadius:
     """无边框窗口圆角：构造参数 / 属性转发 / 校验 / 平台下发"""
 

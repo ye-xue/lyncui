@@ -17,6 +17,7 @@ def test_window_spec_defaults_and_immutability():
     assert spec.title_bar is True
     assert spec.frame is True
     assert spec.corner_radius == 0.0
+    assert spec.scale_factor == 1.0
     with pytest.raises(FrozenInstanceError):
         spec.title = "X"  # type: ignore[misc]
 
@@ -62,3 +63,11 @@ def test_headless_window_spec_without_position_uses_default():
     assert window.get_position() == (100, 100)
     assert window.is_title_bar_visible() is True
     assert window.is_frame_visible() is True
+
+
+def test_headless_window_spec_applies_scale_factor():
+    spec = WindowSpec(title="Scaled", width=300, height=200, scale_factor=1.5)
+    window = HeadlessWindow(spec=spec)
+    assert window.get_scale_factor() == 1.5
+    # 物理客户区 = 逻辑 300×200 × 自定义缩放 1.5（默认 DPI 1.0）
+    assert window.get_size() == (450, 300)

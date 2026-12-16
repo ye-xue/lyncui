@@ -168,8 +168,8 @@ class Window(WindowPlatformFacade, Component, IRootHost):
         """
         Args:
             title: 窗口标题
-            width: 窗口宽度（逻辑像素）
-            height: 窗口高度（逻辑像素）
+            width: 窗口客户区宽度（逻辑像素）
+            height: 窗口客户区高度（逻辑像素）
             x: 窗口初始屏幕 X 坐标（逻辑像素；与 y 同时提供时生效）
             y: 窗口初始屏幕 Y 坐标（逻辑像素；与 x 同时提供时生效）
             child: 单个子组件
@@ -312,6 +312,9 @@ class Window(WindowPlatformFacade, Component, IRootHost):
 
         # ✅ 自定义缩放因子（1.0 为默认大小）
         self._scale_factor = 1.0
+        # 客户区大小约束（逻辑像素，四元组 min_w, min_h, max_w, max_h）；
+        # 平台窗口尚未附加时暂存，attach_platform 时统一下发
+        self._size_constraints_spec: Optional[Tuple[int, int, int, int]] = None
 
         # ✅ 强制重测标记（用于缩放后强制重新测量文本）
         self._force_remeasure = False
@@ -564,14 +567,10 @@ class Window(WindowPlatformFacade, Component, IRootHost):
             self._clear_measure_caches()
 
             # 4. 【核心修复】立即更新窗口的逻辑尺寸
-            # 获取当前的物理尺寸
-            physical_w, physical_h = self._platform_window.get_size()
-            dpi_scale = self._platform_window.get_dpi_scale()
-            total_scale = dpi_scale * value
-
-            # 计算新的逻辑尺寸
-            new_logical_w = int(physical_w / total_scale)
-            new_logical_h = int(physical_h / total_scale)
+            # 客户区物理尺寸不变，按新总缩放得到新的逻辑客户区尺寸
+            client_rect = self._platform_window.get_client_rect()
+            new_logical_w = int(client_rect.width)
+            new_logical_h = int(client_rect.height)
 
             # 只有当逻辑尺寸真正变化时才更新，避免无限循环
             if self.width != new_logical_w or self.height != new_logical_h:
@@ -687,6 +686,7 @@ class Window(WindowPlatformFacade, Component, IRootHost):
             title_bar=bool(self._title_bar),
             frame=bool(self._frame),
             corner_radius=self._corner_radius,
+            scale_factor=float(self._scale_factor),
         )
         platform_window = PlatformWindow(spec=spec)
 
@@ -747,11 +747,11 @@ class Window(WindowPlatformFacade, Component, IRootHost):
 
     def resize(self, width: int, height: int):
         """
-        调整窗口大小（自动应用 DPI 缩放）
+        调整窗口大小（自动应用 DPI 与自定义缩放）
 
         Args:
-            width: 逻辑宽度（像素）
-            height: 逻辑高度（像素）
+            width: 客户区逻辑宽度（像素）
+            height: 客户区逻辑高度（像素）
         """
         if self._platform_window is None:
             return
@@ -773,10 +773,10 @@ class Window(WindowPlatformFacade, Component, IRootHost):
         同时设置窗口位置和大小
 
         Args:
-            x: 新的 x 坐标（屏幕坐标）
-            y: 新的 y 坐标（屏幕坐标）
-            width: 新的宽度（像素）
-            height: 新的高度（像素）
+            x: 窗口左上角 x 坐标（逻辑像素屏幕坐标）
+            y: 窗口左上角 y 坐标（逻辑像素屏幕坐标）
+            width: 新的客户区宽度（逻辑像素）
+            height: 新的客户区高度（逻辑像素）
         """
         if self._platform_window is None:
             return
@@ -1258,6 +1258,8 @@ class Window(WindowPlatformFacade, Component, IRootHost):
             self._renderer = renderer
             self._owns_renderer = False
         platform_window.register_root_component(self)
+        if self._size_constraints_spec is not None:
+            platform_window.set_size_constraints(*self._size_constraints_spec)
         self.mount()
         self._platform_binding = previous
         self._platform_binding_owns_renderer = previous_owns

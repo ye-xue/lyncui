@@ -439,6 +439,26 @@ try:
     user32.GetSystemMetricsForDpi.restype = ctypes.c_int
 except AttributeError:  # pragma: no cover - 旧系统兜底
     pass
+# 客户区 ↔ 外框尺寸换算：优先按窗口 DPI 计算非客户区（Win10 1607+）
+try:
+    user32.AdjustWindowRectExForDpi.argtypes = [
+        ctypes.c_void_p,  # LPRECT
+        wintypes.DWORD,  # dwStyle
+        wintypes.BOOL,  # bMenu
+        wintypes.DWORD,  # dwExStyle
+        wintypes.UINT,  # dpi
+    ]
+    user32.AdjustWindowRectExForDpi.restype = wintypes.BOOL
+except AttributeError:  # pragma: no cover - 旧系统兜底
+    pass
+# 旧系统回退（使用进程 DPI 感知口径）
+user32.AdjustWindowRectEx.argtypes = [
+    ctypes.c_void_p,  # LPRECT
+    wintypes.DWORD,  # dwStyle
+    wintypes.BOOL,  # bMenu
+    wintypes.DWORD,  # dwExStyle
+]
+user32.AdjustWindowRectEx.restype = wintypes.BOOL
 # GDI 圆角区域：句柄是 64 位指针，必须声明 restype 防止截断
 gdi32.CreateRoundRectRgn.argtypes = [ctypes.c_int] * 6
 gdi32.CreateRoundRectRgn.restype = c_void_p
