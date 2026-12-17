@@ -1,6 +1,5 @@
 # 实现细节与示例（AGENTS.md 配套）
 
-> 最后校验：2026-11-14（tiny_gui 0.13.0）
 > 本文承接从 `agents.md` 移出的**代码示例、实现细节与对照表**。
 > **规则以 [AGENTS.md](../agents.md) 为准**；本文只解释"怎么做"和"为什么"。
 > 相关教程：[GUIDE_layout.md](GUIDE_layout.md)、[GUIDE_animation.md](GUIDE_animation.md)、
@@ -3266,4 +3265,4 @@ tasks = [run_in_background(fn=fetch, event_loop=loop) for _ in range(200)]
 
 ---
 
-**最后校验：** 2026-12-17（tiny_gui 0.22.2；Form / FormItem `label_width="auto"` 自动最宽标签；§29 后台任务线程/进程载体；§30 调度公平性）
+**最后校验：** 2026-12-17（Form / FormItem `label_width="auto"` 自动最宽标签；§29 后台任务线程/进程载体；§30 调度公平性）
