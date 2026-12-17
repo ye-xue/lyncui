@@ -300,8 +300,8 @@ if __name__ == "__main__":
 
 | 组件 | 用途 | 示例 |
 |------|------|------|
-| Form | 表单容器（值收集 / 校验 / 联动 / 提交 / Flutter 布局：label 默认在上，`label_width` 固定宽度） | `Form(initial_values={...}, on_finish=func, children=[FormItem(name="user", label="用户名", rules=[{"required": True}], child=Input())])`；`Form(label_width=96)` |
-| FormItem | 表单项（label / rules / help / extra / validate_status / label_width） | `FormItem(name="email", label="邮箱", rules=[{"type": "email"}], child=Input())`；`FormItem(..., label_width=80)` |
+| Form | 表单容器（值收集 / 校验 / 联动 / 提交 / Flutter 布局：label 默认在上，`label_width` 支持固定宽度与 `"auto"` 最宽标签自动宽度） | `Form(initial_values={...}, on_finish=func, children=[FormItem(name="user", label="用户名", rules=[{"required": True}], child=Input())])`；`Form(label_width=96)`；`Form(label_width="auto")` |
+| FormItem | 表单项（label / rules / help / extra / validate_status / label_width；`label_width="auto"` 取本项或所属 auto 表单的最宽标签） | `FormItem(name="email", label="邮箱", rules=[{"type": "email"}], child=Input())`；`FormItem(..., label_width=80)`；`FormItem(..., label_width="auto")` |
 | use_form | 表单实例（`reset_fields` / `validate_fields` / `set_fields_value`） | `form = use_form(); Form(form=form, ...)` |
 | FormList | 动态字段列表（增删 / 移动 / 清空 / 列表级规则 / NamePath） | `FormList(name="users", builder=lambda fields, ops: Column(children=[FormItem(name=f.name_path + ("name",), child=Input()) for f in fields]), rules=[{"min": 1}])`；`FormItem(name=("users", 0, "name"), ...)` |
 | Input | 文本输入（密码/多行/清除/字数/前缀后缀/附加区/撤销重做/校验态） | `Input(value="Hello", placeholder="请输入", allow_clear=True, max_length=20, show_count=True, status="error")`；`Input(addon_before="https://", addon_after=".com")` |

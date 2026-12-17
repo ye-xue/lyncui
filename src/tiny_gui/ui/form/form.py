@@ -1,7 +1,9 @@
 """Form / FormItem 表单体系（Flutter 风格布局）。
 
 - 布局：``FormItem`` 默认 label 在上、控件在下（``Column``）；传 ``label_width``
-  时 label 固定宽度、控件用 ``Expanded`` 占满剩余宽度（``Row`` 组合）。
+  数值时 label 固定宽度、控件用 ``Expanded`` 占满剩余宽度（``Row`` 组合）；
+  ``label_width="auto"`` 时同样在左侧显示 label，宽度自动取表单内最宽标签
+  （包含必填星号、冒号与标签间距），各表单项的控件从同一位置开始。
   栅格列（``label_col`` / ``wrapper_col``）已删除，列宽由 ``label_width`` 手动控制。
 - 值收集：字段控件（Input / Select / DatePicker / Checkbox / Switch / ...）由
   ``FormItem(name=..., child=...)`` 托管，控件 ``on_change`` 后自动回写表单值。
@@ -19,13 +21,15 @@
 import asyncio
 import copy
 import inspect
+import math
 import re
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union, cast
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Literal, Mapping, Optional, Sequence, Tuple, Union, cast
 
-from ...core import Curve
+from ...core import Curve, Font
 from ...core.animation import AnimationController
 from ...core.background import run_in_background
 from ...core.logger import logger
+from ...core.text_utils import estimate_text_width
 from ...theme import theme_manager
 from .._metrics import resolve_component_tokens
 from ..core import BoxConstraints, Component
@@ -60,6 +64,7 @@ __all__ = ["Form", "FormItem", "FormInstance", "use_form"]
 _MISSING = object()
 
 Rule = Union[Mapping[str, Any], Callable[[Any], Any]]
+LabelWidth = Union[float, Literal["auto"]]
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _URL_RE = re.compile(r"^(https?|ftp)://[^\s/$.?#].[^\s]*$", re.IGNORECASE)
@@ -67,6 +72,21 @@ _URL_RE = re.compile(r"^(https?|ftp)://[^\s/$.?#].[^\s]*$", re.IGNORECASE)
 
 def cast_optional_str(value: Any) -> Optional[str]:
     return None if value is None else str(value)
+
+
+def _normalize_label_width(value: Optional[Union[float, str]], owner: str) -> Optional[LabelWidth]:
+    """校验并归一化 ``label_width``：``None`` / 非负有限数值 / ``"auto"``。"""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        if value.strip().lower() == "auto":
+            return "auto"
+        raise ValueError(f"{owner}.label_width 仅支持非负有限数值或 'auto'，收到 {value!r}")
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{owner}.label_width 必须是非负有限数值或 'auto'，收到 {value!r}")
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(f"{owner}.label_width 必须是非负有限数值或 'auto'，收到 {value!r}")
+    return float(value)
 
 
 def _normalize_validator_result(result: Any) -> Optional[str]:
@@ -413,7 +433,7 @@ class FormItem(Component):
         required: Optional[bool] = None,
         dependencies: Optional[Sequence[NamePath]] = None,
         should_update: Optional[Callable[[Dict[str, Any]], bool]] = None,
-        label_width: Optional[float] = None,
+        label_width: Optional[Union[float, str]] = None,
         value_prop: Optional[str] = None,
         validate_on_change: bool = False,
         **kwargs,
@@ -430,7 +450,10 @@ class FormItem(Component):
             required: 是否显示必填星号（None 时由 rules 的 required 推导）
             dependencies: 依赖字段名列表（依赖变化时重新校验本项）
             should_update: 值变化后的刷新谓词；返回 True 时刷新本项反馈
-            label_width: 标签固定宽度（None 时继承 Form.label_width；None = label 在控件上方）
+            label_width: 标签宽度。数值 = 固定宽度；None = 继承 Form.label_width；
+                ``"auto"`` = 自动宽度（在 Form(label_width="auto") 内与其它自动项共享
+                最宽标签宽度；单独设置时取本项最宽标签）。None 且未继承数值/auto 时
+                label 在控件上方。
             value_prop: 控件值属性名（None 自动识别 value / checked）
             validate_on_change: 用户修改后是否立即校验（默认 False，提交时校验）
         """
@@ -447,7 +470,8 @@ class FormItem(Component):
         self._required_override: Optional[bool] = None
         self._dependencies: List[NormalizedNamePath] = []
         self._should_update: Optional[Callable[[Dict[str, Any]], bool]] = None
-        self._label_width: Optional[float] = None
+        self._label_width: Optional[LabelWidth] = None
+        self._natural_label_width_cache: Optional[Tuple[Any, Tuple[Any, ...], float]] = None
         self._value_prop = value_prop
         self._validate_on_change = bool(validate_on_change)
 
@@ -552,6 +576,7 @@ class FormItem(Component):
             return
         self._label = value
         self._label_text.text = f"{value}:" if value is not None else ""
+        self._natural_label_width_cache = None
         self.request_layout()
 
     @property
@@ -641,20 +666,13 @@ class FormItem(Component):
         self._should_update = value
 
     @property
-    def label_width(self) -> Optional[float]:
-        """标签固定宽度（None 时继承 Form.label_width；None = label 在控件上方）。"""
+    def label_width(self) -> Optional[Union[float, str]]:
+        """显式标签宽度：``None`` 继承 Form；数值固定宽度；``"auto"`` 自动宽度。"""
         return self._label_width
 
     @label_width.setter
-    def label_width(self, value: Optional[float]):
-        if value is None:
-            normalized: Optional[float] = None
-        else:
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise TypeError(f"FormItem.label_width 必须是非负有限数值，收到 {value!r}")
-            if value < 0 or value != value or value == float("inf"):
-                raise ValueError(f"FormItem.label_width 必须是非负有限数值，收到 {value!r}")
-            normalized = float(value)
+    def label_width(self, value: Optional[Union[float, str]]):
+        normalized = _normalize_label_width(value, "FormItem")
         if self._label_width == normalized:
             return
         self._label_width = normalized
@@ -925,11 +943,74 @@ class FormItem(Component):
 
     # ==================== 布局结构 ====================
 
+    def _show_required_mark(self) -> bool:
+        return bool(self.required and self._label is not None and self._required_mark_enabled())
+
+    def _measure_label_width(self) -> float:
+        """量取本项标签所需宽度（星号 + 间距 + 文本 + 冒号），按主题动态计算。
+
+        与渲染同源：走 ``measure_context().measure_text`` 精确测量；无渲染器时
+        按 ``estimate_text_width`` 估算。结果向上取整并保留 1px 亚像素余量，
+        避免 Row 按整数分配列宽后标签被挤出；按 (主题, 文本, 必填星号,
+        label_gap) 缓存。
+        """
+        if self._label is None:
+            return 0.0
+        theme = theme_manager.current_theme
+        tokens = resolve_component_tokens("FormItem")
+        label_gap = int(tokens["label_gap"])
+        show_mark = self._show_required_mark()
+        cache_key = (id(theme), self._label_text.text, show_mark, label_gap)
+        cached = self._natural_label_width_cache
+        if cached is not None and cached[0] is theme and cached[1] == cache_key:
+            return cached[2]
+
+        text = str(self._label_text.text)
+        measured = False
+        width = 0.0
+        with self.measure_context() as ctx:
+            if ctx is not None:
+                try:
+                    label_font = Font(
+                        size=self._label_text.effective_font_size,
+                        weight=theme.font_weight_normal,
+                    )
+                    width = float(ctx.measure_text(text, label_font)[0])
+                    if show_mark:
+                        star_font = Font(
+                            size=self._required_mark.effective_font_size,
+                            weight=theme.font_weight_normal,
+                        )
+                        star_width = float(ctx.measure_text("*", star_font)[0])
+                        width += star_width + label_gap
+                    measured = True
+                except Exception as exc:  # noqa: BLE001 - 测量失败与 Text 一致回退估算
+                    logger.warning("[FormItem] 标签宽度测量失败，回退到估算: %s", exc)
+        if not measured:
+            label_font_size = self._label_text.effective_font_size
+            width = float(max(label_font_size, estimate_text_width(text, label_font_size)))
+            if show_mark:
+                star_font_size = self._required_mark.effective_font_size
+                width += max(star_font_size, estimate_text_width("*", star_font_size)) + label_gap
+        result = float(math.ceil(width)) + 1.0
+        if measured:
+            # 只缓存渲染器的精确测量；构造期无渲染器时的估算值待挂载后重算，
+            # 避免把不精确的估算列宽固化下来。
+            self._natural_label_width_cache = (theme, cache_key, result)
+        return result
+
     def _current_label_width(self) -> Optional[float]:
-        if self._label_width is not None:
-            return self._label_width
-        if self._form is not None:
-            return self._form.label_width
+        """当前生效的标签宽度：显式数值 > Form 的 auto 共享宽度 / 固定宽度 > 本项 auto。"""
+        if self._label_width is not None and self._label_width != "auto":
+            return float(self._label_width)
+        form = self._form
+        if form is not None and form.label_width == "auto":
+            return form._resolve_auto_label_width()  # noqa: SLF001 - 同一模块协作
+        if self._label_width == "auto":
+            return self._measure_label_width()
+        if form is not None:
+            inherited = form.label_width
+            return None if inherited is None else float(inherited)
         return None
 
     def _structure_signature(self) -> Tuple[Any, ...]:
@@ -997,13 +1078,14 @@ class FormItem(Component):
             main_axis_size=MainAxisSize.MAX,
         )
 
-    def _rebuild_root_if_needed(self) -> None:
+    def _rebuild_root_if_needed(self, *, _in_layout: bool = False) -> None:
         if not hasattr(self, "_root"):
             # 构造期：属性 setter 先于首次 build_root 执行，结构在 __init__ 末尾统一构建
             self._built_signature = None
             return
         if self._structure_signature() == self._built_signature:
-            self.request_layout()
+            if not _in_layout:
+                self.request_layout()
             return
         old_root = self._root
         for piece in (self._control, self._help_reveal, self._extra_text, self._label_text, self._required_mark):
@@ -1011,12 +1093,18 @@ class FormItem(Component):
                 piece.parent.detach_child(piece)
         self._root = self._build_root()
         self.replace_child(old_root, self._root)
-        self.request_layout()
+        if not _in_layout:
+            self.request_layout()
 
     def get_preferred_size(self) -> Tuple[float, float]:
         return self._root.get_preferred_size()
 
     def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
+        # Form(label_width="auto") 的共享宽度由兄弟项共同决定：标签 / 必填 / 主题 /
+        # 表单默认值变化后，在本项布局前同步结构（同宽时零开销，不重复排布局）。
+        # 固定宽度时签名不会变化，保持原有路径。
+        if self._structure_signature() != self._built_signature:
+            self._rebuild_root_if_needed(_in_layout=True)
         width, height = self._root.layout(constraints)
         self._root.set_bounds_internal(0, 0, width, height)
         self.width, self.height = constraints.constrain(width, height)
@@ -1030,6 +1118,8 @@ class FormItem(Component):
     def on_mount(self) -> None:
         super().on_mount()
         theme_manager.add_listener(self._on_theme_changed)
+        # 挂载前无渲染器时的估算宽度不可复用：挂载后重新测量
+        self._natural_label_width_cache = None
         form = self._find_form()
         if form is not None:
             form._register_item(self)  # noqa: SLF001 - 同一模块协作
@@ -1051,6 +1141,7 @@ class FormItem(Component):
     def _on_theme_changed(self, theme_name: str) -> None:
         """主题切换：label/body 间距在 _build_root 烘焙进 Column/Row，重建根结构（B3-6）。"""
         self._built_signature = None
+        self._natural_label_width_cache = None
         self._rebuild_root_if_needed()
 
     def _find_form(self) -> Optional["Form"]:
@@ -1120,7 +1211,7 @@ class Form(Column):
         self,
         children: Optional[List[Component]] = None,
         initial_values: Optional[Mapping[str, Any]] = None,
-        label_width: Optional[float] = None,
+        label_width: Optional[Union[float, str]] = None,
         required_mark: bool = True,
         on_values_change: Optional[Callable[[Dict[str, Any], Dict[str, Any]], None]] = None,
         on_finish: Optional[Callable[[Dict[str, Any]], None]] = None,
@@ -1134,7 +1225,9 @@ class Form(Column):
         Args:
             children: FormItem 列表
             initial_values: 字段初始值（首次注册时写入对应控件）
-            label_width: 标签固定宽度（None = label 在控件上方；数值 = label 在左侧）
+            label_width: 标签宽度。None = label 在控件上方；数值 = 固定宽度在左侧；
+                ``"auto"`` = 在左侧并自动取表单内最宽标签所需的宽度（含必填星号、
+                冒号与标签间距），所有自动项共享列宽，控件从同一位置开始。
             required_mark: 是否显示必填星号
             on_values_change: 用户修改字段后的回调，参数为 (changed, all_values)
             on_finish: ``submit()`` 校验通过后的回调，参数为 values
@@ -1165,7 +1258,8 @@ class Form(Column):
         # Form.List 注册：路径 → 列表值占位（FormList 实例由 form_list 维护）
         self._list_values: Dict[NormalizedNamePath, List[Any]] = {}
         self._list_registrations: List[Tuple[NormalizedNamePath, "FormList"]] = []
-        self._label_width: Optional[float] = None
+        self._label_width: Optional[LabelWidth] = None
+        self._auto_label_width_cache: Optional[Tuple[Any, Tuple[Any, ...], float]] = None
         self.label_width = label_width
         self._required_mark = bool(required_mark)
         self._on_values_change = on_values_change
@@ -1186,11 +1280,13 @@ class Form(Column):
         return self._form_instance
 
     @property
-    def label_width(self) -> Optional[float]:
-        """标签固定宽度（None = label 在控件上方；数值 = label 在左侧）。
+    def label_width(self) -> Optional[Union[float, str]]:
+        """标签宽度：None / 数值（固定宽度）/ ``"auto"``（自动最宽标签宽度）。
 
         未显式指定时读取 Form 组件 token ``label_width``；``0`` 表示标签在控件上方
         （与 ``None`` 等价，方便只通过 components 覆盖表达「统一左侧标签」）。
+        ``"auto"`` 与数值一样启用左侧标签，仅表单项未显式指定数值宽度时参与
+        共享宽度计算（显式 ``label_width=数值`` 的项保持固定列宽、不影响共享值）。
         """
         if self._label_width is not None:
             return self._label_width
@@ -1198,21 +1294,55 @@ class Form(Column):
         return token_width if token_width > 0 else None
 
     @label_width.setter
-    def label_width(self, value: Optional[float]):
-        if value is None:
-            normalized: Optional[float] = None
-        else:
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise TypeError(f"Form.label_width 必须是非负有限数值，收到 {value!r}")
-            if value < 0 or value != value or value == float("inf"):
-                raise ValueError(f"Form.label_width 必须是非负有限数值，收到 {value!r}")
-            normalized = float(value)
+    def label_width(self, value: Optional[Union[float, str]]):
+        normalized = _normalize_label_width(value, "Form")
         if self._label_width == normalized:
             return
         self._label_width = normalized
+        self._auto_label_width_cache = None
         for item in self._items:
             item._on_form_defaults_changed()  # noqa: SLF001
         self.request_layout()
+
+    def _resolve_auto_label_width(self) -> float:
+        """``label_width="auto"`` 的共享列宽：表单内自动项标签宽度的最大值。
+
+        仅统计未显式设数值宽度且当前可见的表单项；每项量取自带冒号标签文本、
+        可见必填星号与星号间距（``FormItem.label_gap``）。按成员与输入签名缓存，
+        标签、必填态、成员、主题或间距变化后下次读取自动重算。
+        """
+        theme = theme_manager.current_theme
+        label_gap = int(resolve_component_tokens("FormItem")["label_gap"])
+        members = [
+            item
+            for item in self._items
+            if (item._label_width is None or item._label_width == "auto") and item.visible
+        ]
+        key = (
+            label_gap,
+            tuple(
+                (id(item), item._label_width == "auto", item._label_text.text, item._show_required_mark())
+                for item in members
+            ),
+        )
+        cached = self._auto_label_width_cache
+        if cached is not None and cached[0] is theme and cached[1] == key:
+            return cached[2]
+        widths = [item._measure_label_width() for item in members]
+        width = max(widths, default=0.0)
+        # 仅当每个成员都取到了渲染器精确测量结果时才缓存共享宽度；
+        # 有成员回退到估算（无渲染器 / 测量异常）时每次重算，待渲染器可用后自动纠正。
+        precise = all(
+            item._label is None
+            or (
+                item._natural_label_width_cache is not None
+                and item._natural_label_width_cache[0] is theme
+                and item._natural_label_width_cache[2] == member_width
+            )
+            for item, member_width in zip(members, widths)
+        )
+        self._auto_label_width_cache = (theme, key, width) if precise else None
+        return width
 
     @property
     def required_mark(self) -> bool:
@@ -1558,6 +1688,8 @@ class Form(Column):
     def on_mount(self) -> None:
         super().on_mount()
         theme_manager.add_listener(self._on_theme_changed)
+        # 估算值不得跨挂载复用（例如挂载前先手工 layout 过 auto 表单）
+        self._auto_label_width_cache = None
         self._form_instance._attach(self)  # noqa: SLF001 - 重新挂载时恢复实例绑定
 
     def on_unmount(self) -> None:

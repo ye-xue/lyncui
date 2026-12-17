@@ -2698,7 +2698,7 @@ Text(text=create_memo(lambda: "✓" if is_selected(item) else ""))
 | 组件 | 0.13 公共面 |
 |:---|:---|
 | Dropdown | `child`（触发器）+ `menu`（列表或 `{"items": [...]}`）+ `trigger`（单值或序列） |
-| Form / FormItem | `Form(form=)`；`label_width`（固定标签宽度；None = label 在控件上方） |
+| Form / FormItem | `Form(form=)`；`label_width`（固定标签宽度 / `"auto"` 自动取最宽标签；None = label 在控件上方） |
 | Table | `bordered=False` 默认；`row_selection`（dict / `TableRowSelection`，受控 `selected_row_keys`） |
 | Tabs | `type`（line / card / editable-card）、`tab_bar_extra_content`、`TabItem.children`、`on_edit(key, action)` |
 | Modal | `window.modal.confirm({...})` 配置对象 + 关键字调用；`ok_type` / `ok_button_props` / `cancel_button_props` / `confirm_loading` / `footer` |
@@ -3024,6 +3024,21 @@ logging.warning("something happened")
   行字段命名为 `field.name_path + ("field",)`，挂载时注册、卸载时注销，不产生重复字段。
 - **列表级规则**：`rules=[{"required": True}, {"min": 1}, {"max": 10}, validator]` 由
   `Form.validate_fields()` 汇总；空列表也参与 min/max/len 比较（独立于字段规则的空值跳过语义）。
+
+### Form / FormItem 的 `label_width`
+
+| 取值 | 布局 |
+|:---|:---|
+| `None`（默认，或主题 token `Form.label_width=0`） | label 在控件上方（`Column`），控件占满整行 |
+| 非负数值（如 `96`） | label 固定宽度在左侧、右对齐；控件用 `Expanded` 占满剩余宽度 |
+| `"auto"`（表单级） | 左侧标签；列宽 = 表单内所有未固定数值宽度的表单项中，最宽标签所需宽度（含可见必填星号、星号间距、冒号与 1px 取整余量），逐帧保持同宽，各控件左缘对齐 |
+| `"auto"`（单项） | 在普通表单中取本项标签宽度；在 `Form(label_width="auto")` 中与该表单其它自动项共享最宽宽度 |
+
+- `FormItem(label_width=数值)` 始终优先：固定为该数值，不参与共享列宽计算；`label_width=None` 继承表单设置。
+- 标签宽度按渲染器 `measure_text` 实测（无渲染器 / headless 用确定性测量；度量失败回退 `estimate_text_width` 估算），随标签文本（含响应式绑定）、`required` / `Form.required_mark`、主题与表单默认值即时重算；增删成员后自动收缩 / 扩展。
+- 无标签项不占标签列（控件仍占满整行，不对齐到有标签项的控件列）；表单级 `label_width` 可在 `"auto"` / 数值 / `None` 间运行期切换，也支持响应式绑定。
+- `label_width="auto"` 的自动列宽没有内置上限：父约束过窄时由 `Row` / `Expanded` 的约束取交集裁切（必要时给内容加 `ListView` / 设置合理的 `max_width`）。
+- 演示见 `examples/form/demo_form.py`（自动宽度 + 全量输入组件）。
 
 ## 26. Table 树形行模型
 
