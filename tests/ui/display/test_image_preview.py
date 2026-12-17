@@ -4,7 +4,7 @@ import base64
 from typing import Iterator
 
 from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Image, PreviewGroup, Text, Window
+from tiny_gui.ui import CloseButton, Image, PreviewGroup, Text, Window
 from tiny_gui.ui._metrics import resolve_component_tokens
 from tiny_gui.ui.display.image import _PreviewActionButton
 
@@ -32,7 +32,7 @@ def _find_control(root, key: str):
         (
             c
             for c in _walk(root)
-            if isinstance(c, _PreviewActionButton)
+            if isinstance(c, (_PreviewActionButton, CloseButton))
             and c.key is not None
             and c.key.value == key
         ),

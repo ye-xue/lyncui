@@ -745,7 +745,8 @@ def test_tag_spacing_parity(theme_name):
     cx, cy, cw, ch = close_tag._close_rect
     assert (cw, ch) == (metrics["close_size"], metrics["close_size"])
     assert cx == pytest.approx(close_tag.width - metrics["padding_x"] - metrics["close_size"])
-    assert close_tag._close_icon.size == metrics["close_size"]
+    assert close_tag._close_button is not None
+    assert close_tag._close_button.size == metrics["close_size"]
 
 
 def test_alert_spacing_parity(theme_name):

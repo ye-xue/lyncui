@@ -233,7 +233,7 @@ class TestDrawerFocusAndEsc:
 
         drawer.show()
         runner.pump_frame()
-        assert win.focus_manager.get_focused() is drawer
+        assert win.focus_manager.get_focused() is drawer._close_button
 
         drawer.hide()
         runner.pump_frame()
@@ -246,8 +246,8 @@ class TestDrawerFocusAndEsc:
         page.add_child(drawer)
         win, runner = _make_window(headless_runner, page)
 
-        # 打开即把焦点移入抽屉（抽屉自身即可聚焦的关闭件）
-        assert win.focus_manager.get_focused() is drawer
+        # 打开即把焦点移入抽屉关闭件（CloseButton）
+        assert win.focus_manager.get_focused() is drawer._close_button
 
         page_key_events = []
         page.on(EventType.KEY_DOWN, lambda event: page_key_events.append(event))
@@ -264,7 +264,7 @@ class TestDrawerFocusAndEsc:
         drawer = Drawer(open=open_sig, on_close=lambda event: set_open(False))
         win, runner = _make_window(headless_runner, Column(children=[drawer]))
         assert drawer._visible is True
-        assert win.focus_manager.get_focused() is drawer
+        assert win.focus_manager.get_focused() is drawer._close_button
 
         runner.dispatch_key(EventType.KEY_DOWN, _ESC)
         runner.pump_frame()
@@ -276,7 +276,7 @@ class TestDrawerFocusAndEsc:
     def test_keyboard_disabled_does_not_handle_esc(self, headless_runner):
         drawer = Drawer(title="抽屉", open=True, keyboard=False)
         win, runner = _make_window(headless_runner, Column(children=[drawer]))
-        assert win.focus_manager.get_focused() is drawer
+        assert win.focus_manager.get_focused() is drawer._close_button
 
         runner.dispatch_key(EventType.KEY_DOWN, _ESC)
         runner.pump_frame()

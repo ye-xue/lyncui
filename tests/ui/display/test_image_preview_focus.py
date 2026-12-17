@@ -12,7 +12,7 @@ from typing import Iterator
 
 from tiny_gui.core.events import EventType
 from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button, Column, Image, PreviewGroup, Text, Window
+from tiny_gui.ui import Button, CloseButton, Column, Image, PreviewGroup, Text, Window
 from tiny_gui.ui.display.image import _PreviewActionButton
 
 PNG_1X1 = base64.b64decode(
@@ -41,7 +41,7 @@ def _walk(component) -> Iterator[object]:
 def _find_control(root, key: str):
     for component in _walk(root):
         if (
-            isinstance(component, _PreviewActionButton)
+            isinstance(component, (_PreviewActionButton, CloseButton))
             and component.key is not None
             and component.key.value == key
         ):
@@ -76,7 +76,7 @@ def _focused_overlay_controls(win):
     return [
         component
         for component in win.focus_manager.focus_order()
-        if isinstance(component, _PreviewActionButton)
+            if isinstance(component, (_PreviewActionButton, CloseButton))
     ]
 
 
@@ -91,7 +91,7 @@ class TestImagePreviewFocus:
             focused = win.focus_manager.get_focused()
             assert focused is not None
             assert _is_inside(focused, mask)
-            assert isinstance(focused, _PreviewActionButton)
+            assert isinstance(focused, (_PreviewActionButton, CloseButton))
         finally:
             runner.teardown()
 

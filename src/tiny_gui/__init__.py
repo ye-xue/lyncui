@@ -60,6 +60,7 @@ from .ui import (
     Button,
     Center,
     Checkbox,
+    CloseButton,
     Column,
     Component,
     Container,
@@ -197,6 +198,7 @@ __all__ = [
     # 常用展示组件
     "Text",
     "Button",
+    "CloseButton",
     # 常用表单组件
     "FormList",
     "Input",

@@ -19,6 +19,7 @@ from ..attributes import color_attr, reactive_attr
 from ..core import BoxConstraints, Component
 from ..enums import ImageFit
 from ..layouts import Wrap
+from .close_button import CloseButton
 from .icon import Icon
 
 
@@ -629,6 +630,7 @@ class _ImagePreviewPanel(Component):
             self.add_child(child)
 
     def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
+        self._sync_close_button_style()
         tokens = resolve_component_tokens("PreviewGroup")
         width = (
             constraints.max_width
@@ -690,6 +692,24 @@ class _ImagePreviewPanel(Component):
         )
         return (self.width, self.height)
 
+    def _sync_close_button_style(self) -> None:
+        """预览关闭件走通用 CloseButton：按 PreviewGroup token 实时同步圆形操作件样式。"""
+        close_btn = self._close_btn
+        if not isinstance(close_btn, CloseButton):
+            return
+        tokens = resolve_component_tokens("PreviewGroup")
+        box = float(tokens["preview_control_size"])
+        close_btn.size = float(tokens["preview_control_icon_size"])
+        close_btn.box_size = box
+        close_btn.radius = box / 2.0
+        close_btn.color = tokens["preview_operation_color"]
+        close_btn.hover_color = tokens["preview_operation_color"]
+        close_btn.active_color = tokens["preview_operation_color"]
+        close_btn.disabled_color = tokens["preview_operation_color_disabled"]
+        close_btn.background = tokens["preview_operation_bg"]
+        close_btn.hover_background = tokens["preview_operation_bg_hover"]
+        close_btn.active_background = tokens["preview_operation_bg"]
+
     def render(self, context: IGraphicsContext):
         for child in self._children:
             child.paint(context)
@@ -743,7 +763,7 @@ def _show_image_preview(
     if window is None or not sources:
         return
     from ..feedback.modal import ModalMask
-    from .icons import Close, Left, Right
+    from .icons import Left, Right
     from .text import Text
 
     manager = getattr(window, "focus_manager", None)
@@ -790,8 +810,17 @@ def _show_image_preview(
         on_click=lambda e: apply(state["index"] + 1),
         key="preview-next",
     )
-    close_btn = _PreviewActionButton(
-        Close(size=icon_size),
+    close_btn = CloseButton(
+        size=icon_size,
+        box_size=float(tokens["preview_control_size"]),
+        radius=float(tokens["preview_control_size"]) / 2.0,
+        color=tokens["preview_operation_color"],
+        hover_color=tokens["preview_operation_color"],
+        active_color=tokens["preview_operation_color"],
+        disabled_color=tokens["preview_operation_color_disabled"],
+        background=tokens["preview_operation_bg"],
+        hover_background=tokens["preview_operation_bg_hover"],
+        active_background=tokens["preview_operation_bg"],
         on_click=close_preview,
         key="preview-close",
     )

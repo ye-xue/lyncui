@@ -262,9 +262,9 @@ class TestModalMetrics:
         inner_header = header._children[0]
         assert inner_header._children[1].preferred_width == 12  # title_icon_gap
         # antd 关闭按钮 32 盒 / 图标 fontSizeLG(16)
-        close_box = header._children[1]
-        assert close_box.preferred_width == 32
-        assert close_box._children[0].size == 16  # close_size
+        close_button = header._children[1]
+        assert close_button.get_preferred_size() == (32, 32)
+        assert close_button.size == 16  # close_size
         footer = body._children[4]
         assert footer._children[1].preferred_width == 8  # footer_gap
 

@@ -167,7 +167,9 @@ class TestDrawerCloseButtonAndSlots:
             bx, by, size = d._close_button_rect()
             x, y = int(ax + bx + size / 2), int(ay + by + size / 2)
             runner.dispatch_mouse(EventType.MOUSE_DOWN, x, y)
-            assert d._close_pressed is True
+            close = d._close_button
+            assert close is not None
+            assert close._pressed is True
             assert d._visible is True
             tokens = resolve_component_tokens("Drawer")
             assert tokens["close_bg"] != tokens["close_bg_active"]
@@ -182,7 +184,7 @@ class TestDrawerCloseButtonAndSlots:
             assert active
 
             runner.dispatch_mouse(EventType.MOUSE_UP, x, y)
-            assert d._close_pressed is False
+            assert close._pressed is False
             assert d._visible is False
         finally:
             runner.teardown()
@@ -197,9 +199,11 @@ class TestDrawerCloseButtonAndSlots:
             bx, by, size = d._close_button_rect()
             x, y = int(ax + bx + size / 2), int(ay + by + size / 2)
             runner.dispatch_mouse(EventType.MOUSE_DOWN, x, y)
-            assert d._close_pressed is True
+            close = d._close_button
+            assert close is not None
+            assert close._pressed is True
             runner.dispatch_mouse(EventType.MOUSE_UP, x - 100, y)
-            assert d._close_pressed is False
+            assert close._pressed is False
             assert d._visible is True
         finally:
             runner.teardown()

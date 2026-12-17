@@ -100,27 +100,23 @@ class TestTabsClosable:
         try:
             theme = theme_manager.current_theme
             title = tabs._tab_titles[0]
+            close_button = title._close_button
+            assert close_button is not None
 
-            def close_lines():
-                ctx = runner.pump_frame()
-                return [
-                    c
-                    for c in ctx.find_calls("draw_line")
-                    if abs(c["x2"] - c["x1"]) == abs(c["y2"] - c["y1"]) and abs(c["x2"] - c["x1"]) < 12
-                ]
-
-            lines = close_lines()
-            assert len(lines) == 2
-            assert all(c["color"] == theme.text_tertiary for c in lines)
+            runner.pump_frame()
+            assert close_button._icon.color == theme.text_tertiary
 
             title._close_hovered = True
             title.request_repaint()
             runner.pump_frame()  # render 同步目标并启动 0.3s 颜色过渡
             for _ in range(30):
                 win.animation_manager._process_frame(1 / 60)
-            lines = close_lines()
-            assert len(lines) == 2
-            assert all(c["color"] == theme.text for c in lines)
+            runner.pump_frame()
+            assert close_button._icon.color == theme.text
+            # 行内关闭件无 hover 底：背景始终透明
+            assert close_button.background is None
+            assert close_button.hover_background is None
+            assert close_button.active_background is None
         finally:
             runner.teardown()
 

@@ -162,32 +162,42 @@ class TestNotificationView:
         n.remove_item(5)
         assert len(n.items) == 1
 
-    def test_hover_close_removes_item(self):
-        n = Notification()
-        n.add_item(NotificationItem(title="标题", on_close=lambda: None))
+    def test_hover_close_removes_item(self, mounted_notice):
+        n, _win, runner, _pending = mounted_notice()
+        item = NotificationItem(title="标题", on_close=lambda: None)
+        n.add_item(item)
         n.layout(_CONSTRAINTS)
-        event = _mouse(n, *_close_point(n, n.items[0]), EventType.MOUSE_DOWN)
-        n._handle_mouse_move(event)
-        assert n._hovered_close == 0
-        n._handle_mouse_down(event)
-        assert n._pressed_close == 0
-        assert len(n.items) == 1
-        n._handle_mouse_up(_mouse(n, *_close_point(n, n.items[0]), EventType.MOUSE_UP))
+        _step(n, 0.3)
+        abs_x, abs_y = n.get_absolute_position()
+        close_x, close_y = _close_point(n, item)
+        point = (int(abs_x + close_x), int(abs_y + close_y))
+        button = n._close_buttons[item]
 
+        runner.move_mouse(*point)
+        assert button._hovered is True
+
+        runner.click(*point)
+        assert item.closing is True
+        _step(n, 0.3)
         assert n.items == []
 
     def test_close_pressed_active_bg_then_release_closes(self, mounted_notice):
         from tiny_gui.ui._metrics import resolve_component_tokens
 
         n, _win, runner, _pending = mounted_notice()
-        n.add_item(NotificationItem(title="标题"))
+        item = NotificationItem(title="标题")
+        n.add_item(item)
         n.layout(_CONSTRAINTS)
         _step(n, 0.3)
-        point = _close_point(n, n.items[0])
-        n._handle_mouse_move(_mouse(n, *point))
-        n._handle_mouse_down(_mouse(n, *point, EventType.MOUSE_DOWN))
-        assert n._pressed_close == 0
-        assert len(n.items) == 1
+        abs_x, abs_y = n.get_absolute_position()
+        close_x, close_y = _close_point(n, item)
+        x, y = int(abs_x + close_x), int(abs_y + close_y)
+        button = n._close_buttons[item]
+        runner.move_mouse(x, y)
+        assert button._hovered is True
+        runner.dispatch_mouse(EventType.MOUSE_DOWN, x, y)
+        assert button._pressed is True
+        assert item.closing is False
 
         tokens = resolve_component_tokens("Notification")
         ctx = runner.pump_frame()
@@ -201,15 +211,16 @@ class TestNotificationView:
         assert active
 
         # 移出后释放：取消 active，不关闭条目
-        n._handle_mouse_move(_mouse(n, point[0] - 200, point[1]))
-        assert n._pressed_close == -1
-        n._handle_mouse_up(_mouse(n, point[0] - 200, point[1], EventType.MOUSE_UP))
-        assert len(n.items) == 1
+        runner.move_mouse(x - 200, y)
+        assert button._pressed is False
+        runner.dispatch_mouse(EventType.MOUSE_UP, x - 200, y)
+        assert item.closing is False
 
         # 再次按下并原地释放：关闭
-        n._handle_mouse_down(_mouse(n, *point, EventType.MOUSE_DOWN))
-        n._handle_mouse_up(_mouse(n, *point, EventType.MOUSE_UP))
-        assert n.items[0].closing is True
+        runner.move_mouse(x, y)
+        runner.dispatch_mouse(EventType.MOUSE_DOWN, x, y)
+        runner.dispatch_mouse(EventType.MOUSE_UP, x, y)
+        assert item.closing is True
 
     def test_no_timer_dependency(self):
         # C1c：视图不再自行调度/清理定时器
@@ -357,11 +368,9 @@ class TestNotificationPositioning:
         # 关闭件中心 = (width - close_inset, padding_top + icon_size/2)
         close_x = n._origin_x + n.width - metrics["close_inset"]
         close_y = n._origin_y + metrics["padding_top"] + metrics["icon_size"] / 2
-        event = MagicMock()
-        event.local_x = close_x
-        event.local_y = close_y
-        n._handle_mouse_move(event)
-        assert n._hovered_close == 0
+        item = n.items[0]
+        assert n._close_at(close_x, close_y) == 0
+        assert n.find_component_at(close_x, close_y) is n._close_buttons[item]
 
 
 class TestNotificationMotion:
@@ -559,18 +568,16 @@ class TestNotificationMotion:
         n.layout(_CONSTRAINTS)
         assert all(item.motion.target.clip == 0 for item in n.items)
 
-    def test_click_does_not_require_hover_and_ignores_stale_index(self, mounted_notice):
+    def test_click_does_not_require_hover(self, mounted_notice):
         n, _, runner, _ = mounted_notice(stack=False)
         items = [NotificationItem("Old"), NotificationItem("New")]
         for item in items:
             n.add_item(item)
         n.layout(_CONSTRAINTS)
         _step(n, 0.3)
-        n._hovered_close = 0
         newest = n._layouts[items[1]]
         runner.click(int(newest.paint_x + 100), int(newest.paint_y + 20))
         assert not any(item.closing for item in items)
-        n._hovered_close = -1
         runner.click(*map(round, _close_point(n, items[1])))
         assert items[1].closing and not items[0].closing
         _step(n, 0.3)
@@ -578,7 +585,7 @@ class TestNotificationMotion:
 
     @pytest.mark.parametrize("placement", list(NotificationPosition))
     def test_close_inverse_scale_and_clip(self, mounted_notice, placement):
-        n, _, _, _ = mounted_notice(placement=placement)
+        n, _, runner, _ = mounted_notice(placement=placement)
         for i in range(4):
             n.add_item(NotificationItem(str(i), description="Tall"))
         n.layout(_CONSTRAINTS)
@@ -595,9 +602,7 @@ class TestNotificationMotion:
         assert 0.88 < geometry.pose.scale < 1
         assert 0 < geometry.pose.clip < 0.5
         point = _close_point(n, oldest)
-        n._handle_mouse_down(_mouse(n, *point, EventType.MOUSE_DOWN))
-        assert oldest.closing is False
-        n._handle_mouse_up(_mouse(n, *point, EventType.MOUSE_UP))
+        runner.click(int(point[0]), int(point[1]))
         assert oldest.closing and not latest.closing
         assert n._close_at(*point) != 0
         _step(n, 0.3)

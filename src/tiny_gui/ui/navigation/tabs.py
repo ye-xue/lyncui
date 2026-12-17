@@ -20,6 +20,7 @@ from .._metrics import resolve_component_tokens, tabs_metrics
 from .._semantic_colors import make_variants
 from ..attributes import color_attr, reactive_attr
 from ..core import BoxConstraints, Component
+from ..display.close_button import CloseButton
 from ..enums import ComponentSize, TabPosition, TabType
 from ..motion import MotionValue, animation_manager_of, lerp_color, motion_curve, motion_duration
 
@@ -82,6 +83,23 @@ class _TabTitle(Component):
         # 动效（批次 1，绘制期）：tab hover 文字色 / 关闭图标 color 0.3s（antd tab 按钮 all .3s）
         self._hover_motion = MotionValue(self, duration="slow", curve="default")
         self._close_motion = MotionValue(self, duration="slow", curve="default")
+        self._close_button: Optional[CloseButton] = None
+        if closable:
+            tokens = resolve_component_tokens("Tabs", tabs_ref.size)
+            # 行内关闭件：Tabs 自管轮转焦点 / 键盘 / 配色渐变；CloseButton 只负责
+            # 关闭图标视觉与鼠标热区（focusable=False 不新增 Tab 停靠点）。
+            self._close_button = CloseButton(
+                size=self._close_icon_size(),
+                box_size=self._close_icon_size(),
+                color=tokens["close_color"],
+                hover_color=tokens["close_hover_color"],
+                active_color=tokens["close_hover_color"],
+                owner=tabs_ref,
+                focusable=False,
+                disabled=disabled,
+                on_click=lambda event: tabs_ref._on_tab_close(idx),
+            )
+            self.add_child(self._close_button)
         if icon is not None:
             self.add_child(icon)
 
@@ -182,6 +200,8 @@ class _TabTitle(Component):
     def _handle_click(self, event=None):
         if self._disabled or getattr(self._tabs_ref, "disabled", False):
             return
+        if event is not None and getattr(event, "target", self) is not self:
+            return  # 关闭件点击由 CloseButton.on_click 负责，不重复触发标题逻辑
         rect = self._close_rect()
         hit_close = self._close_hovered
         if rect is not None and event is not None:
@@ -269,6 +289,15 @@ class _TabTitle(Component):
             icon_y = (self.height - icon_h) / 2
             self._icon.layout(BoxConstraints.tight(icon_w, icon_h))
             self._icon.set_bounds_internal(start, icon_y, icon_w, icon_h)
+        close_button = self._close_button
+        if close_button is not None:
+            rect = self._close_icon_rect()
+            if rect is not None:
+                close_x, close_y, close_size, _close_h = rect
+                close_button.size = float(close_size)
+                close_button.box_size = float(close_size)
+                btn_w, btn_h = close_button.layout(BoxConstraints.tight(close_size, close_size))
+                close_button.set_bounds_internal(close_x, close_y, btn_w, btn_h)
         return (self.width, self.height)
 
     def render(self, context: IGraphicsContext):
@@ -341,17 +370,19 @@ class _TabTitle(Component):
 
         # 关闭图标：AntD tab-remove 无底色，默认 colorTextDescription，悬停 colorText（0.3s 过渡）
         rect = self._close_icon_rect()
-        if rect is not None:
+        close_button = self._close_button
+        if rect is not None and close_button is not None:
             x, y, size, h = rect
             close_progress = max(0.0, min(1.0, self._close_motion.value))
-            if self._disabled:
+            if self._disabled or getattr(self._tabs_ref, "disabled", False):
                 close_color = tokens["item_disabled_color"]
             else:
                 close_color = lerp_color(tokens["close_color"], tokens["close_hover_color"], close_progress)
-            cx, cy = x + size / 2, y + size / 2
-            half = size / 2 - 1.5
-            context.draw_line(cx - half, cy - half, cx + half, cy + half, close_color, 1.0)
-            context.draw_line(cx + half, cy - half, cx - half, cy + half, close_color, 1.0)
+            # 宿主自管配色渐变（动效进度由 _TabTitle 的 MotionValue 驱动）
+            close_button.color = close_color
+            close_button.hover_color = close_color
+            close_button.active_color = close_color
+            close_button.paint(context)
 
 
 class _TabAddButton(Component):
@@ -1229,7 +1260,16 @@ class Tabs(FocusableMixin, Component):
 
         title_index = self._title_index_at(x, y)
         if 0 <= title_index < len(self._tab_titles):
-            return self._tab_titles[title_index]
+            title = self._tab_titles[title_index]
+            close_button = title._close_button
+            if close_button is not None and title._closable:
+                hit = close_button.find_component_at(
+                    x - title.offset_x - close_button.offset_x,
+                    y - title.offset_y - close_button.offset_y,
+                )
+                if hit is not None:
+                    return hit
+            return title
         if self._add_button is not None and self._add_button.visible:
             bx, by = self._add_button.offset_x, self._add_button.offset_y
             if self._add_button.find_component_at(x - bx, y - by) is not None:

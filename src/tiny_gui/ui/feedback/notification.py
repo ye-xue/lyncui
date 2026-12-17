@@ -5,14 +5,13 @@ from typing import Callable, Dict, List, NamedTuple, Optional, Tuple, Union
 from ...core import Font, Rect
 from ...core.events import EventType
 from ...platform.rendering import IGraphicsContext
-from ...platform.window import CursorType
 from ...theme import theme_manager
-from .._focus_ring import FocusableMixin, paint_focus_ring
 from .._hit_area import contains_hit, expand_hit_rect
 from .._metrics import notification_metrics, resolve_component_tokens
 from .._semantic_colors import resolve_type_color
 from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
+from ..display.close_button import CloseButton
 from ..enums import NotificationPosition, NotificationType
 from ..overlay.component import OverlayComponent
 from ._items import NotificationItem
@@ -26,44 +25,6 @@ from ._notice_motion import (
 )
 from ._shadow import paint_elevated_shadow
 from ._type_style import icon_for_type
-
-
-class _NotificationCloseButton(FocusableMixin, Component):
-    """Notification 关闭件的可聚焦代理（视觉仍由视图按卡片几何自绘，不改外观）。
-
-    关闭图标不是独立子组件（Notification 的卡片/文字/关闭图标都是绘制期产出），
-    因此本组件只承担 FocusManager 注册与 Enter / Space 关闭语义；焦点环由视图在
-    ``_render_item`` 中按统一设施绘制。命中矩形由 ``_close_at`` 经
-    ``expand_hit_rect`` 外扩到 ≥24×24。
-    """
-
-    def __init__(self, owner: "Notification", on_activate: Callable[[], None]):
-        super().__init__()
-        self._owner = owner
-        self._on_activate = on_activate
-        self._init_focusable()
-        self.on(EventType.KEY_DOWN, self._handle_key_down)
-
-    def _is_interaction_blocked(self) -> bool:
-        if super()._is_interaction_blocked():
-            return True
-        return bool(getattr(self._owner, "disabled", False))
-
-    def _handle_key_down(self, event):
-        """Enter / Space 关闭（复用既有 ``close_item`` 退出动画 / 服务回调链）。"""
-        if self._is_interaction_blocked() or not hasattr(event, "key"):
-            return
-        if event.key.key_name.lower() in ("enter", "space"):
-            self._on_activate()
-            event.stop_propagation()
-
-    def get_preferred_size(self) -> Tuple[float, float]:
-        return (0.0, 0.0)
-
-    def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
-        # 焦点代理不参与卡片布局（关闭图标位置由视图的绘制期几何决定）
-        self.width = self.height = 0.0
-        return (0.0, 0.0)
 
 
 class _CardGeometry(NamedTuple):
@@ -130,11 +91,9 @@ class Notification(OverlayComponent):
         super().__init__(**kwargs)
         self._items: List[NotificationItem] = []
         self._layouts: Dict[NotificationItem, _CardGeometry] = {}
-        # 关闭件焦点代理（每条目一个；随条目 add / remove 建立与注销 FocusManager）
-        self._close_buttons: Dict[NotificationItem, _NotificationCloseButton] = {}
+        # 关闭件（每条目一个 CloseButton；随条目 add / remove 建立、注销 FocusManager）
+        self._close_buttons: Dict[NotificationItem, CloseButton] = {}
         self._hovered = False
-        self._hovered_close = -1
-        self._pressed_close = -1
         self.on_hover_changed: Optional[Callable[[bool], None]] = None
         self.on_item_closing: Optional[Callable[[NotificationItem], None]] = None
         self.on_item_removed: Optional[Callable[[NotificationItem], None]] = None
@@ -159,8 +118,6 @@ class Notification(OverlayComponent):
         self.on(EventType.MOUSE_ENTER, self._handle_mouse_move)
         self.on(EventType.MOUSE_MOVE, self._handle_mouse_move)
         self.on(EventType.MOUSE_LEAVE, self._handle_mouse_leave)
-        self.on(EventType.MOUSE_DOWN, self._handle_mouse_down)
-        self.on(EventType.MOUSE_UP, self._handle_mouse_up)
 
     @property
     def effective_item_gap(self) -> float:
@@ -214,16 +171,36 @@ class Notification(OverlayComponent):
         if host is not None:
             host.move_to_front(self)
         self._items.append(item)
-        # 关闭件焦点代理：挂为子组件以随视图挂载自动注册 FocusManager
-        close_button = _NotificationCloseButton(self, on_activate=lambda: self.close_item(item))
+        # 关闭件：统一 CloseButton 子组件（挂载即注册 FocusManager / 自管悬停按下）
+        close_button = self._create_close_button(item)
         self._close_buttons[item] = close_button
         self.add_child(close_button)
         self.request_layout()
 
+    def _create_close_button(self, item: NotificationItem) -> CloseButton:
+        """按 Notification 组件 token 构造条目的关闭按钮。"""
+        metrics = notification_metrics()
+        tokens = resolve_component_tokens("Notification")
+        theme = theme_manager.current_theme
+        close_size = float(metrics["close_size"])
+        return CloseButton(
+            size=close_size,
+            box_size=close_size,
+            color=tokens["close"],
+            hover_color=tokens["close_hover"],
+            active_color=tokens["close_hover"],
+            hover_background=tokens["close_bg"],
+            active_background=tokens["close_bg_active"],
+            radius=float(theme.border_radius_sm),
+            owner=self,
+            on_click=lambda event, target=item: self.close_item(target),
+        )
+
     def _drop_close_button(self, item: NotificationItem) -> None:
-        """移除条目的关闭件焦点代理（注销 FocusManager；幂等）。"""
+        """移除条目的关闭件子组件（注销 FocusManager；幂等）。"""
         close_button = self._close_buttons.pop(item, None)
         if close_button is not None:
+            close_button._reset_interaction_state()
             self.remove_child(close_button)
 
     def remove_item(self, index: int):
@@ -236,8 +213,6 @@ class Notification(OverlayComponent):
             item.motion.dispose()
             item.motion = None
         self._layouts.pop(item, None)
-        self._set_close_hover(-1)
-        self._set_close_pressed(-1)
         self.request_layout()
         callback = self.on_item_removed
         if callback is not None:
@@ -251,8 +226,6 @@ class Notification(OverlayComponent):
         item.closing = True
         # 退出中的条目不再接受键盘焦点 / Tab 遍历
         self._drop_close_button(item)
-        self._set_close_hover(-1)
-        self._set_close_pressed(-1)
         callback = self.on_item_closing
         if callback is not None:
             callback(item)
@@ -285,19 +258,6 @@ class Notification(OverlayComponent):
         callback = self.on_hover_changed
         if callback is not None:
             callback(hovered)
-
-    def _set_close_hover(self, index: int):
-        if self._hovered_close == index:
-            return
-        self._hovered_close = index
-        self.set_cursor(CursorType.HAND if index >= 0 else CursorType.ARROW)
-        self.request_repaint()
-
-    def _set_close_pressed(self, index: int):
-        if self._pressed_close == index:
-            return
-        self._pressed_close = index
-        self.request_repaint()
 
     @staticmethod
     def _inside(box: Tuple[float, float, float, float], x: float, y: float) -> bool:
@@ -352,39 +312,11 @@ class Notification(OverlayComponent):
     def _handle_mouse_move(self, event):
         if not hasattr(event, "mouse") or not event.mouse:
             return
-        self._set_hovered(self.find_component_at(event.local_x, event.local_y) is self)
-        close_index = self._close_at(event.local_x, event.local_y)
-        self._set_close_hover(close_index)
-        if self._pressed_close >= 0 and close_index != self._pressed_close:
-            self._set_close_pressed(-1)
+        self._sync_geometry()
+        self._set_hovered(self._inside(self._hover_bounds, event.local_x, event.local_y))
 
     def _handle_mouse_leave(self, event):
         self._set_hovered(False)
-        self._set_close_hover(-1)
-        self._set_close_pressed(-1)
-
-    def _handle_mouse_down(self, event):
-        if not hasattr(event, "mouse") or not event.mouse:
-            return
-        index = self._close_at(event.local_x, event.local_y)
-        if index >= 0:
-            # antd Button 语义：按下进入 active 态（colorBgTextActive），
-            # 释放时仍命中同一关闭件才执行关闭。
-            self._set_close_hover(index)
-            self._set_close_pressed(index)
-
-    def _handle_mouse_up(self, event):
-        if not hasattr(event, "mouse") or not event.mouse:
-            return
-        pressed = self._pressed_close
-        self._set_close_pressed(-1)
-        if pressed < 0 or pressed >= len(self._items):
-            return
-        if self._close_at(event.local_x, event.local_y) != pressed:
-            return
-        item = self._items[pressed]
-        if not item.closing:
-            self.close_item(item)
 
     def _get_item_height(self, item: NotificationItem) -> float:
         metrics = notification_metrics()
@@ -477,8 +409,37 @@ class Notification(OverlayComponent):
             self._height.snap(0.0)
             self._group_height = 0.0
         self._retarget()
+        self._layout_close_buttons()
         self._sync_geometry()
         return self.width, self.height
+
+    def _layout_close_buttons(self) -> None:
+        """关闭件子组件：按卡片本地几何定位（随卡片绘制期变换一起缩放 / 平移）。"""
+        metrics = notification_metrics()
+        tokens = resolve_component_tokens("Notification")
+        theme = theme_manager.current_theme
+        close_size = float(metrics["close_size"])
+        close_cy = self._close_center_y(metrics)
+        for item in self._items:
+            button = self._close_buttons.get(item)
+            if button is None:
+                continue
+            button.size = close_size
+            button.box_size = close_size
+            button.radius = float(theme.border_radius_sm)
+            button.color = tokens["close"]
+            button.hover_color = tokens["close_hover"]
+            button.active_color = tokens["close_hover"]
+            button.hover_background = tokens["close_bg"]
+            button.active_background = tokens["close_bg_active"]
+            btn_w, btn_h = button.layout(BoxConstraints.tight(close_size, close_size))
+            close_cx = float(self.width) - float(metrics["close_inset"])
+            button.set_bounds_internal(
+                close_cx - btn_w / 2.0,
+                close_cy - btn_h / 2.0,
+                btn_w,
+                btn_h,
+            )
 
     def _retarget(self) -> None:
         tokens = resolve_component_tokens("Notification")
@@ -577,7 +538,7 @@ class Notification(OverlayComponent):
 
     def render(self, context: IGraphicsContext):
         self._sync_geometry()
-        for i, item in enumerate(self._items):
+        for item in self._items:
             geometry = self._layouts.get(item)
             if not item.visible or geometry is None or geometry.pose.opacity <= 0:
                 continue
@@ -590,12 +551,7 @@ class Notification(OverlayComponent):
                 context.save_clip()
                 clip = geometry.shadow_clip
                 context.clip_rect(clip.x, clip.y, clip.width, clip.height)
-            self._render_item(
-                context,
-                item,
-                i == self._hovered_close and not item.closing,
-                i == self._pressed_close and not item.closing,
-            )
+            self._render_item(context, item)
             if geometry.pose.clip > 0:
                 context.restore_clip()
             context.restore()
@@ -604,8 +560,6 @@ class Notification(OverlayComponent):
         self,
         context: IGraphicsContext,
         item: NotificationItem,
-        close_hovered: bool,
-        close_pressed: bool = False,
     ):
         geometry = self._layouts[item]
         metrics = notification_metrics()
@@ -618,7 +572,6 @@ class Notification(OverlayComponent):
         group_right_gap = float(metrics["group_right"])
         desc_gap = float(metrics["desc_gap"])
         desc_line_height = float(tokens["desc_line_height"])
-        close_inset = float(metrics["close_inset"])
         radius = float(tokens["border_radius"])
         item_rect = Rect(0, 0, geometry.width, geometry.height)
         paint_elevated_shadow(context, item_rect, radius=radius)
@@ -644,38 +597,10 @@ class Notification(OverlayComponent):
                 tokens["text"],
             )
 
-        close_cx = geometry.width - close_inset
-        close_cy = self._close_center_y(metrics)
-        close_active = close_hovered or close_pressed
-        close_color = tokens["close_hover"] if close_active else tokens["close"]
-        if close_active and not self.disabled:
-            context.draw_rectangle(
-                Rect(
-                    close_cx - close_size / 2,
-                    close_cy - close_size / 2,
-                    close_size,
-                    close_size,
-                ),
-                fill_color=(
-                    tokens["close_bg_active"] if close_pressed else tokens["close_bg"]
-                ),
-                border_color=None,
-                border_width=0,
-                radius=float(theme_manager.current_theme.border_radius_sm),
-            )
-        s = close_size / 2 - 3
-        context.draw_line(close_cx - s, close_cy - s, close_cx + s, close_cy + s, close_color, 1.5)
-        context.draw_line(close_cx + s, close_cy - s, close_cx - s, close_cy + s, close_color, 1.5)
-
-        # focus-visible：关闭件聚焦时绘制统一焦点环（绘制期，不影响布局）
+        # 关闭件：统一 CloseButton（在卡片变换后的坐标系内绘制，视觉 / 命中同源）
         close_button = self._close_buttons.get(item)
-        if close_button is not None and close_button.is_focused() and close_button.is_focus_visible():
-            paint_focus_ring(
-                context,
-                Rect(close_cx - close_size / 2, close_cy - close_size / 2, close_size, close_size),
-                float(theme_manager.current_theme.border_radius_sm),
-                border_width=theme_manager.current_theme.line_width,
-            )
+        if close_button is not None:
+            close_button.paint(context)
 
     def find_component_at(self, x: float, y: float) -> Optional[Component]:
         """整组（包括 gap 和延迟收缩占位）命中，防止展开/折叠抖动。"""
@@ -684,6 +609,12 @@ class Notification(OverlayComponent):
         self._sync_geometry()
         if not any(not item.closing and item.visible and g.pose.opacity > 0 for item, g in self._layouts.items()):
             return None
+        close_index = self._close_at(x, y)
+        if close_index >= 0:
+            item = self._items[close_index]
+            close_button = self._close_buttons.get(item)
+            if close_button is not None and not item.closing:
+                return close_button
         return self if self._inside(self._hover_bounds, x, y) else None
 
     def paint_bounds(self) -> Tuple[float, float, float, float]:
@@ -704,11 +635,12 @@ class Notification(OverlayComponent):
 
     def hit_test(self, window_mouse_x: float, window_mouse_y: float) -> bool:
         abs_x, abs_y = self.get_absolute_position()
-        return self.find_component_at(window_mouse_x - abs_x, window_mouse_y - abs_y) is self
+        return self.find_component_at(window_mouse_x - abs_x, window_mouse_y - abs_y) is not None
 
     def on_unmount(self):
-        # 关闭件焦点代理随条目卸载（递归 unmount 已注销 FocusManager，这里清引用）
+        # 关闭件子组件随条目卸载（递归 unmount 已注销 FocusManager，这里清引用）
         for close_button in list(self._close_buttons.values()):
+            close_button._reset_interaction_state()
             self.remove_child(close_button)
         self._close_buttons.clear()
         self._height.dispose()
@@ -724,6 +656,4 @@ class Notification(OverlayComponent):
                 callback(item)
         self._layouts.clear()
         self._set_hovered(False)  # 清空后发状态，不会让服务恢复被取消的定时器
-        self._hovered_close = -1
-        self._pressed_close = -1
         super().on_unmount()

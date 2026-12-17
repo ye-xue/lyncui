@@ -9,13 +9,12 @@ from typing import Any, Callable, Optional, Tuple, Union
 from ...core import Curves, Font, Rect
 from ...core.events import EventType
 from ...platform.rendering import IGraphicsContext
-from ...platform.window import CursorType
 from ...theme import theme_manager
-from .._focus_ring import FocusableMixin, paint_focus_ring
 from .._hit_area import contains_hit, expand_hit_rect
 from .._metrics import drawer_metrics, resolve_component_tokens
 from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
+from ..display.close_button import CloseButton
 from ..enums import DrawerPlacement
 from ..overlay.component import _AnimatedOverlayBase
 from ._shadow import paint_shadow_group, shadow_group_bounds
@@ -27,7 +26,7 @@ _FOCUS_RETURN_UNSET: Any = object()
 _PANEL_FADE_FROM = 0.7
 
 
-class Drawer(FocusableMixin, _AnimatedOverlayBase):
+class Drawer(_AnimatedOverlayBase):
     """
     抽屉面板组件
 
@@ -36,8 +35,8 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
     - 支持遮罩层
     - 支持标题 / 右上角附加内容 / 底部页脚
     - 支持 size（default / large / 自定义像素）
-    - 支持关闭按钮（closable）：命中 ≥24×24、可聚焦（FocusManager 注册 + 统一
-      焦点环）、Enter / Space 关闭（F-FB-05）
+    - 支持关闭按钮（closable）：通用 CloseButton（命中 ≥24×24、可聚焦 + 统一
+      焦点环、Enter / Space 关闭，F-FB-05）
     - ESC 关闭（keyboard，默认开启）：走统一关闭请求 on_close，受控场景由
       调用方在回调中更新 open 信号（F-FB-06）
     - 打开时焦点进入抽屉、关闭动画收尾后归还打开前焦点（F-INFRA-03）
@@ -128,7 +127,7 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
         if self._closable == value:
             return
         self._closable = value
-        self._sync_close_focus_registration()
+        self._sync_close_button()
         self.request_layout()
         self.request_repaint()
 
@@ -244,12 +243,11 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
 
         # 纯内部状态（无 property）
         self._child = child
+        self._close_button: Optional[CloseButton] = None
         self._on_close = on_close
         self._after_open_change = after_open_change
         self._extra = None
         self._footer = None
-        self._close_hovered = False
-        self._close_pressed = False
         # 内联模式（default_layer=None）焦点归还目标：打开前焦点组件
         self._focus_return_target: Any = _FOCUS_RETURN_UNSET
         # 无焦点子组件时是否已把焦点落到抽屉自身（避免反复抢回用户清空的焦点）
@@ -261,7 +259,9 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
         # Drawer 默认不可见（覆盖基类 _visible = True）
         self.visible = False
         self._size = "default"
-        self._closable = True
+        # closable setter 依赖 `_closable` 相等守卫与关闭件同步：初始 False 保证构造期
+        # `self.closable = True` 也会走 setter 建立 CloseButton 子组件。
+        self._closable = False
         self.title = title
         self.placement = self.convert_enum(placement, DrawerPlacement)
         self.mask = mask
@@ -278,20 +278,14 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
         if footer is not None:
             self.footer = footer
 
+        # 遮罩点击由 Drawer 处理；关闭件由 CloseButton 子组件自管交互与焦点
         self.on(EventType.MOUSE_DOWN, self._handle_mouse_down)
         self.on(EventType.MOUSE_UP, self._handle_mouse_up)
-        self.on(EventType.MOUSE_MOVE, self._handle_mouse_move)
-        self.on(EventType.MOUSE_LEAVE, self._handle_mouse_leave)
-        # 焦点：注册 FocusManager + 焦点态重绘（FocusableMixin）；关闭件即焦点目标
-        self._init_focusable()
-        # 焦点事件按组件直接投递（AT_TARGET 阶段），补目标阶段监听以真正触发重绘
-        self.on([EventType.FOCUS_IN, EventType.FOCUS_OUT], self._on_focus_ring_changed)
         self.on(EventType.KEY_DOWN, self._handle_key_down)
         self.open = open
 
     def on_mount(self):
         super().on_mount()
-        self._sync_close_focus_registration()
 
     def on_unmount(self):
         # 销毁前校正焦点陷阱：直接 dispose 打开中的 Drawer（宿主条目）时归还焦点；
@@ -301,14 +295,32 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
             host.sync_focus_trap()
         super().on_unmount()
 
-    def _sync_close_focus_registration(self) -> None:
-        """按关闭件存在性同步 FocusManager 注册（closable=False 不占 Tab 焦点停靠点）。"""
-        if not getattr(self, "_is_mounted", False):
-            return
+    def _sync_close_button(self) -> None:
+        """按 closable 同步关闭件子组件（add_child / remove_child 自动挂载与注销焦点）。"""
         if self._closable:
-            self._register_focus()
+            if self._close_button is None:
+                theme = theme_manager.current_theme
+                tokens = resolve_component_tokens("Drawer")
+                metrics = drawer_metrics()
+                button = CloseButton(
+                    size=float(theme.font_size_lg),
+                    box_size=float(metrics["close_size"]),
+                    color=tokens["close"],
+                    hover_color=tokens["close_hover"],
+                    active_color=tokens["close_hover"],
+                    hover_background=tokens["close_bg"],
+                    active_background=tokens["close_bg_active"],
+                    radius=float(theme.border_radius_sm),
+                    owner=self,
+                    on_click=lambda event: self._request_close(event),
+                )
+                self._close_button = button
+                self.add_child(button)
         else:
-            self._unregister_focus()
+            closing_button = self._close_button
+            if closing_button is not None:
+                self._close_button = None
+                self.remove_child(closing_button)
 
     def _on_show(self):
         super()._on_show()
@@ -317,8 +329,8 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
         self._focus_self_when_no_target()
 
     def _on_hide(self):
-        self._close_hovered = False
-        self._close_pressed = False
+        if self._close_button is not None:
+            self._close_button._reset_interaction_state()
         super()._on_hide()
 
     def _on_animation_settled(self, is_open: bool):
@@ -368,7 +380,7 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
         if self.visible:
             if self._focus_return_target is _FOCUS_RETURN_UNSET:
                 self._focus_return_target = manager.get_focused()
-            manager.request_focus(self)
+            manager.request_focus(self._close_focus_target())
             return
         if self._focus_return_target is _FOCUS_RETURN_UNSET:
             return
@@ -398,7 +410,14 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
         if manager is None or manager.get_focused() is not None:
             return
         self._focus_self_taken = True
-        manager.request_focus(self)
+        manager.request_focus(self._close_focus_target())
+
+    def _close_focus_target(self) -> Component:
+        """抽屉焦点入口：有启用关闭件时聚焦 CloseButton，否则回落到抽屉自身。"""
+        button = self._close_button
+        if self._closable and button is not None and button.enabled and button.visible:
+            return button
+        return self
 
     @property
     def on_close(self) -> Optional[Callable]:
@@ -494,14 +513,9 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
     def _handle_mouse_down(self, event):
         if not self.visible or not hasattr(event, "mouse") or not event.mouse:
             return
+        if getattr(event, "target", self) is not self:
+            return  # 关闭件 / 内容子树事件由目标自身处理，不参与遮罩判定
         local_x, local_y = event.local_x, event.local_y
-
-        if self._hit_close(local_x, local_y):
-            # antd Button 语义：按下只进入 active 态，释放时同命中才触发关闭
-            self._close_pressed = True
-            self.request_repaint()
-            event.stop_propagation()
-            return
 
         # 遮罩判定按面板当前可见矩形（含滑入偏移），动画期间点击落点与视觉一致
         panel_x, panel_y, panel_w, panel_h = self._visual_panel_bounds()
@@ -519,43 +533,13 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
                 self._request_close(event)
 
     def _handle_mouse_up(self, event):
-        if not self.visible or not hasattr(event, "mouse") or not event.mouse:
-            return
-        pressed = self._close_pressed
-        self._close_pressed = False
-        if pressed:
-            self.request_repaint()
-        if not pressed or self.disabled:
-            return
-        if self._hit_close(event.local_x, event.local_y):
-            self._request_close(event)
-            event.stop_propagation()
-
-    def _handle_mouse_move(self, event):
-        if not self.visible or not hasattr(event, "mouse") or not event.mouse:
-            return
-        was_hovered = self._close_hovered
-        hovered = self._hit_close(event.local_x, event.local_y)
-        was_pressed = self._close_pressed
-        if not hovered:
-            self._close_pressed = False
-        if hovered != was_hovered or self._close_pressed != was_pressed:
-            self._close_hovered = hovered
-            self.request_repaint()
-        if hovered:
-            self.set_cursor(CursorType.HAND)
-        elif was_hovered:
-            self.set_cursor(CursorType.ARROW)
-
-    def _handle_mouse_leave(self, event):
-        if self._close_hovered or self._close_pressed:
-            self._close_hovered = False
-            self._close_pressed = False
-            self.request_repaint()
-        self.set_cursor(CursorType.ARROW)
+        """释放时清理关闭件按压残留（按下后移出 / 在外部释放无 CLICK 合成）。"""
+        button = self._close_button
+        if button is not None and getattr(event, "target", None) is not button:
+            button._reset_interaction_state()
 
     def _handle_key_down(self, event):
-        """键盘：ESC 关闭（``keyboard=True``）；关闭件聚焦时 Enter / Space 关闭。"""
+        """键盘：ESC 关闭（``keyboard=True``）；Enter / Space 由聚焦的 CloseButton 处理。"""
         if not self.visible or self.disabled:
             return
         key = getattr(event, "key", None)
@@ -566,13 +550,6 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
             # 非受控场景未 prevent_default 时自动隐藏），与关闭件 / 遮罩同一语义。
             if not self.keyboard:
                 return
-            self._request_close(event)
-            event.stop_propagation()
-            return
-        # 关闭件聚焦时 Enter / Space 关闭
-        if not self._closable or event.target is not self or not self.is_focused():
-            return
-        if key.key_name in ("Enter", "Space"):
             self._request_close(event)
             event.stop_propagation()
 
@@ -644,7 +621,31 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
                     footer_real_h,
                 )
 
+            button = self._close_button
+            if button is not None and self._closable:
+                self._sync_close_button_style()
+                close_x, close_y, close_size = self._close_button_rect()
+                btn_w, btn_h = button.layout(BoxConstraints.tight(close_size, close_size))
+                button.set_bounds_internal(close_x, close_y, btn_w, btn_h)
+
         return (self.width, self.height)
+
+    def _sync_close_button_style(self) -> None:
+        """关闭件按当前主题 / 组件 token 同步尺寸与状态色（运行期切换即时生效）。"""
+        button = self._close_button
+        if button is None:
+            return
+        theme = theme_manager.current_theme
+        tokens = resolve_component_tokens("Drawer")
+        close_size = float(drawer_metrics()["close_size"])
+        button.size = float(theme.font_size_lg)
+        button.box_size = close_size
+        button.radius = float(theme.border_radius_sm)
+        button.color = tokens["close"]
+        button.hover_color = tokens["close_hover"]
+        button.active_color = tokens["close_hover"]
+        button.hover_background = tokens["close_bg"]
+        button.active_background = tokens["close_bg_active"]
 
     def _render_header(
         self, context: IGraphicsContext, px: float, py: float, pw: float
@@ -670,40 +671,6 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
                 Font(size=font_size, weight=int(tokens["title_weight"])),
                 tokens["title"],
             )
-
-        if self._closable:
-            close_x, close_y, close_size = self._close_button_rect()
-            cx = close_x + close_size / 2
-            cy = close_y + close_size / 2
-            if (self._close_hovered or self._close_pressed) and not self.disabled:
-                # antd close：hover 底 colorBgTextHover / active 底 colorBgTextActive
-                context.draw_rectangle(
-                    Rect(close_x, close_y, close_size, close_size),
-                    fill_color=(
-                        tokens["close_bg_active"] if self._close_pressed else tokens["close_bg"]
-                    ),
-                    border_color=None,
-                    border_width=0,
-                    radius=float(theme_manager.current_theme.border_radius_sm),
-                )
-            color = (
-                tokens["close_hover"]
-                if (self._close_hovered or self._close_pressed)
-                else tokens["close"]
-            )
-            # antd close 盒 24、图标字形 16（paddingXS 8 的盒内边距）
-            inset = float(theme_manager.current_theme.spacing_xs) / 2.0
-            half = max(1.0, close_size / 2 - inset)
-            context.draw_line(cx - half, cy - half, cx + half, cy + half, color, 1.5)
-            context.draw_line(cx + half, cy - half, cx - half, cy + half, color, 1.5)
-            # 关闭件 focus-visible：统一焦点环（仅聚焦；绘制期属性，不触发布局）
-            if not self.disabled and self.is_focused() and self.is_focus_visible():
-                paint_focus_ring(
-                    context,
-                    Rect(close_x, close_y, close_size, close_size),
-                    radius=float(theme_manager.current_theme.border_radius_sm),
-                    border_width=float(tokens["border_width"]),
-                )
 
         context.draw_line(
             px, py + header_height, px + pw, py + header_height,
@@ -764,6 +731,9 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
             header_h = self._header_height()
             if header_h > 0:
                 self._render_header(context, panel_x, panel_y, panel_w)
+            button = self._close_button
+            if button is not None:
+                button.paint(context)
 
             footer_area = self._footer_area_height()
             if self._footer is not None and footer_area > 0:

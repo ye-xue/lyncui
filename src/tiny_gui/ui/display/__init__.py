@@ -10,6 +10,7 @@ from .badge import Badge
 from .button import Button
 from .card import Card
 from .carousel import Carousel
+from .close_button import CloseButton
 from .collapse import Collapse, CollapseItem
 from .descriptions import Descriptions, DescriptionsItem
 from .divider import Divider
@@ -28,6 +29,7 @@ from .virtual_table import Table, TableColumn, TableRowSelection, TableRowSeries
 
 __all__ = [
     "Button",
+    "CloseButton",
     "Text",
     "Descriptions",
     "DescriptionsItem",

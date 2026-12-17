@@ -9,6 +9,7 @@ from .._metrics import resolve_component_tokens
 from .._semantic_colors import resolve_type_color
 from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
+from ..display.close_button import CloseButton
 from ..enums import MessagePosition, MessageType
 from ..overlay.component import OverlayComponent
 from ._items import MessageItem
@@ -20,7 +21,6 @@ from ._notice_motion import (
 )
 from ._shadow import paint_elevated_shadow
 from ._type_style import icon_for_type
-from .alert import _FeedbackCloseButton
 
 #: v6 Message 折叠：单层扁平占位（不再用 3 层卡片 + scale 的 3D 堆叠）
 MESSAGE_STACK_SCALE_STEP = 0.0
@@ -260,8 +260,8 @@ class Message(OverlayComponent):
         }
         if msg.closable:
             # 关闭件：视觉 = Close 图标（组件 token ``close_size``），命中外扩 ≥24、
-            # 可聚焦 + 焦点环 + Enter/Space 关闭（复用 _FeedbackCloseButton）。
-            parts["close"] = _FeedbackCloseButton(
+            # 可聚焦 + 焦点环 + Enter/Space 关闭（统一 CloseButton）。
+            parts["close"] = CloseButton(
                 size=float(tokens["close_size"]),
                 color=tokens["close"],
                 owner=self,

@@ -5,25 +5,18 @@ Alert 警告横幅组件
 
 from typing import Callable, List, Optional, Tuple, Union, cast
 
-from ...core import Color, Rect
-from ...core.events import EventType
-from ...platform.window import CursorType
+from ...core import Color
 from ...theme import theme_manager
 from .._color import ColorLike, coerce_color
 from .._component_tokens import alert_colors
-from .._focus_ring import FocusableMixin, dispatch_click, focus_ring_bounds
-from .._hit_area import contains_hit, expand_hit_rect
 from .._metrics import alert_metrics
 from ..core import BoxConstraints, Component
 from ..display import Text
-from ..display.icons import CheckCircle, Close, CloseCircle, ExclamationCircle, InfoCircle
+from ..display.close_button import CloseButton
+from ..display.icons import CheckCircle, CloseCircle, ExclamationCircle, InfoCircle
 from ..enums import AlertType
 from ..layouts import Column, Container, Expanded, Row, SizedBox
 from ..overlay._motion import OverlayMotion, OverlayPose
-
-#: 关闭件视觉尺寸与命中尺寸的差值全部由统一焦点环 / 命中区设施提供：
-#: 视觉沿用 14–16 的 Close 图标，命中经 ``expand_hit_rect`` 外扩到 ``HIT_MIN_SIZE``。
-#: 键盘激活复用 ``dispatch_click``（合成原生 MOUSE_CLICK，走原有点击回调链）。
 
 # Alert 只支持 success / warning / error / info 四种语义；
 # PRIMARY 与 DEFAULT 一样回退 info（保持历史行为）。
@@ -43,167 +36,6 @@ def _local_point_in(ancestor: Component, descendant: Component, x: float, y: flo
         y -= node.offset_y
         node = node.parent
     return (x, y) if node is ancestor else None
-
-
-class _FeedbackCloseButton(FocusableMixin, Component):
-    """可聚焦关闭按钮（Alert / Message 共用）。
-
-    视觉与布局保持既有 Close 图标尺寸（14–16，不因命中外扩而挤压布局），
-    命中经 :func:`expand_hit_rect` 以中心为基准外扩到 ≥24×24；聚焦时绘制统一
-    焦点环；Enter / Space 与鼠标点击等价（``dispatch_click`` 合成原生
-    ``MOUSE_CLICK``，复用传入的 ``on_click`` 回调链）；hover / 按下切换主题
-    语义色，``disabled``（本组件或所属组件）只禁交互、不改变语义色映射。
-    """
-
-    def __init__(
-        self,
-        *,
-        size: float,
-        color: Optional[ColorLike] = None,
-        hover_color: Optional[ColorLike] = None,
-        owner: Optional[Component] = None,
-        on_click: Optional[Callable] = None,
-        **kwargs,
-    ):
-        super().__init__(on_click=on_click, **kwargs)
-        self._owner = owner
-        self._hovered = False
-        self._pressed = False
-        self._base_color = coerce_color(color)
-        # hover / pressed 色由调用方按 antd 语义传入（Alert: colorIconHover = colorText；
-        # Message 等沿用 text_secondary）——未传时回落到主题中性阶
-        self._hover_color = coerce_color(hover_color) if hover_color is not None else None
-        # 视觉仍是既有 Close 图标（含 Svg 子组件），不改变 Alert / Message 的外观
-        self._icon = Close(size=float(size), color=self._base_color)
-        self.add_child(self._icon)
-        self._init_focusable()
-        self.on(EventType.KEY_DOWN, self._handle_key_down)
-        self.on(EventType.MOUSE_ENTER, self._handle_mouse_enter)
-        self.on(EventType.MOUSE_LEAVE, self._handle_mouse_leave)
-        self.on(EventType.MOUSE_DOWN, self._handle_mouse_down)
-        self.on(EventType.MOUSE_UP, self._handle_mouse_up)
-
-    # ── 转发给内部图标（Message 运行期按主题重读 parts 尺寸 / 颜色）──
-
-    @property
-    def size(self) -> float:
-        return float(self._icon.size)
-
-    @size.setter
-    def size(self, value: float):
-        size = float(value)
-        if self._icon.size == size:
-            return
-        self._icon.size = size
-        self.request_layout()
-
-    @property
-    def color(self) -> Optional[Color]:
-        return self._base_color
-
-    @color.setter
-    def color(self, value: Optional[ColorLike]):
-        new_color = coerce_color(value)
-        if self._base_color == new_color:
-            return
-        self._base_color = new_color
-        self._apply_state_color()
-
-    # ── 交互状态 ──
-
-    def _is_interaction_blocked(self) -> bool:
-        if super()._is_interaction_blocked():
-            return True
-        return bool(self._owner is not None and getattr(self._owner, "disabled", False))
-
-    def _apply_state_color(self) -> None:
-        """按 hover / 按下状态切换图标颜色（全部取主题 token，禁用不改语义色）。"""
-        theme = theme_manager.current_theme
-        color = self._base_color if self._base_color is not None else theme.text_tertiary
-        hover_color = self._hover_color if self._hover_color is not None else theme.text_secondary
-        if not self._is_interaction_blocked():
-            if self._pressed:
-                color = theme.text
-            elif self._hovered:
-                color = hover_color
-        if self._icon.color != color:
-            self._icon.color = color
-        self.request_repaint()
-
-    def _handle_mouse_enter(self, event):
-        if self._is_interaction_blocked():
-            return
-        self._hovered = True
-        self.set_cursor(CursorType.HAND)
-        self._apply_state_color()
-
-    def _handle_mouse_leave(self, event):
-        self._hovered = False
-        self._pressed = False
-        self.set_cursor(CursorType.ARROW)
-        self._apply_state_color()
-
-    def _handle_mouse_down(self, event):
-        if self._is_interaction_blocked():
-            return
-        self._pressed = True
-        self._apply_state_color()
-
-    def _handle_mouse_up(self, event):
-        self._pressed = False
-        self._apply_state_color()
-
-    def _handle_key_down(self, event):
-        """键盘激活：Enter / Space 与鼠标点击等价（antd Button 语义）。"""
-        if self._is_interaction_blocked() or not hasattr(event, "key"):
-            return
-        if event.key.key_name.lower() in ("enter", "space"):
-            dispatch_click(self)
-            event.stop_propagation()
-
-    # ── 命中：视觉矩形不变，命中矩形外扩到 ≥24×24（§18 视觉 / 命中分离）──
-
-    def _hit_rect(self) -> Tuple[float, float, float, float]:
-        return expand_hit_rect(0.0, 0.0, float(self.width), float(self.height))
-
-    def find_component_at(self, x: float, y: float) -> Optional[Component]:
-        if not self.visible or self._is_interaction_blocked():
-            return None
-        if not contains_hit(self._hit_rect(), x, y):
-            return None
-        return self
-
-    def hit_test(self, window_mouse_x: float, window_mouse_y: float) -> bool:
-        abs_x, abs_y = self.get_absolute_position()
-        return self.find_component_at(window_mouse_x - abs_x, window_mouse_y - abs_y) is not None
-
-    # ── 布局 / 绘制 ──
-
-    def get_preferred_size(self) -> Tuple[float, float]:
-        size = float(self._icon.size)
-        return (size, size)
-
-    def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
-        size = float(self._icon.size)
-        self.width = max(constraints.min_width, min(size, constraints.max_width))
-        self.height = max(constraints.min_height, min(size, constraints.max_height))
-        self._icon.layout(BoxConstraints.tight(self.width, self.height))
-        self._icon.set_bounds_internal(0.0, 0.0, self._icon.width, self._icon.height)
-        return (self.width, self.height)
-
-    def render(self, context):
-        self._icon.paint(context)
-        theme = theme_manager.current_theme
-        # focus-visible：统一焦点环（未聚焦时零绘制）
-        self.paint_focus_ring(
-            context,
-            Rect(0.0, 0.0, self.width, self.height),
-            radius=float(theme.border_radius_sm),
-            border_width=theme.line_width,
-        )
-
-    def paint_bounds(self) -> Tuple[float, float, float, float]:
-        return focus_ring_bounds(self.width, self.height)
 
 
 class Alert(Component):
@@ -414,7 +246,7 @@ class Alert(Component):
         # init 阶段直接赋私有字段，末尾统一调用一次 _rebuild()。
         self._root: Optional[Container] = None
         # 关闭件（closable=True 时存在；运行期重建 / false 时为 None）
-        self._close_button: Optional[_FeedbackCloseButton] = None
+        self._close_button: Optional[CloseButton] = None
         self._type = self.convert_enum(type, AlertType)
         self._on_close = on_close
         self._title = title
@@ -529,7 +361,7 @@ class Alert(Component):
         if self._closable:
             # antd：关闭件 fontSize = fontSizeIcon(12)、colorIcon(text_tertiary)，
             # hover → colorIconHover(colorText)；命中外扩 ≥24（视觉尺寸不变）
-            close_btn = _FeedbackCloseButton(
+            close_btn = CloseButton(
                 size=theme.font_size_sm,
                 color=theme.text_tertiary,
                 hover_color=theme.text,

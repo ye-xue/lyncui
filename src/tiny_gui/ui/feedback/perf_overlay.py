@@ -23,28 +23,20 @@ from typing import Callable, Deque, Optional, Tuple, Union
 
 from ...core import Font, Rect
 from ...core.animation import Animatable, AnimationFrame
-from ...core.events import EventType
 from ...core.frame_metrics import FrameMetrics, FrameSnapshot
 from ...core.logger import logger
-from ...platform.window import CursorType
 from ...theme import theme_manager
-from .._focus_ring import FocusableMixin, paint_focus_ring
-from .._hit_area import contains_hit, expand_hit_rect
 from .._metrics import perf_overlay_metrics
 from ..attributes import reactive_attr
 from ..core import BoxConstraints
+from ..display.close_button import CloseButton
 from ..enums import PerfOverlayCorner
 from ..overlay.component import OverlayComponent
 from ..overlay.placement import OverlayPlacement, OverlaySide
 from ._shadow import paint_shadow_group, shadow_group_bounds
 
 
-def _rect_contains(rect: Rect, x: float, y: float) -> bool:
-    """矩形命中判定（局部坐标；负坐标由 :func:`contains_hit` 守卫，不取整截断）。"""
-    return contains_hit((rect.x, rect.y, rect.width, rect.height), x, y)
-
-
-class PerformanceOverlay(FocusableMixin, OverlayComponent, Animatable):
+class PerformanceOverlay(OverlayComponent, Animatable):
     """实时性能浮层（FPS 波动图 + 帧耗时明细）。
 
     Args:
@@ -54,8 +46,8 @@ class PerformanceOverlay(FocusableMixin, OverlayComponent, Animatable):
 
     属性均可运行期赋值：``corner`` / ``target_fps`` / ``on_close``。
 
-    关闭件：命中 ≥24×24（视觉 12）、hover / 按下反馈、可聚焦（FocusManager
-    注册 + 统一焦点环）、Enter / Space 关闭（F-PERF-01）。
+    关闭件：通用 CloseButton（命中 ≥24×24、hover / 按下反馈、可聚焦 + 统一焦点环、
+    Enter / Space 关闭，F-PERF-01）。
     """
 
     #: 放置层（tooltip 无 barrier / focus trap，不阻断内容交互）
@@ -91,8 +83,7 @@ class PerformanceOverlay(FocusableMixin, OverlayComponent, Animatable):
         self._sampled_once = False
         self._animation_registered = False
         self._probe_acquired = False
-        self._close_pressed = False
-        self._close_hovered = False
+        self._close_button: Optional[CloseButton] = None
 
         # 运行期指标（每 100ms 随快照采样一次）
         self._active_animations = 0
@@ -108,16 +99,15 @@ class PerformanceOverlay(FocusableMixin, OverlayComponent, Animatable):
         self.target_fps = target_fps
         self.on_close = on_close
 
-        # 命中：整个面板拦截事件（避免误触下层内容），仅关闭按钮有动作
-        self.on(EventType.MOUSE_DOWN, self._on_mouse_down)
-        self.on(EventType.MOUSE_UP, self._on_mouse_up)
-        self.on(EventType.MOUSE_MOVE, self._on_mouse_move)
-        self.on(EventType.MOUSE_LEAVE, self._on_mouse_leave)
-        # 焦点：注册 FocusManager + 焦点态重绘（FocusableMixin）；关闭件即焦点目标
-        self._init_focusable()
-        # 焦点事件按组件直接投递（AT_TARGET 阶段），补目标阶段监听以真正触发重绘
-        self.on([EventType.FOCUS_IN, EventType.FOCUS_OUT], self._on_focus_ring_changed)
-        self.on(EventType.KEY_DOWN, self._handle_key_down)
+        # 关闭件：通用 CloseButton（命中 / 焦点 / hover / 按下 / Enter-Space 自管）
+        close_button = CloseButton(
+            size=float(perf_overlay_metrics()["close_size"]),
+            box_size=float(perf_overlay_metrics()["close_size"]),
+            owner=self,
+            on_click=lambda event: self._close(),
+        )
+        self._close_button = close_button
+        self.add_child(close_button)
 
     # ==================== 属性 ====================
 
@@ -363,8 +353,8 @@ class PerformanceOverlay(FocusableMixin, OverlayComponent, Animatable):
 
     def _on_hide(self):
         self._release_probe()
-        self._close_pressed = False
-        self._close_hovered = False
+        if self._close_button is not None:
+            self._close_button._reset_interaction_state()
 
     # ==================== 布局 ====================
 
@@ -389,9 +379,15 @@ class PerformanceOverlay(FocusableMixin, OverlayComponent, Animatable):
         width, height = self.get_preferred_size()
         width, height = constraints.constrain(width, height)
         self.set_bounds_internal(self.offset_x, self.offset_y, width, height)
+        button = self._close_button
+        if button is not None:
+            self._sync_close_button_style()
+            visual = self._close_visual_rect()
+            btn_w, btn_h = button.layout(BoxConstraints.tight(visual.width, visual.height))
+            button.set_bounds_internal(visual.x, visual.y, btn_w, btn_h)
         return (width, height)
 
-    # ==================== 命中 ====================
+    # ==================== 关闭件几何 / 命中 ====================
 
     def _close_visual_rect(self) -> Rect:
         metrics = perf_overlay_metrics()
@@ -407,57 +403,36 @@ class PerformanceOverlay(FocusableMixin, OverlayComponent, Animatable):
 
     def _close_hit_rect(self) -> Rect:
         """关闭件命中矩形：视觉矩形外扩到 ≥24×24（视觉 / 布局不变，AGENTS §18）。"""
+        button = self._close_button
+        if button is not None and button.width > 0:
+            hx, hy, hw, hh = button._hit_rect()
+            return Rect(button.offset_x + hx, button.offset_y + hy, hw, hh)
         visual = self._close_visual_rect()
-        x, y, width, height = expand_hit_rect(visual.x, visual.y, visual.width, visual.height)
-        return Rect(x, y, width, height)
+        return Rect(visual.x, visual.y, visual.width, visual.height)
+
+    def _sync_close_button_style(self) -> None:
+        """关闭件按当前主题同步尺寸 / 中性阶状态色（不缓存主题快照）。"""
+        button = self._close_button
+        if button is None:
+            return
+        theme = theme_manager.current_theme
+        close_size = float(perf_overlay_metrics()["close_size"])
+        button.size = close_size
+        button.box_size = close_size
+        button.color = theme.text_tertiary
+        button.hover_color = theme.text_secondary
+        button.active_color = theme.text
+        button.disabled_color = theme.text_disabled
 
     def find_component_at(self, x: float, y: float):
         if not self.visible or not self.contains_point(x, y):
             return None
+        button = self._close_button
+        if button is not None:
+            hit = button.find_component_at(x - button.offset_x, y - button.offset_y)
+            if hit is not None and hit is button:
+                return hit
         return self
-
-    def _on_mouse_down(self, event):
-        if self.disabled:
-            return
-        hit = self._close_hit_rect()
-        self._close_pressed = _rect_contains(hit, event.local_x, event.local_y)
-
-    def _on_mouse_up(self, event):
-        if not self._close_pressed:
-            return
-        self._close_pressed = False
-        if self.disabled:
-            return
-        hit = self._close_hit_rect()
-        if _rect_contains(hit, event.local_x, event.local_y):
-            self._close()
-
-    def _on_mouse_move(self, event):
-        was_hovered = self._close_hovered
-        hit = self._close_hit_rect()
-        hovered = not self.disabled and _rect_contains(hit, event.local_x, event.local_y)
-        if hovered != was_hovered:
-            self._close_hovered = hovered
-            self.request_repaint()
-        self.set_cursor(CursorType.HAND if hovered else CursorType.ARROW)
-
-    def _on_mouse_leave(self, event):
-        self.set_cursor(CursorType.ARROW)
-        self._close_pressed = False
-        if self._close_hovered:
-            self._close_hovered = False
-            self.request_repaint()
-
-    def _handle_key_down(self, event):
-        """关闭件聚焦时 Enter / Space 关闭（复用 _close；禁用不响应）。"""
-        if not self.visible or self.disabled:
-            return
-        key = getattr(event, "key", None)
-        if key is None or event.target is not self or not self.is_focused():
-            return
-        if key.key_name in ("Enter", "Space"):
-            self._close()
-            event.stop_propagation()
 
     def _close(self) -> None:
         if self.disabled:
@@ -555,43 +530,10 @@ class PerformanceOverlay(FocusableMixin, OverlayComponent, Animatable):
         self._draw_text_right(
             context, target_text, target_right, padding, header_height, micro_font, theme.text_tertiary
         )
-        close_rect = self._close_visual_rect()
-        close_center_x = close_rect.x + close_rect.width / 2.0
-        close_center_y = close_rect.y + close_rect.height / 2.0
-        inset = close_rect.width * 0.25
-        # 关闭件状态色：按下 > 悬停 > 常态（只读当前主题 token）
-        if self.disabled:
-            close_color = theme.text_disabled
-        elif self._close_pressed:
-            close_color = theme.text
-        elif self._close_hovered:
-            close_color = theme.text_secondary
-        else:
-            close_color = theme.text_tertiary
-        context.draw_line(
-            close_center_x - inset,
-            close_center_y - inset,
-            close_center_x + inset,
-            close_center_y + inset,
-            close_color,
-            1.2,
-        )
-        context.draw_line(
-            close_center_x + inset,
-            close_center_y - inset,
-            close_center_x - inset,
-            close_center_y + inset,
-            close_color,
-            1.2,
-        )
-        # 关闭件 focus-visible：统一焦点环（仅聚焦；绘制期属性，不触发布局）
-        if not self.disabled and self.is_focused() and self.is_focus_visible():
-            paint_focus_ring(
-                context,
-                close_rect,
-                radius=float(theme.border_radius_sm),
-                border_width=theme_manager.current_theme.line_width,
-            )
+        # 关闭件：统一 CloseButton（绘制其背景 / 图标 / 焦点环）
+        button = self._close_button
+        if button is not None:
+            button.paint(context)
 
         # ── FPS 主数值 ──
         fps_y = padding + header_height + content_gap

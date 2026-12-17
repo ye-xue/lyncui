@@ -44,6 +44,7 @@ from .display import (
     Card,
     Carousel,
     CheckableTag,
+    CloseButton,
     Collapse,
     CollapseItem,
     Descriptions,
@@ -395,6 +396,7 @@ __all__ = [
     "TreeSelect",
     # 展示组件
     "Button",
+    "CloseButton",
     "Text",
     "Descriptions",
     "DescriptionsItem",

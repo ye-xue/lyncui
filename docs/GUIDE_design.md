@@ -372,6 +372,11 @@ antd 的四个价值观不是口号，可以直接转成所有组件的评审问
   圆角 `border_radius_sm`(4)；常态透明，hover `fill_secondary`(6% = `colorBgTextHover`)、
   active `fill`(15% = `colorBgTextActive`)，图标色 `text_tertiary → text`。Alert（12px）
   与 Tag（10px）关闭件为行内图标：无 hover 底，仅图标色变化。
+- **统一实现 `CloseButton`**（`ui/display/close_button.py`，公开导出）承载关闭图标、
+  ≥24×24 命中外扩、统一焦点环、Enter / Space 键盘激活与 `disabled` 语义；Alert /
+  Message / Modal / Drawer / Notification / Fullscreen / PerformanceOverlay / 图片预览 /
+  Tag / Tabs 均已迁移。盒式关闭件用 `box_size` 保留 32/24/22 盒与 hover / active 底，
+  行内关闭件保持无底色、仅图标色变化。
 
 ### 2.7 暗色与紧凑
 

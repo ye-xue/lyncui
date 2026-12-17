@@ -61,14 +61,6 @@ def _last_text_color(ctx: SpyContext):
     return texts[-1]["color"]
 
 
-def _diagonal_lines(ctx: SpyContext):
-    return [
-        c
-        for c in _method_calls(ctx, "draw_line")
-        if abs(c["x2"] - c["x1"]) == abs(c["y2"] - c["y1"]) and abs(c["x2"] - c["x1"]) < 12
-    ]
-
-
 class TestTagStateTransition:
     def test_checkable_hover_registers_and_completes(self):
         tag, root = _mounted_tag(checkable=True)
@@ -148,9 +140,10 @@ class TestTagCloseIconTransition:
         runner = headless_runner(win)
         runner.pump_frame()
 
-        ctx = runner.pump_frame()
+        runner.pump_frame()
         # antd：关闭图标默认 colorIcon(text_tertiary)
-        assert all(c["color"] == theme.text_tertiary for c in _diagonal_lines(ctx))
+        assert tag._close_button is not None
+        assert tag._close_button._icon.color == theme.text_tertiary
 
         tag._close_hovered = True
         tag.request_repaint()
@@ -161,7 +154,7 @@ class TestTagCloseIconTransition:
 
         ctx = runner.pump_frame()
         # hover 只变色到 colorTextHeading(text)，不画彩色圆底
-        assert all(c["color"] == theme.text for c in _diagonal_lines(ctx))
+        assert tag._close_button._icon.color == theme.text
         close_radius = tag.effective_close_size // 2
         circles = [c for c in _method_calls(ctx, "draw_rectangle") if c["radius"] == close_radius]
         assert not circles

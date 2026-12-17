@@ -13,8 +13,7 @@ from .._metrics import resolve_component_tokens
 from .._single_child import SingleChildPropertyMixin
 from ..attributes import color_attr
 from ..core import BoxConstraints, Component
-from ..display.icon import Icon
-from ..display.icons import Close
+from ..display.close_button import CloseButton
 from ..overlay._motion import OverlayMotion, OverlayPose
 from ..overlay.component import OverlayComponent
 
@@ -87,7 +86,7 @@ class Fullscreen(SingleChildPropertyMixin, OverlayComponent):
         # 内容限宽（None = 铺满）；layout 在挂载前也可能被调用，必须前置初始化
         self._content_max_width: Optional[float] = None
         # 退出件：kwargs 循环可经 visible → active setter 提前读写
-        self._close_button: Optional[Icon] = None
+        self._close_button: Optional[CloseButton] = None
         # 内联路径（enter() 时尚未采用到 fullscreen 层）的焦点归还目标
         self._focus_return_target: Any = _FOCUS_RETURN_UNSET
         # 动效（批次 3，绘制期）：显隐 fade。必须在 super() 之前创建——kwargs 循环
@@ -185,24 +184,36 @@ class Fullscreen(SingleChildPropertyMixin, OverlayComponent):
     # ==================== 可见退出按钮（F-LO-13） ====================
 
     @property
-    def close_button(self) -> Optional[Icon]:
+    def close_button(self) -> Optional[CloseButton]:
         """可见退出按钮（右上角关闭件；未激活时不可见）。"""
         return self._close_button
 
     def _build_exit_button(self) -> None:
-        """构建角落退出按钮：clickable Icon（主题 token 上色 + 统一焦点环 + 24 命中）。
+        """构建角落退出按钮：通用 :class:`CloseButton`（统一焦点环 / 命中 / 键盘）。
 
-        Icon 已提供可点击图标的焦点注册 / Enter-Space 激活 / 命中外扩 / hover 反馈，
-        这里只负责放置与显隐，不重复实现交互设施（AGENTS §8.4）。
+        关闭件自身提供焦点注册 / Enter-Space 激活 / 命中外扩 / hover 反馈，
+        这里只负责放置、显隐与主题 token 同步，不重复实现交互设施（AGENTS §8.4）。
         尺寸复用 Modal 关闭件 token（同为浮层 dismiss 件；Fullscreen 无专属 metrics）。
         """
-        button = Close(
+        button = CloseButton(
             size=float(resolve_component_tokens("Fullscreen")["close_size"]),
+            owner=self,
             on_click=self._handle_exit_button_click,
         )
         button.visible = self._active
         self._close_button = button
         self.add_child(button)
+
+    def _sync_exit_button_style(self) -> None:
+        """实时同步退出按钮尺寸 / 交互色（切换主题后不留旧快照）。"""
+        button = self._close_button
+        if button is None:
+            return
+        icon_tokens = resolve_component_tokens("Icon")
+        button.size = float(resolve_component_tokens("Fullscreen")["close_size"])
+        button.color = icon_tokens["color"]
+        button.hover_color = icon_tokens["hover"]
+        button.active_color = icon_tokens["active"]
 
     def _sync_exit_button(self) -> None:
         button = self._close_button
@@ -396,6 +407,7 @@ class Fullscreen(SingleChildPropertyMixin, OverlayComponent):
 
         button = self._close_button
         if button is not None and button.visible:
+            self._sync_exit_button_style()
             button_size = button.get_preferred_size()[0]
             button.layout(BoxConstraints.tight(button_size, button_size))
             button_x, button_y, _, _ = self._exit_button_bounds()

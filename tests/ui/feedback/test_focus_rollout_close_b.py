@@ -51,12 +51,13 @@ def _mount_modal(headless_runner, **modal_kwargs):
 
 
 def _modal_close_point(modal):
-    """关闭件视觉左缘外 3px（视觉 14，外扩命中 24 → slack 5）。"""
+    """关闭件图标视觉左缘外 3px（32×32 盒内居中 16 图标，盒命中 32）。"""
     close_button = modal._close_button
     assert close_button is not None
     abs_x, abs_y = close_button.get_absolute_position()
+    icon_x = abs_x + (close_button.width - close_button.size) / 2
     return (
-        int(abs_x - 3),
+        int(icon_x - 3),
         int(abs_y + close_button.height / 2),
     )
 
@@ -219,37 +220,47 @@ def _drawer_close_point(drawer):
 
 def test_drawer_close_registers_and_unregisters_focus(headless_runner):
     runner, window, drawer = _mount_drawer(headless_runner)
+    button = drawer._close_button
+    assert button is not None
 
-    assert drawer in window.focus_manager._focusable_components
+    assert button in window.focus_manager._focusable_components
+    assert drawer not in window.focus_manager._focusable_components
 
     runner.teardown()
-    assert drawer not in window.focus_manager._focusable_components
+    assert button not in window.focus_manager._focusable_components
 
 
 def test_drawer_tab_reaches_close_focus(headless_runner):
     """Tab 键盘可达：Drawer 关闭件是内容树里的首个焦点停靠点。"""
     _runner, window, drawer = _mount_drawer(headless_runner)
 
-    assert window.focus_manager.focus_next() is drawer
+    assert window.focus_manager.focus_next() is drawer._close_button
 
 
 def test_drawer_closable_toggle_syncs_focus_registration(headless_runner):
     _runner, window, drawer = _mount_drawer(headless_runner, closable=False)
 
     assert drawer not in window.focus_manager._focusable_components
+    assert drawer._close_button is None
 
     drawer.closable = True
-    assert drawer in window.focus_manager._focusable_components
+    button = drawer._close_button
+    assert button is not None
+    assert button in window.focus_manager._focusable_components
+    assert drawer not in window.focus_manager._focusable_components
 
     drawer.closable = False
-    assert drawer not in window.focus_manager._focusable_components
+    assert drawer._close_button is None
+    assert button not in window.focus_manager._focusable_components
 
 
 def test_drawer_close_focus_ring_only_when_focused(headless_runner):
     runner, window, drawer = _mount_drawer(headless_runner)
+    button = drawer._close_button
+    assert button is not None
 
-    # P1-B：打开即把焦点移入抽屉（抽屉自身即可聚焦的关闭件），绘制焦点环
-    assert window.focus_manager.get_focused() is drawer
+    # P1-B：打开即把焦点移入抽屉关闭件（CloseButton），绘制焦点环
+    assert window.focus_manager.get_focused() is button
     ctx = runner.pump_frame()
     assert len(_ring_rects(ctx)) == 1
 
@@ -258,12 +269,12 @@ def test_drawer_close_focus_ring_only_when_focused(headless_runner):
     ctx = runner.pump_frame()
     assert _ring_rects(ctx) == []
 
-    window.focus_manager.request_focus(drawer)
+    window.focus_manager.request_focus(button)
     ctx = runner.pump_frame()
     rings = _ring_rects(ctx)
     assert len(rings) == 1
-    visual_x, visual_y, visual_size = drawer._close_button_rect()
-    assert rings[0].x == pytest.approx(visual_x - FOCUS_RING_SPREAD)
+    assert rings[0].x == pytest.approx(-FOCUS_RING_SPREAD)
+    assert rings[0].width == pytest.approx(button.width + FOCUS_RING_SPREAD * 2)
 
     window.focus_manager.clear_focus()
     ctx = runner.pump_frame()
@@ -300,7 +311,7 @@ def test_drawer_click_far_from_close_keeps_open(headless_runner):
 @pytest.mark.parametrize("key_code", [_ENTER, _SPACE])
 def test_drawer_keyboard_closes_when_close_focused(headless_runner, key_code):
     runner, window, drawer = _mount_drawer(headless_runner, on_close=lambda e: None)
-    window.focus_manager.request_focus(drawer)
+    window.focus_manager.request_focus(drawer._close_button)
 
     _press(runner, key_code)
 
@@ -309,7 +320,7 @@ def test_drawer_keyboard_closes_when_close_focused(headless_runner, key_code):
 
 def test_drawer_keyboard_disabled_does_not_close(headless_runner):
     runner, window, drawer = _mount_drawer(headless_runner)
-    window.focus_manager.request_focus(drawer)
+    window.focus_manager.request_focus(drawer._close_button)
     drawer.disabled = True
 
     _press(runner, _ENTER)
@@ -350,25 +361,28 @@ def _overlay_close_point(overlay, *, offset: float = 3.0):
 
 def test_perf_overlay_close_registers_and_unregisters_focus(headless_runner):
     runner, window, overlay = _mount_perf_overlay(headless_runner)
+    button = overlay._close_button
+    assert button is not None
 
-    assert overlay in window.focus_manager._focusable_components
+    assert button in window.focus_manager._focusable_components
 
     runner.teardown()
-    assert overlay not in window.focus_manager._focusable_components
+    assert button not in window.focus_manager._focusable_components
 
 
 def test_perf_overlay_close_focus_ring_only_when_focused(headless_runner):
     runner, window, overlay = _mount_perf_overlay(headless_runner)
+    button = overlay._close_button
+    assert button is not None
 
     ctx = runner.pump_frame()
     assert _ring_rects(ctx) == []
 
-    window.focus_manager.request_focus(overlay)
+    window.focus_manager.request_focus(button)
     ctx = runner.pump_frame()
     rings = _ring_rects(ctx)
     assert len(rings) == 1
-    visual = overlay._close_visual_rect()
-    assert rings[0].x == pytest.approx(visual.x - FOCUS_RING_SPREAD)
+    assert rings[0].x == pytest.approx(-FOCUS_RING_SPREAD)
 
     window.focus_manager.clear_focus()
     ctx = runner.pump_frame()
@@ -391,16 +405,18 @@ def test_perf_overlay_tab_reaches_close_focus(headless_runner):
     """Tab 键盘可达：PerformanceOverlay 关闭件是浮层内唯一焦点停靠点。"""
     _runner, window, overlay = _mount_perf_overlay(headless_runner)
 
-    assert window.focus_manager.focus_next() is overlay
+    assert window.focus_manager.focus_next() is overlay._close_button
 
 
 def test_perf_overlay_close_hit_rect_is_at_least_24():
     overlay = PerformanceOverlay()
     overlay.width, overlay.height = 232, 200
-    hit = overlay._close_hit_rect()
+    button = overlay._close_button
+    assert button is not None
+    hx, hy, hw, hh = button._hit_rect()
 
-    assert hit.width >= 24
-    assert hit.height >= 24
+    assert hw >= 24
+    assert hh >= 24
     # 视觉尺寸不变（关闭图标仍为 close_size = 12）
     visual = overlay._close_visual_rect()
     assert (visual.width, visual.height) == (12, 12)
@@ -410,7 +426,7 @@ def test_perf_overlay_close_hit_does_not_change_layout(headless_runner):
     runner, window, overlay = _mount_perf_overlay(headless_runner)
     before = (overlay.width, overlay.height)
 
-    window.focus_manager.request_focus(overlay)
+    window.focus_manager.request_focus(overlay._close_button)
     runner.pump_frame()
 
     assert (overlay.width, overlay.height) == before
@@ -426,13 +442,15 @@ def test_perf_overlay_click_far_from_close_keeps_visible(headless_runner):
 def test_perf_overlay_close_hover_feedback(headless_runner):
     """hover 反馈补齐（审计 F-PERF-01：关闭件此前只有按下态）。"""
     runner, _window, overlay = _mount_perf_overlay(headless_runner)
+    button = overlay._close_button
+    assert button is not None
     x, y = _overlay_close_point(overlay, offset=0)
 
     runner.move_mouse(x, y)
-    assert overlay._close_hovered is True
+    assert button._hovered is True
 
     runner.move_mouse(int(overlay.offset_x + 10), int(overlay.offset_y + 120))
-    assert overlay._close_hovered is False
+    assert button._hovered is False
 
 
 @pytest.mark.parametrize("key_code", [_ENTER, _SPACE])
@@ -440,7 +458,7 @@ def test_perf_overlay_keyboard_closes_when_close_focused(headless_runner, key_co
     runner, window, overlay = _mount_perf_overlay(headless_runner)
     closed = []
     overlay.on_close = lambda: closed.append(True)
-    window.focus_manager.request_focus(overlay)
+    window.focus_manager.request_focus(overlay._close_button)
 
     _press(runner, key_code)
 
@@ -450,7 +468,7 @@ def test_perf_overlay_keyboard_closes_when_close_focused(headless_runner, key_co
 
 def test_perf_overlay_keyboard_disabled_does_not_close(headless_runner):
     runner, window, overlay = _mount_perf_overlay(headless_runner)
-    window.focus_manager.request_focus(overlay)
+    window.focus_manager.request_focus(overlay._close_button)
     overlay.disabled = True
 
     _press(runner, _ENTER)

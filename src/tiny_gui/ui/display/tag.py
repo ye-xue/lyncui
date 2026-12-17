@@ -22,8 +22,7 @@ from ..core import BoxConstraints, Component
 from ..enums import ButtonColor, ComponentSize, TagVariant
 from ..motion import MotionValue, lerp_color, revive_motion_values
 from ..overlay._motion import OverlayMotion, OverlayPose
-from .icon import Icon
-from .icons import Close
+from .close_button import CloseButton
 
 
 class Tag(FocusableMixin, Component):
@@ -57,9 +56,9 @@ class Tag(FocusableMixin, Component):
     close_size: Optional[int] = reactive_attr(default=None, invalidates="layout")
     checked = reactive_attr(default=False, invalidates="repaint")
 
-    # closable 保留手写 property：setter 含关闭图标条件构造的特殊逻辑
+    # closable 保留手写 property：setter 含关闭按钮条件构造的特殊逻辑
     _closable: bool
-    _close_icon: Optional[Icon]
+    _close_button: Optional[CloseButton]
     _custom_color: Optional[Color]
 
     # checkable 保留手写 property：setter 需同步 FocusManager 注册（closable/checkable 才可聚焦）
@@ -134,14 +133,21 @@ class Tag(FocusableMixin, Component):
             return
         self._closable = value
         if value:
-            if not self._close_icon:
-                # color=None：关闭图标颜色跟随主题（hover 时 render 中实时调整）
-                self._close_icon = Close(size=self.effective_close_size, color=None)
-                self.add_child(self._close_icon)
+            if not self._close_button:
+                # 行内关闭件：宿主 Tag 自管焦点 / 键盘 / 配色渐变；CloseButton 只负责
+                # 关闭图标视觉与鼠标热区（focusable=False 不新增 Tab 停靠点）。
+                self._close_button = CloseButton(
+                    size=float(self.effective_close_size),
+                    box_size=float(self.effective_close_size),
+                    owner=self,
+                    focusable=False,
+                    on_click=lambda event: self._handle_close(event),
+                )
+                self.add_child(self._close_button)
         else:
-            if self._close_icon:
-                self.remove_child(self._close_icon)
-                self._close_icon = None
+            if self._close_button:
+                self.remove_child(self._close_button)
+                self._close_button = None
         self._sync_focusable_registration()
         self.request_layout()
 
@@ -212,9 +218,9 @@ class Tag(FocusableMixin, Component):
         """
         super().__init__(**kwargs)
 
-        # closable setter 访问 _closable / _close_icon，setter 调用前初始化（±setter 有守卫/图标逻辑）
+        # closable setter 访问 _closable / _close_button，setter 调用前初始化（±setter 有守卫/图标逻辑）
         self._closable = False
-        self._close_icon = None
+        self._close_button: Optional[CloseButton] = None
         # checkable setter 访问 _checkable，setter 调用前初始化
         self._checkable = False
 
@@ -349,6 +355,13 @@ class Tag(FocusableMixin, Component):
         """
         if not self.visible:
             return None
+        close_button = self._close_button
+        if self.closable and close_button is not None:
+            hit = close_button.find_component_at(
+                x - close_button.offset_x, y - close_button.offset_y
+            )
+            if hit is not None:
+                return hit
         if self.checkable and contains_hit(
             expand_hit_rect(0.0, 0.0, float(self.width), float(self.height)), x, y
         ):
@@ -367,9 +380,10 @@ class Tag(FocusableMixin, Component):
         if self.disabled or not self.closable or not self._close_pressed:
             return
         self._close_pressed = False
-        local_x, local_y = self._get_local_pos(event)
-        if self._is_in_close_area(local_x, local_y):
-            self._handle_close(event)
+        # 关闭点击由 CloseButton 子组件的 on_click 执行；这里只回落按压视觉态
+        close_button = self._close_button
+        if close_button is not None and getattr(event, "target", None) is not close_button:
+            close_button._reset_interaction_state()
         self.request_repaint()
 
     def _handle_mouse_enter(self, event):
@@ -432,12 +446,14 @@ class Tag(FocusableMixin, Component):
             close_x = self.width - self.effective_padding_x - close_s
             close_y = (self.height - close_s) // 2
             self._close_rect = (close_x, close_y, close_s, close_s)
-            if self._close_icon:
-                # close 图标在构造期以当时 metrics 尺寸创建（B3-11）：layout 时重读，
-                # 否则 components 覆盖 / 跨主题后内部 Svg 仍按旧尺寸缩放。
-                self._close_icon.size = close_s
-                self._close_icon.layout(BoxConstraints.loose(close_s, close_s))
-                self._close_icon.set_bounds_internal(close_x, close_y, close_s, close_s)
+            close_button = self._close_button
+            if close_button is not None:
+                # 关闭件在构造期以当时 metrics 尺寸创建（B3-11）：layout 时重读，
+                # 否则 components 覆盖 / 跨主题后内部图标仍按旧尺寸缩放。
+                close_button.size = float(close_s)
+                close_button.box_size = float(close_s)
+                btn_w, btn_h = close_button.layout(BoxConstraints.tight(close_s, close_s))
+                close_button.set_bounds_internal(close_x, close_y, btn_w, btn_h)
 
         return (self.width, self.height)
 
@@ -450,6 +466,8 @@ class Tag(FocusableMixin, Component):
     def _handle_check_click(self, event):
         if self.disabled or not self.checkable:
             return
+        if getattr(event, "target", self) is not self:
+            return  # 关闭件点击不得触发选中态切换
         # 关闭区点击已由关闭流程消费：不得再触发选中态切换
         if self.closable:
             local_x, local_y = self._get_local_pos(event)
@@ -594,15 +612,19 @@ class Tag(FocusableMixin, Component):
         context.draw_text(text_str, text_rect, font, text_color)
 
         if self.closable:
-            if self._close_icon:
+            close_button = self._close_button
+            if close_button is not None:
                 # antd：关闭图标无彩色圆底；colorIcon(text_tertiary) → hover colorTextHeading(text)
                 close_progress = 0.0 if disabled else max(0.0, min(1.0, self._close_motion.value))
                 if disabled:
                     icon_color = theme.text_disabled
                 else:
                     icon_color = lerp_color(theme.text_tertiary, theme.text, close_progress)
-                self._close_icon.color = icon_color
-                self._close_icon.paint(context)
+                # 宿主自管配色渐变（动效进度由 Tag 的 MotionValue 驱动）
+                close_button.color = icon_color
+                close_button.hover_color = icon_color
+                close_button.active_color = icon_color
+                close_button.paint(context)
 
         # 关闭离场收尾：恢复 clip / opacity 绘制状态
         if clip < 1.0:

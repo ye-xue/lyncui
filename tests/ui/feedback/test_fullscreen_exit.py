@@ -79,7 +79,7 @@ class TestFullscreenExitButton:
         _show(runner, window, fullscreen)
         button = fullscreen.close_button
         assert button is not None
-        hit_x, hit_y, hit_w, hit_h = button._expanded_hit_rect()
+        hit_x, hit_y, hit_w, hit_h = button._hit_rect()
         assert hit_w >= 24 and hit_h >= 24
         # 视觉尺寸不因命中扩展而改变（取 Fullscreen 自己的 close_size token）
         assert button.width == pytest.approx(

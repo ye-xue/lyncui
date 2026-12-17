@@ -239,13 +239,13 @@ class TestMetricsSnapshotComponents:
     def test_tag_close_icon_size_follows_component_override(self, restore_theme):
         tag = Tag(text="tag", closable=True)
         tag.layout(BoxConstraints(0, 200, 0, 100))
-        assert tag._close_icon is not None
-        assert tag._close_icon.size == tag_metrics(tag.size)["close_size"]
+        assert tag._close_button is not None
+        assert tag._close_button.size == tag_metrics(tag.size)["close_size"]
 
         name = _register("_b3_tag", components={"Tag": {"close_size": 14}})
         theme_manager.set_theme(name)
         tag.layout(BoxConstraints(0, 200, 0, 100))
-        assert tag._close_icon.size == 14
+        assert tag._close_button.size == 14
 
 
 class TestSelectOpenTheme:

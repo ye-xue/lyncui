@@ -8,11 +8,11 @@ def test_closable_toggle_mounts_and_unmounts_icon():
     tag.mount()
 
     tag.closable = True
-    icon = tag._close_icon
-    assert icon is not None
-    assert icon in tag._children
-    assert icon._is_mounted is True, "运行期新增的关闭图标应随父组件挂载"
+    close_button = tag._close_button
+    assert close_button is not None
+    assert close_button in tag._children
+    assert close_button._is_mounted is True, "运行期新增的关闭按钮应随父组件挂载"
 
     tag.closable = False
-    assert icon not in tag._children
-    assert icon._is_mounted is False, "移除的关闭图标应被卸载"
+    assert close_button not in tag._children
+    assert close_button._is_mounted is False, "移除的关闭按钮应被卸载"
