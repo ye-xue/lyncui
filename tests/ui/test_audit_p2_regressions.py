@@ -212,7 +212,8 @@ class TestChildProperties:
         item.child = second
         assert item.control is second
         assert first.parent is None
-        assert second in item._body._children
+        assert second.parent is item._control_slot
+        assert item._control_slot in item._body._children
 
 
 # ==================== P2：运行期属性 / 失效修复 ====================

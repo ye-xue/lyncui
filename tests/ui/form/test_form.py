@@ -2,15 +2,30 @@
 
 import time
 
+import pytest
+
 from tiny_gui.platform.headless import HeadlessRunner
 from tiny_gui.theme import theme_manager
 from tiny_gui.ui import (
     BoxConstraints,
+    Calendar,
+    Checkbox,
+    CheckboxGroup,
     DatePicker,
     Form,
     FormItem,
     Input,
+    Radio,
+    RadioButton,
+    RadioGroup,
+    Rate,
     Select,
+    Slider,
+    Switch,
+    TimePanel,
+    Transfer,
+    TransferItem,
+    Upload,
     ValidateStatus,
     Window,
     use_form,
@@ -417,6 +432,449 @@ class TestFormLayout:
     def test_unlabeled_item_has_no_colon(self):
         item = FormItem(name="a", child=Input())
         assert item._label_text.text == ""
+
+
+class TestFormItemControlAlignment:
+    """antd control-input 语义：槽位 min-height = 标签行高，所有主控件统一居中。
+
+    矮控件在槽内居中；高控件撑高槽位后从槽顶展开。标签盒始终固定标签行高贴顶，
+    help / extra 在槽外，不改变对齐基准。
+    """
+
+    @staticmethod
+    def _mount(root, width=680, height=640):
+        win = Window(title="align", width=width, height=height, child=root)
+        runner = HeadlessRunner(win)
+        runner.setup()
+        win.event_loop.process_events()
+        runner.pump_frame()
+        return win, runner
+
+    @staticmethod
+    def _pump(win, runner):
+        win.event_loop.process_events()
+        runner.pump_frame()
+
+    @staticmethod
+    def _centers(item):
+        """返回 (标签中心 y, 主控件布局框中心 y)，均为窗口坐标。"""
+        label = item._label_text
+        label_x, label_y = label.get_absolute_position()
+        ctrl_x, ctrl_y = item._control.get_absolute_position()
+        return label_y + label.height / 2.0, ctrl_y + item._control.height / 2.0
+
+    @staticmethod
+    def _assert_centered(item):
+        label_center, ctrl_center = TestFormItemControlAlignment._centers(item)
+        assert label_center == pytest.approx(ctrl_center, abs=0.01)
+
+    def test_short_controls_center_in_label_height_slot(self):
+        """Slider/Switch/Checkbox/Radio/Rate 等自然高度 < 标签行高时统一在槽内居中。"""
+        controls = [
+            ("slider", Slider(value=40), 20.0, 6.0),
+            ("switch", Switch(checked=True, text="通知"), 22.0, 5.0),
+            ("checkbox", Checkbox(text="同意"), 18.0, 7.0),
+            ("radio", Radio(text="选项"), 18.0, 7.0),
+            ("rate", Rate(value=3.5, allow_half=True), 20.0, 6.0),
+        ]
+        items = [FormItem(name=name, label="标签", child=control) for name, control, _, _ in controls]
+        win, runner = self._mount(Form(label_width="auto", children=items))
+        try:
+            label_height = float(theme_manager.current_theme.height_default)
+            for item, (name, control, height, top) in zip(items, controls):
+                assert control.height == pytest.approx(height), name
+                slot = item._control_slot
+                assert slot.height == pytest.approx(label_height), name
+                assert item._label_box.offset_y == 0.0, name
+                assert slot.offset_y == item._label_box.offset_y == item._body.offset_y, name
+                assert control.offset_y == pytest.approx(top), name
+                # 控件仍从槽内顶部偏移后在布局框内居中，不拉伸自身尺寸
+                self._assert_centered(item)
+                # 控件自身视觉中心 = 槽位中心 = 标签中心
+                assert control.get_absolute_position()[1] + control.height / 2.0 == pytest.approx(
+                    slot.get_absolute_position()[1] + slot.height / 2.0
+                )
+        finally:
+            runner.teardown()
+            win.unmount()
+
+    def test_slot_uses_label_height_as_min_height_for_all_control_heights(self):
+        """所有控件共用 min-height 规则：矮控件居中，高控件撑高槽位并从顶部展开。"""
+        cases = [
+            ("input_small", Input(size="small"), 24.0),
+            ("input_large", Input(size="large"), 40.0),
+            ("input_custom", Input(height=48), 48.0),
+            ("slider_marks", Slider(value=40, marks={0: "0", 100: "100"}), 44.0),
+            ("rate_small", Rate(value=3, size="small"), 15.0),
+        ]
+        items = [FormItem(name=name, label="标签", child=control) for name, control, _ in cases]
+        win, runner = self._mount(Form(label_width="auto", children=items))
+        try:
+            label_height = float(theme_manager.current_theme.height_default)
+            for item, (name, control, height) in zip(items, cases):
+                assert control.height == pytest.approx(height), name
+                slot = item._control_slot
+                assert slot.height == pytest.approx(max(height, label_height)), name
+                assert item._label_box.height == pytest.approx(label_height), name
+                # 标签盒不因控件更高而下移，始终贴槽顶固定标签行高
+                assert item._label_box.offset_y == 0.0, name
+                label_center, ctrl_center = self._centers(item)
+                assert label_center == pytest.approx(
+                    slot.get_absolute_position()[1] + label_height / 2.0
+                ), name
+                # 标签文本自身仍垂直居中于 32px 标签盒
+                text_center = item._label_text.get_absolute_position()[1] + item._label_text.height / 2.0
+                assert text_center == pytest.approx(label_center)
+                # 高于标签行时从槽顶展开（offset=0），矮于标签行时在槽内居中
+                expected_ctrl_y = 0.0 if height >= label_height else (label_height - height) / 2.0
+                assert control.offset_y == pytest.approx(expected_ctrl_y), name
+                if height < label_height:
+                    assert ctrl_center == pytest.approx(label_center), name
+                else:
+                    assert ctrl_center > label_center, name
+        finally:
+            runner.teardown()
+            win.unmount()
+
+    def test_short_multiline_and_single_row_groups_use_the_same_min_height_rule(self):
+        """不再按控件类型分类：短 textarea / 单行选项组同样进入 32px 槽并在其中居中。"""
+        controls = [
+            ("short_textarea", Input(type="textarea")),
+            ("one_checkbox", CheckboxGroup(options=["阅读"], value=["阅读"])),
+            ("one_radio", RadioGroup(value="a", options=["选项A"])),
+            ("one_radio_button", RadioGroup(value="b", option_type="button", options=["按钮B"])),
+        ]
+        items = [FormItem(name=name, label="标签", child=control) for name, control in controls]
+        win, runner = self._mount(Form(label_width="auto", children=items))
+        try:
+            label_h = float(theme_manager.current_theme.height_default)
+            for item, (name, control) in zip(items, controls):
+                # 前提：这些控件自身自然高度确实低于标签行高
+                assert control.height < label_h, name
+                slot = item._control_slot
+                assert slot.height == pytest.approx(label_h), name
+                assert control.offset_y == pytest.approx((label_h - control.height) / 2.0), name
+                assert item._label_box.offset_y == 0.0, name
+                assert item._label_box.height == pytest.approx(label_h), name
+                self._assert_centered(item)
+        finally:
+            runner.teardown()
+            win.unmount()
+
+    def test_extra_and_validation_help_do_not_shift_label_alignment(self):
+        """email 的 extra / 校验错误 help 增加 body 高度，但标签仍对齐主控件而非整个 body。"""
+        email = FormItem(
+            name="email",
+            label="邮箱",
+            rules=[{"type": "email", "message": "邮箱格式不正确"}, {"required": True, "message": "请输入邮箱"}],
+            extra="选填，用于接收通知",
+            validate_on_change=True,
+            child=Input(placeholder="name@example.com"),
+        )
+        agree = FormItem(
+            name="agree",
+            label="协议勾选（Checkbox）",
+            value_prop="checked",
+            rules=[{"validator": lambda value: None if value is True else "请先勾选同意协议"}],
+            validate_on_change=True,
+            child=Checkbox(text="我已阅读并同意用户协议"),
+        )
+        form = Form(label_width="auto", children=[email, agree])
+        win, runner = self._mount(form)
+        try:
+            label_h = float(theme_manager.current_theme.height_default)
+            assert email._extra_text.visible is True
+            assert email._body.height > label_h
+            assert email._control_slot.height == pytest.approx(label_h)
+            self._assert_centered(email)
+            assert agree._control_slot.height == pytest.approx(label_h)
+            self._assert_centered(agree)
+
+            # 触发校验错误：上一项错误文案增高只把后续项整体下推；
+            # 同意项自身槽位仍贴其行顶且等高，标签仍对齐主控件
+            form.set_field_value("email", "bad")
+            assert form.validate_fields() == {"email": "邮箱格式不正确", "agree": "请先勾选同意协议"}
+            assert email.control.status == ValidateStatus.ERROR
+            self._pump(win, runner)
+            slot_top = agree._control_slot.get_absolute_position()[1]
+            for _ in range(30):
+                win.animation_manager._process_frame(1.0 / 60.0)
+            self._pump(win, runner)
+            assert email._extra_text.visible and email._help_text.text == "邮箱格式不正确"
+            assert agree._help_text.text == "请先勾选同意协议"
+            assert agree.error_message == "请先勾选同意协议"
+            assert email._control_slot.height == pytest.approx(label_h)
+            assert agree._control_slot.height == pytest.approx(label_h)
+            self._assert_centered(email)
+            self._assert_centered(agree)
+            assert agree._control_slot.offset_y == 0.0
+            assert agree._control_slot.get_absolute_position()[1] == pytest.approx(slot_top)
+            # 错误文案位于槽位下方的 body 内，不进入槽位
+            assert agree._help_reveal.offset_y >= agree._control_slot.height
+            # 修正后校验消失，对齐保持
+            form.set_field_value("email", "a@b.com")
+            form.set_field_value("agree", True)
+            assert form.validate_fields() == {}
+            for _ in range(40):
+                win.animation_manager._process_frame(1.0 / 60.0)
+            self._pump(win, runner)
+            self._assert_centered(email)
+            self._assert_centered(agree)
+        finally:
+            runner.teardown()
+            win.unmount()
+
+    def test_tall_multiline_groups_and_panels_expand_slot_from_top(self):
+        """高 textarea / 分组控件撑高槽位后从槽顶展开，标签保持顶部固定行高。"""
+        controls = [
+            ("bio", Input(type="textarea", auto_size={"min_rows": 2, "max_rows": 4})),
+            ("hobbies", CheckboxGroup(options=["阅读", "音乐", "运动"], value=["阅读"], cross_axis_align="start")),
+            ("gender", RadioGroup(value="female", children=[Radio(text="男", value="male"), Radio(text="女", value="female"), Radio(text="保密", value="secret")], cross_axis_align="start")),
+            ("city", RadioGroup(value="bj", option_type="button", children=[RadioButton(text="北京", value="bj"), RadioButton(text="上海", value="sh")], cross_axis_align="start")),
+        ]
+        items = [FormItem(name=name, label="标签", child=control) for name, control in controls]
+        win, runner = self._mount(Form(label_width="auto", children=items), width=680, height=900)
+        try:
+            label_h = float(theme_manager.current_theme.height_default)
+            for item, (name, control) in zip(items, controls):
+                slot = item._control_slot
+                assert slot.height == pytest.approx(control.height), name
+                assert slot.height > label_h, name
+                assert control.offset_y == 0.0, name
+                assert control.get_absolute_position()[1] == pytest.approx(slot.get_absolute_position()[1]), name
+                assert item._label_box.offset_y == 0.0, name
+                assert item._label_text.parent.parent.offset_y == 0.0, name
+                # 标签中心 = 槽内标签行高中心（槽顶 + label_h/2），不是整个块的中心
+                label_center = self._centers(item)[0]
+                assert label_center == pytest.approx(slot.get_absolute_position()[1] + label_h / 2.0), name
+        finally:
+            runner.teardown()
+            win.unmount()
+
+    def test_tall_transfer_upload_calendar_timepanel_expand_slot_from_top(self):
+        from datetime import date, time
+
+        panel_items = [
+            FormItem(name="permissions", label="权限", child=Transfer(data_source=[TransferItem("read", "查看"), TransferItem("write", "编辑")], target_keys=["read"])),
+            FormItem(name="attachments", label="资料上传", child=Upload()),
+            FormItem(name="inline_date", label="内联月历", child=Calendar(value=date(2024, 6, 15))),
+            FormItem(name="inline_time", label="时间列面板", child=TimePanel(value=time(13, 45, 0))),
+        ]
+        win, runner = self._mount(Form(label_width="auto", children=panel_items), width=680, height=1200)
+        try:
+            for item in panel_items:
+                slot = item._control_slot
+                assert slot.height == pytest.approx(item.control.height), item.name
+                assert slot.height > float(theme_manager.current_theme.height_default), item.name
+                assert item.control.offset_y == 0.0, item.name
+                assert item._label_box.offset_y == 0.0, item.name
+                label_center = self._centers(item)[0]
+                assert label_center == pytest.approx(slot.get_absolute_position()[1] + float(theme_manager.current_theme.height_default) / 2.0), item.name
+                assert label_center < slot.get_absolute_position()[1] + slot.height / 2.0, item.name
+        finally:
+            runner.teardown()
+            win.unmount()
+
+    def test_alignment_survives_fixed_top_and_auto_switching(self):
+        """auto / 固定 96 / 顶部标签 三种模式切换后，左侧模式始终居中对齐。"""
+        item = FormItem(name="volume", label="音量（Slider）", child=Slider(value=40, show_value=True))
+        item_radio = FormItem(name="agree", label="协议勾选（Checkbox）", child=Checkbox(text="同意"))
+        form = Form(label_width="auto", children=[item, item_radio])
+        win, runner = self._mount(form)
+        try:
+            label_h = float(theme_manager.current_theme.height_default)
+            for mode in ("auto", 96, "auto", 120, "auto"):
+                form.label_width = mode
+                self._pump(win, runner)
+                self._pump(win, runner)
+                for it in (item, item_radio):
+                    assert it._control_slot.height == pytest.approx(label_h), mode
+                    assert it._label_box.offset_y == 0.0, mode
+                    assert it.control.offset_y == pytest.approx(
+                        (label_h - it.control.height) / 2.0
+                    ), mode
+                    self._assert_centered(it)
+            # 顶部模式：标签在控件上方，不应用左侧槽位偏移
+            form.label_width = None
+            self._pump(win, runner)
+            self._pump(win, runner)
+            for it in (item, item_radio):
+                assert type(it._root).__name__ == "Column"
+                assert it._control_slot.height == pytest.approx(it.control.height)
+                assert it._control_slot.offset_y == 0.0
+                assert it.control.offset_y == 0.0
+                label_center, ctrl_center = self._centers(it)
+                assert label_center < ctrl_center  # 标签在上
+            form.label_width = "auto"
+            self._pump(win, runner)
+            self._pump(win, runner)
+            for it in (item, item_radio):
+                assert it._control_slot.height == pytest.approx(label_h)
+                self._assert_centered(it)
+        finally:
+            runner.teardown()
+            win.unmount()
+
+    def test_custom_label_height_and_theme_switch_keep_alignment(self):
+        """label_height 跟随 FormItem token / 主题切换；切回后不残留旧槽高或旧偏移。"""
+        from tiny_gui.theme import SeedTokens, Theme
+
+        original = theme_manager.current_theme.name
+        name = "_form_item_align_label_height_44"
+        item = FormItem(name="agree", label="同意", child=Checkbox(text="同意协议"))
+        form = Form(label_width="auto", children=[item])
+        win, runner = self._mount(form)
+        try:
+            label_h = float(theme_manager.current_theme.height_default)
+            self._assert_centered(item)
+            assert item._control_slot.height == pytest.approx(label_h)
+            theme_manager.register(
+                Theme(
+                    SeedTokens(
+                        name=name,
+                        components={"FormItem": {"label_height": 44}},
+                    )
+                )
+            )
+            theme_manager.set_theme(name)
+            self._pump(win, runner)
+            self._pump(win, runner)
+            assert item._control_slot.height == pytest.approx(44.0)
+            assert item._label_box.height == pytest.approx(44.0)
+            assert item._label_box.offset_y == 0.0
+            assert item.control.offset_y == pytest.approx((44.0 - item.control.height) / 2.0)
+            self._assert_centered(item)
+            theme_manager.set_theme(original)
+            self._pump(win, runner)
+            self._pump(win, runner)
+            assert item._control_slot.height == pytest.approx(label_h)
+            assert item._label_box.height == pytest.approx(label_h)
+            assert item._label_box.offset_y == 0.0
+            assert item.control.offset_y == pytest.approx((label_h - item.control.height) / 2.0)
+            self._assert_centered(item)
+        finally:
+            theme_manager.set_theme(original)
+            runner.teardown()
+            win.unmount()
+
+    def test_alignment_offset_hit_test_and_actual_click_target(self):
+        """槽位偏移后命中仍落在控件自身矩形：槽顶空白不误命中原控件顶部的旧位置。"""
+        checkbox = Checkbox(text="同意协议")
+        item = FormItem(name="agree", label="协议勾选", child=checkbox)
+        form = Form(label_width="auto", children=[item])
+        win, runner = self._mount(form)
+        try:
+            assert checkbox.offset_y > 0
+            x, y = checkbox.get_absolute_position()
+            cx = x + checkbox.width / 2.0
+            # 槽位顶部 (slot_y + 2) 已在控件布局框上方 → 不应命中 checkbox
+            slot_y = item._control_slot.get_absolute_position()[1]
+            assert slot_y + 2.0 < y
+            assert win.find_component_at(cx, slot_y + 2.0) is not checkbox
+            # 控件实际矩形内命中 checkbox；以控件中心派发真实点击可切换 checked
+            clicks = []
+            checkbox.on_change = clicks.append
+            center_y = y + checkbox.height / 2.0
+            assert win.find_component_at(cx, center_y) is checkbox
+            runner.click(int(cx), int(center_y))
+            runner.pump_frame()
+            assert checkbox.checked is True
+            assert clicks == [True]
+            # 在标签中心（== 控件中心）按同样位置命中
+            label = item._label_text
+            label_center = label.get_absolute_position()[1] + label.height / 2.0
+            assert label_center == pytest.approx(center_y)
+            assert win.find_component_at(cx, label_center) is checkbox
+        finally:
+            runner.teardown()
+            win.unmount()
+
+    def test_adding_or_removing_label_at_runtime_updates_slot(self):
+        """运行期从无标签改为有标签（或反向）时，标签列显隐与槽位预留同步切换。"""
+        for mode in (96, "auto"):
+            added = FormItem(name="added", child=Checkbox(text="同意"))
+            removed = FormItem(name="removed", label="已有标签", child=Checkbox(text="同意"))
+            form = Form(label_width=mode, children=[added, removed])
+            win, runner = self._mount(form)
+            try:
+                label_h = float(theme_manager.current_theme.height_default)
+                # 无标签项不预留槽位，控件保持自然高度贴顶
+                assert added._control_slot.height == pytest.approx(added.control.height)
+                assert added.control.offset_y == 0.0
+                assert not added._label_box.visible
+
+                added.label = "新标签"
+                removed.label = None
+                self._pump(win, runner)
+                self._pump(win, runner)
+                assert added._label_box.visible is True
+                assert added._control_slot.height == pytest.approx(label_h)
+                self._assert_centered(added)
+                assert removed._label_box.visible is False
+                assert removed._control_slot.height == pytest.approx(removed.control.height)
+                assert removed.control.offset_y == 0.0
+
+                # 反向切回：槽位不残留旧的等高预留或居中偏移
+                added.label = None
+                removed.label = "恢复标签"
+                self._pump(win, runner)
+                self._pump(win, runner)
+                assert added._control_slot.height == pytest.approx(added.control.height)
+                assert added.control.offset_y == 0.0
+                assert removed._label_box.visible is True
+                assert removed._control_slot.height == pytest.approx(label_h)
+                self._assert_centered(removed)
+            finally:
+                runner.teardown()
+                win.unmount()
+
+    def test_control_laid_out_once_per_form_layout(self):
+        """对齐槽位不重复布局主控件（每帧只 layout 一次）。"""
+        slider = Slider(value=40)
+        item = FormItem(name="volume", label="音量", child=slider)
+        form = Form(label_width="auto", children=[item])
+        win, runner = self._mount(form)
+        try:
+            original_layout = slider.layout
+            calls = []
+
+            def counting_layout(constraints):
+                calls.append(constraints)
+                return original_layout(constraints)
+
+            slider.layout = counting_layout  # type: ignore[method-assign]
+            form.request_layout()
+            self._pump(win, runner)
+            self._pump(win, runner)
+            assert len(calls) == 1
+        finally:
+            runner.teardown()
+            win.unmount()
+
+    def test_slot_respects_constraints_and_keeps_preferred_behavior(self):
+        """槽位遵守父约束；窄高约束下不越界。"""
+        item = FormItem(name="volume", label="音量", child=Slider(value=40))
+        form = Form(label_width="auto", children=[item])
+        win, runner = self._mount(form, width=420, height=150)
+        try:
+            slot = item._control_slot
+            assert slot.height == pytest.approx(float(theme_manager.current_theme.height_default))
+            assert item.control.height == pytest.approx(20.0)
+            assert slot.width == item._body.width
+            assert item.width <= 420 and item.height == slot.height
+            # 槽位单独布局时按父约束收紧：32px 槽高超过 max_height 24 时输出 24
+            width, height = slot.layout(BoxConstraints(420, 420, 0, 24))
+            assert width == pytest.approx(420)
+            assert height == pytest.approx(24)
+            assert slot.height == pytest.approx(24)
+            assert item.control.height <= 24
+            # 高度无限制时恢复槽位行高；未给紧宽度时不被槽位强行拉宽
+            width, height = slot.layout(BoxConstraints(0, 420, 0, float("inf")))
+            assert width == pytest.approx(item.control.width)
+            assert height == pytest.approx(float(theme_manager.current_theme.height_default))
+        finally:
+            runner.teardown()
+            win.unmount()
 
 
 class TestFormAutoLabelWidth:

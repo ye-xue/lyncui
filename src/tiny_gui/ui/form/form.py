@@ -4,6 +4,9 @@
   数值时 label 固定宽度、控件用 ``Expanded`` 占满剩余宽度（``Row`` 组合）；
   ``label_width="auto"`` 时同样在左侧显示 label，宽度自动取表单内最宽标签
   （包含必填星号、冒号与标签间距），各表单项的控件从同一位置开始。
+  左侧标签的主控件进入 min-height = 标签行高的对齐槽位（antd ``control-input``
+  语义）：所有主控件统一在槽内垂直居中，矮于行高者居中、高于行高者撑高槽位
+  后自然从顶部展开；help / extra 不参与槽位对齐。
   栅格列（``label_col`` / ``wrapper_col``）已删除，列宽由 ``label_width`` 手动控制。
 - 值收集：字段控件（Input / Select / DatePicker / Checkbox / Switch / ...）由
   ``FormItem(name=..., child=...)`` 托管，控件 ``on_change`` 后自动回写表单值。
@@ -406,6 +409,82 @@ class _HelpReveal(_SingleChildEffectBase):
         if y > self.height * self._progress:
             return None
         return super().find_component_at(x, y)
+
+
+class _FormControlSlot(Component):
+    """``FormItem`` 主控件的对齐槽位。
+
+    对齐 antd 的 ``.ant-form-item-control-input``：只负责定位，不改变控件自身
+    尺寸，也不按控件类型区分。水平约束原样下传（含 ``Column`` STRETCH 的 tight
+    宽度），子控件每帧只 ``layout()`` 一次。
+
+    左侧标签模式下槽位 ``min-height = FormItem.label_height``，所有主控件统一在
+    槽内垂直居中：矮于标签行高者位于槽中（例如 Slider / Switch / 短 textarea /
+    单行选项组）；高于标签行高者把槽位撑高，自身从槽顶展开。因此“高控件顶部
+    对齐、矮控件居中”是同一条规则的自然结果，无需白名单分类。
+
+    槽位只铺排主控件；help / extra 是 ``FormItem._body`` 中槽位之后的兄弟节点，
+    不会影响这里的居中基准。标签盒保持固定标签行高并始终贴槽顶。
+    """
+
+    _reserve_label_height: bool
+
+    def __init__(
+        self,
+        child: Optional[Component] = None,
+        reserve_label_height: bool = False,
+        **kwargs,
+    ):
+        super().__init__(**kwargs)
+        # 仅在左侧标签模式下启用最小高度；顶部标签模式由外层 Column 排布
+        self._reserve_label_height = bool(reserve_label_height)
+        if child is not None:
+            self.add_child(child)
+
+    def _label_height(self) -> float:
+        # 动态读主题：label_height 随主题档位变化，不在构造期缓存
+        return float(resolve_component_tokens("FormItem")["label_height"])
+
+    def get_preferred_size(self) -> Tuple[float, float]:
+        children = [c for c in self._children if c.visible]
+        if not children:
+            return (0.0, 0.0)
+        width, height = children[0].get_preferred_size()
+        if self._reserve_label_height:
+            height = max(float(height), self._label_height())
+        return (float(width), float(height))
+
+    def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
+        children = [c for c in self._children if c.visible]
+        if not children:
+            self.width, self.height = constraints.constrain(0, 0)
+            return (self.width, self.height)
+
+        child = children[0]
+        # 横向保持父约束（STRETCH 时是 tight 宽度，主控件仍铺满控件列）；
+        # 纵向放松给控件自身自然高度，由槽位决定是否补足到标签行高。
+        child_constraints = BoxConstraints(
+            min_width=constraints.min_width,
+            max_width=constraints.max_width,
+            min_height=0,
+            max_height=constraints.max_height,
+        )
+        child_w, child_h = child.layout(child_constraints)
+
+        # antd control-input 语义：min-height = 标签行高；所有控件统一居中，
+        # 高于最小高度的控件自行撑高槽位，offset 为 0 即从槽顶展开。
+        min_h = self._label_height() if self._reserve_label_height else 0.0
+        slot_h = max(float(child_h), min_h)
+        slot_h = max(float(child_h), min(slot_h, float(constraints.max_height)))
+        width, height = constraints.constrain(float(child_w), slot_h)
+        child_y = (height - float(child_h)) / 2.0 if self._reserve_label_height else 0.0
+        self.width, self.height = width, height
+        child.set_bounds_internal(0.0, child_y, float(child_w), float(child_h))
+        return (width, height)
+
+    def render(self, context) -> None:
+        for child in self._children:
+            child.paint(context)
 
 
 class FormItem(Component):
@@ -1014,12 +1093,13 @@ class FormItem(Component):
         return None
 
     def _structure_signature(self) -> Tuple[Any, ...]:
-        return (self._current_label_width(),)
+        # 有 / 无标签决定是否给主控件预留对齐槽位；运行期增删标签时一并重建结构
+        return (self._current_label_width(), self._label is not None)
 
     def _build_root(self) -> Component:
         signature = self._structure_signature()
         self._built_signature = signature
-        (label_width,) = signature
+        label_width, has_label = signature
         tokens = resolve_component_tokens("FormItem")
 
         # antd：label 后固定追加冒号（::after content ':'）；help / extra 与正文同字号，
@@ -1044,11 +1124,21 @@ class FormItem(Component):
         label_row.visible = self._label is not None
 
         self._body = Column(
-            children=[child for child in (self._control, self._help_reveal, self._extra_text) if child is not None],
+            children=[],
             spacing=int(tokens["body_gap"]),
             cross_axis_align=CrossAxisAlignment.STRETCH,
             main_axis_size=MainAxisSize.MIN,
         )
+        # 主控件单独放进对齐槽位；help / extra 留在槽位外的 body 中，
+        # 因此常驻说明或校验提示不会改变标签与主控件的对齐基准。
+        self._control_slot = _FormControlSlot(
+            child=self._control,
+            reserve_label_height=label_width is not None and has_label,
+        )
+        if self._control is not None:
+            self._body.add_child(self._control_slot)
+        self._body.add_child(self._help_reveal)
+        self._body.add_child(self._extra_text)
 
         if label_width is None:
             label_box = Container(
@@ -1057,6 +1147,7 @@ class FormItem(Component):
                 alignment=ContainerAlignment.CENTER_LEFT,
             )
             label_box.visible = self._label is not None
+            self._label_box = label_box
             return Column(
                 children=[label_box, self._body],
                 spacing=int(tokens["help_gap"]),
@@ -1071,6 +1162,7 @@ class FormItem(Component):
             alignment=ContainerAlignment.CENTER_RIGHT,
         )
         label_box.visible = self._label is not None
+        self._label_box = label_box
         return Row(
             children=[label_box, Expanded(child=self._body)],
             spacing=int(tokens["horizontal_gap"]),
