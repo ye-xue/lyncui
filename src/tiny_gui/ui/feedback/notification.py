@@ -134,6 +134,7 @@ class Notification(OverlayComponent):
         self._close_buttons: Dict[NotificationItem, _NotificationCloseButton] = {}
         self._hovered = False
         self._hovered_close = -1
+        self._pressed_close = -1
         self.on_hover_changed: Optional[Callable[[bool], None]] = None
         self.on_item_closing: Optional[Callable[[NotificationItem], None]] = None
         self.on_item_removed: Optional[Callable[[NotificationItem], None]] = None
@@ -159,6 +160,7 @@ class Notification(OverlayComponent):
         self.on(EventType.MOUSE_MOVE, self._handle_mouse_move)
         self.on(EventType.MOUSE_LEAVE, self._handle_mouse_leave)
         self.on(EventType.MOUSE_DOWN, self._handle_mouse_down)
+        self.on(EventType.MOUSE_UP, self._handle_mouse_up)
 
     @property
     def effective_item_gap(self) -> float:
@@ -235,6 +237,7 @@ class Notification(OverlayComponent):
             item.motion = None
         self._layouts.pop(item, None)
         self._set_close_hover(-1)
+        self._set_close_pressed(-1)
         self.request_layout()
         callback = self.on_item_removed
         if callback is not None:
@@ -249,6 +252,7 @@ class Notification(OverlayComponent):
         # 退出中的条目不再接受键盘焦点 / Tab 遍历
         self._drop_close_button(item)
         self._set_close_hover(-1)
+        self._set_close_pressed(-1)
         callback = self.on_item_closing
         if callback is not None:
             callback(item)
@@ -287,6 +291,12 @@ class Notification(OverlayComponent):
             return
         self._hovered_close = index
         self.set_cursor(CursorType.HAND if index >= 0 else CursorType.ARROW)
+        self.request_repaint()
+
+    def _set_close_pressed(self, index: int):
+        if self._pressed_close == index:
+            return
+        self._pressed_close = index
         self.request_repaint()
 
     @staticmethod
@@ -343,18 +353,38 @@ class Notification(OverlayComponent):
         if not hasattr(event, "mouse") or not event.mouse:
             return
         self._set_hovered(self.find_component_at(event.local_x, event.local_y) is self)
-        self._set_close_hover(self._close_at(event.local_x, event.local_y))
+        close_index = self._close_at(event.local_x, event.local_y)
+        self._set_close_hover(close_index)
+        if self._pressed_close >= 0 and close_index != self._pressed_close:
+            self._set_close_pressed(-1)
 
     def _handle_mouse_leave(self, event):
         self._set_hovered(False)
         self._set_close_hover(-1)
+        self._set_close_pressed(-1)
 
     def _handle_mouse_down(self, event):
         if not hasattr(event, "mouse") or not event.mouse:
             return
         index = self._close_at(event.local_x, event.local_y)
         if index >= 0:
-            self.close_item(self._items[index])
+            # antd Button 语义：按下进入 active 态（colorBgTextActive），
+            # 释放时仍命中同一关闭件才执行关闭。
+            self._set_close_hover(index)
+            self._set_close_pressed(index)
+
+    def _handle_mouse_up(self, event):
+        if not hasattr(event, "mouse") or not event.mouse:
+            return
+        pressed = self._pressed_close
+        self._set_close_pressed(-1)
+        if pressed < 0 or pressed >= len(self._items):
+            return
+        if self._close_at(event.local_x, event.local_y) != pressed:
+            return
+        item = self._items[pressed]
+        if not item.closing:
+            self.close_item(item)
 
     def _get_item_height(self, item: NotificationItem) -> float:
         metrics = notification_metrics()
@@ -560,12 +590,23 @@ class Notification(OverlayComponent):
                 context.save_clip()
                 clip = geometry.shadow_clip
                 context.clip_rect(clip.x, clip.y, clip.width, clip.height)
-            self._render_item(context, item, i == self._hovered_close and not item.closing)
+            self._render_item(
+                context,
+                item,
+                i == self._hovered_close and not item.closing,
+                i == self._pressed_close and not item.closing,
+            )
             if geometry.pose.clip > 0:
                 context.restore_clip()
             context.restore()
 
-    def _render_item(self, context: IGraphicsContext, item: NotificationItem, close_hovered: bool):
+    def _render_item(
+        self,
+        context: IGraphicsContext,
+        item: NotificationItem,
+        close_hovered: bool,
+        close_pressed: bool = False,
+    ):
         geometry = self._layouts[item]
         metrics = notification_metrics()
         tokens = resolve_component_tokens("Notification")
@@ -605,8 +646,9 @@ class Notification(OverlayComponent):
 
         close_cx = geometry.width - close_inset
         close_cy = self._close_center_y(metrics)
-        close_color = tokens["close_hover"] if close_hovered else tokens["close"]
-        if close_hovered and not self.disabled:
+        close_active = close_hovered or close_pressed
+        close_color = tokens["close_hover"] if close_active else tokens["close"]
+        if close_active and not self.disabled:
             context.draw_rectangle(
                 Rect(
                     close_cx - close_size / 2,
@@ -614,7 +656,9 @@ class Notification(OverlayComponent):
                     close_size,
                     close_size,
                 ),
-                fill_color=tokens["close_bg"],
+                fill_color=(
+                    tokens["close_bg_active"] if close_pressed else tokens["close_bg"]
+                ),
                 border_color=None,
                 border_width=0,
                 radius=float(theme_manager.current_theme.border_radius_sm),
@@ -681,4 +725,5 @@ class Notification(OverlayComponent):
         self._layouts.clear()
         self._set_hovered(False)  # 清空后发状态，不会让服务恢复被取消的定时器
         self._hovered_close = -1
+        self._pressed_close = -1
         super().on_unmount()

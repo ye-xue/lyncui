@@ -170,8 +170,46 @@ class TestNotificationView:
         n._handle_mouse_move(event)
         assert n._hovered_close == 0
         n._handle_mouse_down(event)
+        assert n._pressed_close == 0
+        assert len(n.items) == 1
+        n._handle_mouse_up(_mouse(n, *_close_point(n, n.items[0]), EventType.MOUSE_UP))
 
         assert n.items == []
+
+    def test_close_pressed_active_bg_then_release_closes(self, mounted_notice):
+        from tiny_gui.ui._metrics import resolve_component_tokens
+
+        n, _win, runner, _pending = mounted_notice()
+        n.add_item(NotificationItem(title="标题"))
+        n.layout(_CONSTRAINTS)
+        _step(n, 0.3)
+        point = _close_point(n, n.items[0])
+        n._handle_mouse_move(_mouse(n, *point))
+        n._handle_mouse_down(_mouse(n, *point, EventType.MOUSE_DOWN))
+        assert n._pressed_close == 0
+        assert len(n.items) == 1
+
+        tokens = resolve_component_tokens("Notification")
+        ctx = runner.pump_frame()
+        active = [
+            call
+            for call in ctx.calls
+            if call["method"] == "draw_rectangle"
+            and call.get("fill") == tokens["close_bg_active"]
+            and call["rect"].width == notification_metrics()["close_size"]
+        ]
+        assert active
+
+        # 移出后释放：取消 active，不关闭条目
+        n._handle_mouse_move(_mouse(n, point[0] - 200, point[1]))
+        assert n._pressed_close == -1
+        n._handle_mouse_up(_mouse(n, point[0] - 200, point[1], EventType.MOUSE_UP))
+        assert len(n.items) == 1
+
+        # 再次按下并原地释放：关闭
+        n._handle_mouse_down(_mouse(n, *point, EventType.MOUSE_DOWN))
+        n._handle_mouse_up(_mouse(n, *point, EventType.MOUSE_UP))
+        assert n.items[0].closing is True
 
     def test_no_timer_dependency(self):
         # C1c：视图不再自行调度/清理定时器
@@ -558,6 +596,8 @@ class TestNotificationMotion:
         assert 0 < geometry.pose.clip < 0.5
         point = _close_point(n, oldest)
         n._handle_mouse_down(_mouse(n, *point, EventType.MOUSE_DOWN))
+        assert oldest.closing is False
+        n._handle_mouse_up(_mouse(n, *point, EventType.MOUSE_UP))
         assert oldest.closing and not latest.closing
         assert n._close_at(*point) != 0
         _step(n, 0.3)

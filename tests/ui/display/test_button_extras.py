@@ -24,6 +24,10 @@ class TestButtonIcon:
         assert len(with_icon.children) == 1
         assert with_icon.get_preferred_size()[0] > plain.get_preferred_size()[0]
 
+    def test_default_variant_icon_only_is_square(self):
+        button = Button(text="", icon=Search(size=14))
+        assert button.get_preferred_size() == (32, 32)
+
     def test_icon_replaced(self):
         old = Search(size=14)
         button = Button(text="搜索", icon=old)
@@ -50,16 +54,19 @@ class TestButtonIcon:
         finally:
             runner.teardown()
 
-    def test_text_variant_icon_only_has_no_trailing_gap(self):
-        """文字为空时 text 按钮不保留图标与文字间距（悬停底右侧不多出空白）。"""
+    def test_text_variant_icon_only_uses_square_control_box(self):
+        """antd icon-only：无文字 + icon → controlHeight 方形，padding-inline=0。"""
         from unittest.mock import MagicMock
+
+        from tiny_gui.theme import theme_manager
 
         icon = Search(size=14)
         button = Button(text="", icon=icon, variant="text")
-        assert button.get_preferred_size()[0] == 14
+        side = theme_manager.current_theme.height_default
+        assert button.get_preferred_size() == (side, side)
         button.layout(BoxConstraints.loose(400, 160))
-        assert button.width == 14
-        assert icon.offset_x == 0
+        assert (button.width, button.height) == (side, side)
+        assert (icon.offset_x, icon.offset_y) == ((side - 14) / 2, (side - 14) / 2)
 
         button._hovered = True
         ctx = MagicMock()
@@ -68,7 +75,40 @@ class TestButtonIcon:
             call for call in ctx.draw_rectangle.call_args_list if call.kwargs.get("fill_color") is not None
         ]
         assert backgrounds
-        assert backgrounds[0].args[0].width == 14
+        assert backgrounds[0].args[0].width == side
+        assert backgrounds[0].args[0].height == side
+
+    def test_icon_only_sizes_follow_button_size(self):
+        """icon-only 三档都是有效高度方形（24 / 32 / 40），与 text 变体无关。"""
+        from tiny_gui.theme import theme_manager
+
+        theme = theme_manager.current_theme
+        expected = {
+            ComponentSize.SMALL: theme.height_small,
+            ComponentSize.MEDIUM: theme.height_default,
+            ComponentSize.LARGE: theme.height_large,
+        }
+        for size, side in expected.items():
+            button = Button(text="", icon=Search(size=14), variant="text", size=size)
+            assert button.get_preferred_size() == (side, side)
+            button.layout(BoxConstraints.loose(400, 160))
+            assert (button.width, button.height) == (side, side)
+
+    def test_icon_only_ignores_padding_and_explicit_height_squares(self):
+        """icon-only 忽略 padding_x；显式 height 覆盖时宽高同步取 effective_height。"""
+        button = Button(text="", icon=Search(size=14), variant="text", padding_x=30)
+        assert button.get_preferred_size() == (32, 32)
+        tall = Button(text="", icon=Search(size=14), variant="text", height=48)
+        assert tall.get_preferred_size() == (48, 48)
+
+    def test_icon_only_requires_empty_text(self):
+        """有文字时不是 icon-only：text 变体仍走紧凑文字尺寸；清空文字后切换方形。"""
+        button = Button(text="搜索", icon=Search(size=14), variant="text")
+        width, height = button.get_preferred_size()
+        assert height == button.effective_font_size + 4
+        assert width != height
+        button.text = ""
+        assert button.get_preferred_size() == (32, 32)
 
     def test_text_variant_icon_with_text_keeps_gap(self):
         from tiny_gui.ui._metrics import button_metrics
@@ -86,6 +126,15 @@ class TestButtonIcon:
 
 
 class TestButtonBlock:
+    def test_icon_only_block_fills_width(self):
+        button = Button(text="", icon=Search(size=14), variant="text", block=True)
+        _, runner = _mount(button, width=420)
+        try:
+            assert button.width == 420
+            assert button.height == 32
+        finally:
+            runner.teardown()
+
     def test_block_fills_constraint_width(self):
         button = Button(text="保存", block=True)
         _, runner = _mount(button, width=420)

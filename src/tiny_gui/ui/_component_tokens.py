@@ -890,6 +890,7 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "close": "text_tertiary",
         "close_hover": "text",
         "close_bg": "fill_secondary",
+        "close_bg_active": "fill",
         "border": "border_secondary",
         "mask": "bg_mask",
     },
@@ -902,6 +903,7 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "close": "text_tertiary",
         "close_hover": "text",
         "close_bg": "fill_secondary",
+        "close_bg_active": "fill",
     },
     # antd 6.7.2 Steps 默认 `variant="filled"`（es/steps/style/status.js:190-239）：
     # - wait：bg = colorFillTertiary(4%)、border transparent、text = colorTextLabel；

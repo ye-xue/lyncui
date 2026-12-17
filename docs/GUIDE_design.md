@@ -365,6 +365,13 @@ antd 的四个价值观不是口号，可以直接转成所有组件的评审问
   + 命中区 ≥24×24（P2）。
 - `Svg` 默认色 `text`，路径自带 fill/stroke 优先（`svg.py:55`、`:219-229`）；图标库
   统一 `fill="currentColor"` 等价写法，避免每个图标写死颜色。
+- **Button icon-only**（对齐 antd `.ant-btn-icon-only`）：`text` 为空且设置了 `icon` 或
+  `loading` 时，按钮为 `effective_height` 方形（SM/MD/LG = 24/32/40），忽略 `padding_x`
+  与 text 变体的紧凑文字高度；有文字时仍按原普通 / 文字按钮尺寸布局。
+- **组件内关闭件**（不缩成文字按钮）：Modal 32×32、Drawer 24×24、Notification 22×22，
+  圆角 `border_radius_sm`(4)；常态透明，hover `fill_secondary`(6% = `colorBgTextHover`)、
+  active `fill`(15% = `colorBgTextActive`)，图标色 `text_tertiary → text`。Alert（12px）
+  与 Tag（10px）关闭件为行内图标：无 hover 底，仅图标色变化。
 
 ### 2.7 暗色与紧凑
 

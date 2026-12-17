@@ -131,6 +131,10 @@ class Button(FocusableMixin, Component):
     （antd Wave；仅 solid / filled 类按钮，``wave=False`` 或动效关闭时不播放）。
     焦点：可聚焦（FocusManager 注册），focus-visible 统一焦点环；
     键盘 Enter / Space 与鼠标点击等价（合成 MOUSE_CLICK 走原有点击回调链）。
+
+    icon-only（对齐 antd）：无文字且仅有 ``icon`` / ``loading`` 时，按钮自动成为
+    ``effective_height × effective_height`` 的方形图标按钮，忽略水平内边距与
+    文字按钮的紧凑高度；``text`` 非空时仍走普通按钮 / 文字按钮尺寸。
     """
 
     # ── 声明式属性（reactive_attr）──
@@ -629,6 +633,13 @@ class Button(FocusableMixin, Component):
 
     def _preferred_from_text_width(self, text_width: int) -> Tuple[int, int]:
         """由文本宽度推导按钮首选尺寸（get_preferred_size 与 layout 共用）"""
+        if self._is_icon_only():
+            # antd `.ant-btn-icon-only`：无 children 且有 icon / loading 时
+            # 宽高都取 controlHeight（用户 height 覆盖时取 effective_height），
+            # padding-inline = 0；与 text / link 变体的紧凑文字尺寸互不影响。
+            side = self.effective_height
+            return (side, side)
+
         font_size = self.effective_font_size
         padding_x = self.effective_padding_x
 
@@ -652,6 +663,10 @@ class Button(FocusableMixin, Component):
         button_width = max(button_width, min_width)
 
         return (button_width, self.effective_height)
+
+    def _is_icon_only(self) -> bool:
+        """是否处于 antd ``icon-only`` 模式（无 children 且有 icon / loading）。"""
+        return not str(self.text) and (self._icon is not None or self._loading)
 
     def _icon_lead_width(self, text_width: int) -> int:
         """图标内容槽宽度：图标宽 + 图标与文字间距。

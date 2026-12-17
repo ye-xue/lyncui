@@ -249,6 +249,7 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
         self._extra = None
         self._footer = None
         self._close_hovered = False
+        self._close_pressed = False
         # 内联模式（default_layer=None）焦点归还目标：打开前焦点组件
         self._focus_return_target: Any = _FOCUS_RETURN_UNSET
         # 无焦点子组件时是否已把焦点落到抽屉自身（避免反复抢回用户清空的焦点）
@@ -278,6 +279,7 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
             self.footer = footer
 
         self.on(EventType.MOUSE_DOWN, self._handle_mouse_down)
+        self.on(EventType.MOUSE_UP, self._handle_mouse_up)
         self.on(EventType.MOUSE_MOVE, self._handle_mouse_move)
         self.on(EventType.MOUSE_LEAVE, self._handle_mouse_leave)
         # 焦点：注册 FocusManager + 焦点态重绘（FocusableMixin）；关闭件即焦点目标
@@ -316,6 +318,7 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
 
     def _on_hide(self):
         self._close_hovered = False
+        self._close_pressed = False
         super()._on_hide()
 
     def _on_animation_settled(self, is_open: bool):
@@ -494,7 +497,9 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
         local_x, local_y = event.local_x, event.local_y
 
         if self._hit_close(local_x, local_y):
-            self._request_close(event)
+            # antd Button 语义：按下只进入 active 态，释放时同命中才触发关闭
+            self._close_pressed = True
+            self.request_repaint()
             event.stop_propagation()
             return
 
@@ -513,12 +518,28 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
             if local_y > panel_y + panel_h and self.mask_closable:
                 self._request_close(event)
 
+    def _handle_mouse_up(self, event):
+        if not self.visible or not hasattr(event, "mouse") or not event.mouse:
+            return
+        pressed = self._close_pressed
+        self._close_pressed = False
+        if pressed:
+            self.request_repaint()
+        if not pressed or self.disabled:
+            return
+        if self._hit_close(event.local_x, event.local_y):
+            self._request_close(event)
+            event.stop_propagation()
+
     def _handle_mouse_move(self, event):
         if not self.visible or not hasattr(event, "mouse") or not event.mouse:
             return
         was_hovered = self._close_hovered
         hovered = self._hit_close(event.local_x, event.local_y)
-        if hovered != was_hovered:
+        was_pressed = self._close_pressed
+        if not hovered:
+            self._close_pressed = False
+        if hovered != was_hovered or self._close_pressed != was_pressed:
             self._close_hovered = hovered
             self.request_repaint()
         if hovered:
@@ -527,8 +548,9 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
             self.set_cursor(CursorType.ARROW)
 
     def _handle_mouse_leave(self, event):
-        if self._close_hovered:
+        if self._close_hovered or self._close_pressed:
             self._close_hovered = False
+            self._close_pressed = False
             self.request_repaint()
         self.set_cursor(CursorType.ARROW)
 
@@ -653,16 +675,22 @@ class Drawer(FocusableMixin, _AnimatedOverlayBase):
             close_x, close_y, close_size = self._close_button_rect()
             cx = close_x + close_size / 2
             cy = close_y + close_size / 2
-            if self._close_hovered and not self.disabled:
-                # antd close：hover 底 colorBgTextHover + 圆角 borderRadiusSM
+            if (self._close_hovered or self._close_pressed) and not self.disabled:
+                # antd close：hover 底 colorBgTextHover / active 底 colorBgTextActive
                 context.draw_rectangle(
                     Rect(close_x, close_y, close_size, close_size),
-                    fill_color=tokens["close_bg"],
+                    fill_color=(
+                        tokens["close_bg_active"] if self._close_pressed else tokens["close_bg"]
+                    ),
                     border_color=None,
                     border_width=0,
                     radius=float(theme_manager.current_theme.border_radius_sm),
                 )
-            color = tokens["close_hover"] if self._close_hovered else tokens["close"]
+            color = (
+                tokens["close_hover"]
+                if (self._close_hovered or self._close_pressed)
+                else tokens["close"]
+            )
             # antd close 盒 24、图标字形 16（paddingXS 8 的盒内边距）
             inset = float(theme_manager.current_theme.spacing_xs) / 2.0
             half = max(1.0, close_size / 2 - inset)

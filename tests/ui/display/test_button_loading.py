@@ -2,7 +2,7 @@
 
 from tiny_gui import create_signal
 from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button, Row, Window
+from tiny_gui.ui import BoxConstraints, Button, Row, Window
 
 
 def _mount(button, width=320, height=120):
@@ -109,9 +109,10 @@ class TestButtonLoading:
         assert button.enabled is True
         assert button._is_interaction_blocked() is True
 
-    def test_loading_icon_only_has_no_trailing_gap(self):
-        from tiny_gui.ui._metrics import button_metrics
-
+    def test_loading_icon_only_uses_square_control_box(self):
+        """loading 且无文字同样属于 icon-only：方形 controlHeight 盒，不额外留尾部间距。"""
         button = Button(text="", variant="text", loading=True)
-        expected = int(button_metrics(button.size)["loading_icon_size"])
-        assert button.get_preferred_size()[0] == expected
+        expected = button.effective_height
+        assert button.get_preferred_size() == (expected, expected)
+        button.layout(BoxConstraints.loose(400, 160))
+        assert (button.width, button.height) == (expected, expected)

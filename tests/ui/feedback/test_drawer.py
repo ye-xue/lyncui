@@ -155,6 +155,55 @@ class TestDrawerCloseButtonAndSlots:
         finally:
             runner.teardown()
 
+    def test_close_button_pressed_active_then_release_hides(self, headless_runner):
+        """antd 关闭件：按下进入 active 底（fill），释放同命中才关闭。"""
+        from tiny_gui.core.events import EventType
+        from tiny_gui.ui._metrics import resolve_component_tokens
+
+        d = Drawer(title="设置", open=True)
+        _win, runner = self._mount(headless_runner, d)
+        try:
+            ax, ay = d.get_absolute_position()
+            bx, by, size = d._close_button_rect()
+            x, y = int(ax + bx + size / 2), int(ay + by + size / 2)
+            runner.dispatch_mouse(EventType.MOUSE_DOWN, x, y)
+            assert d._close_pressed is True
+            assert d._visible is True
+            tokens = resolve_component_tokens("Drawer")
+            assert tokens["close_bg"] != tokens["close_bg_active"]
+            ctx = runner.pump_frame()
+            active = [
+                call
+                for call in ctx.calls
+                if call["method"] == "draw_rectangle"
+                and call.get("fill") == tokens["close_bg_active"]
+                and call["rect"].width == size
+            ]
+            assert active
+
+            runner.dispatch_mouse(EventType.MOUSE_UP, x, y)
+            assert d._close_pressed is False
+            assert d._visible is False
+        finally:
+            runner.teardown()
+
+    def test_close_button_release_outside_cancels(self, headless_runner):
+        from tiny_gui.core.events import EventType
+
+        d = Drawer(title="设置", open=True)
+        _win, runner = self._mount(headless_runner, d)
+        try:
+            ax, ay = d.get_absolute_position()
+            bx, by, size = d._close_button_rect()
+            x, y = int(ax + bx + size / 2), int(ay + by + size / 2)
+            runner.dispatch_mouse(EventType.MOUSE_DOWN, x, y)
+            assert d._close_pressed is True
+            runner.dispatch_mouse(EventType.MOUSE_UP, x - 100, y)
+            assert d._close_pressed is False
+            assert d._visible is True
+        finally:
+            runner.teardown()
+
     def test_extra_and_footer_rendered(self, headless_runner):
         from tiny_gui.ui import Text
 

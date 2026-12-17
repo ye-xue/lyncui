@@ -54,6 +54,12 @@ class TestModal:
         d._handle_close_mouse_enter()
         assert box.color == tokens["close_bg"]
         assert d._close_button.color == tokens["close_hover"]
+        d._handle_close_mouse_down()
+        assert box.color == tokens["close_bg_active"]
+        assert d._close_button.color == tokens["close_pressed"]
+        d._handle_close_mouse_up()
+        assert box.color == tokens["close_bg"]
+        assert d._close_button.color == tokens["close_hover"]
         d._handle_close_mouse_leave()
         assert box.color is None
         assert d._close_button.color == tokens["close"]
@@ -119,4 +125,3 @@ class TestModal:
         expected_alpha = theme_manager.current_theme.bg_mask.a
         assert mask_rects[0]["fill"].a == expected_alpha
         assert mask_rects[0]["fill"].a < 255
-
