@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.22.2 - 2026-12-17
+
+> 本版聚焦表单体验：`Form` / `FormItem` 新增 `label_width="auto"`，按表单内可见自动项的
+> 最宽标签共享列宽；左侧标签模式按 antd `control-input` 语义统一主控件垂直对齐；
+> 重写全量输入组件演示。0.22.1 → 0.22.2 无破坏性 API 变化。
+
+### 新增：Form / FormItem `label_width="auto"` 自动最宽标签
+
+- `Form` / `FormItem` 新增 `label_width="auto"`：左侧标签列宽取表单内所有未固定数值宽度的
+  表单项中，最宽标签所需宽度（含可见必填星号、星号间距、冒号与 1px 取整余量），
+  各控件左缘对齐、逐帧保持同宽。
+- 标签宽度经渲染器 `measure_text` 实测（headless 用确定性测量；失败回退
+  `estimate_text_width`），随标签文本（含响应式绑定）、`required` / `Form.required_mark`、
+  主题与表单默认值即时重算，增删成员后自动收缩 / 扩展。
+- `FormItem(label_width=数值)` 始终优先且不参与共享计算；`label_width=None` 继承表单设置
+  （主题 token `Form.label_width=0` 仍为标签在控件上方）；表单级 `label_width` 支持在
+  `"auto"` / 数值 / `None` 间运行期与响应式切换，固定宽度与 `None` 行为保持不变。
+- 无标签项不占标签列；自动列宽无内置上限，父约束过窄时由 `Row` / `Expanded` 约束取交集裁切。
+
+### 修复 / 对齐：按 antd `control-input` 语义统一主控件垂直对齐
+
+- 左侧标签（固定数值或 `"auto"`）的主控件进入 `min-height = 标签行高` 的对齐槽位：
+  所有主控件统一在槽内垂直居中，矮于行高者居中（Slider / Switch / 短 textarea /
+  单行选项组等），高于行高者自然撑高槽位并从顶部展开；不再按控件类型维护白名单。
+  `help` / `extra` 留在槽位外，常驻说明或校验提示不改变标签与主控件的对齐基准。
+- 顶部标签（`label_width=None`）布局不变；运行期增删标签时重建结构并同步对齐槽位。
+
+### 变更：全量输入组件演示 `examples/form/demo_form.py`
+
+- 重写 `demo_form.py`：在同一张 `label_width="auto"` 表单中演示全部公开输入组件，
+  提供布局切换与提交 / 重置，并补 auto 列宽回归测试与演示交互测试；
+  README 与实现指南同步补充 `label_width="auto"` 说明。
+
 ## 0.22.1 - 2026-12-17
 
 > 本版补齐窗口 / 应用生命周期与输入状态契约：创建期 `WindowSpec` 与首帧后显示、
