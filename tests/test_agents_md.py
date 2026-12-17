@@ -5,8 +5,9 @@
   - 目录级契约 ``src/**/AGENTS.md``：按路径在工具触达后注入，是该子树规则的唯一展开处；
   - docs 教程：细则 / 示例 / 验收。
 
-因此本测试锁定「分层不塌陷 + 规则不丢失 + 规则在负责它的契约里」，
-而不是把领域细则重新钉回根文件。
+根契约的 24 个编号节只保留跨目录底线与负责契约入口；真正只属于全仓的短约定
+仍由根契约负责。因此本测试锁定「分层不塌陷 + 规则不丢失 + 规则在负责它的契约里」，
+而不是把领域细则重新钉回根文件，也不用字节下限倒逼填充文字。
 """
 from __future__ import annotations
 
@@ -19,10 +20,8 @@ CHECKLIST = ROOT / "docs" / "CHECKLIST_component.md"
 
 #: 注入预算是按原始字节计；单条指令链的预算上限（dsh-agent-instructions maxBytes）。
 BUDGET = 65536
-#: 根契约上限：只留通用底线与索引。第二轮去重后约 22KiB，留少量余量防止细则回涨。
-AGENTS_LIMIT = 26000
-#: 下限只为「明显内容丢失」兜底，不用于维持篇幅。
-AGENTS_FLOOR = 12000
+#: 根契约上限：只留通用底线与索引。第三轮去重后约 15KiB，留少量余量防止细则回涨。
+AGENTS_LIMIT = 18000
 CHECKLIST_LIMIT = 24000
 
 #: 目录级契约：路径 → 该文件必须承接的关键词（防止下沉丢失、被删空或改写成空壳）
@@ -115,6 +114,51 @@ ROOT_MUST_HAVE_RULES = {
     "动画逐帧失效": "每帧 `request_repaint()`",
 }
 
+#: 根契约每个编号节必须提到的负责入口（目录契约简称，或指向教程的指南名）。
+#: 根契约只保留底线，完整规则、例外与实现理由由该入口展开。
+ROOT_SECTION_OWNERS = {
+    "1": ("window", "overlay", "core"),
+    "3": ("GUIDE_lifecycle",),
+    "4": ("core",),
+    "5": ("layouts", "ui"),
+    "6": ("theme",),
+    "7": ("platform",),
+    "8": ("core", "ui", "overlay"),
+    "8.1": ("core", "window"),
+    "8.2": ("core",),
+    "8.3": ("ui", "effects"),
+    "8.4": ("ui", "core"),
+    "8.5": ("core",),
+    "8.6": ("core",),
+    "8.7": ("overlay",),
+    "9": ("window", "overlay", "ui"),
+    "9.1": ("window",),
+    "9.2": ("window", "ui"),
+    "9.3": ("window",),
+    "9.4": ("overlay",),
+    "10": ("ui",),
+    "11": ("ui",),
+    "12": ("ui",),
+    "13": ("overlay",),
+    "15": ("ui",),
+    "16": ("ui",),
+    "17": ("ui", "theme"),
+    "18": ("ui", "layouts", "effects"),
+    "19": ("ui", "layouts"),
+    "20": ("core", "platform"),
+    "21": ("core",),
+    "22": ("core", "ui"),
+    "23": ("core",),
+    "24": ("window",),
+}
+
+#: 不属任何目录契约、仍由根契约直接负责的短约定：节号 → 必须保留的关键词。
+ROOT_OWNED_SECTIONS = {
+    "2": ("逻辑像素", "DPI"),
+    "3": ("before_mount", "unmount()", "on_mount"),
+    "14": ("children", "None", "[]"),
+}
+
 
 def _text(path: Path) -> str:
     return path.read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -143,8 +187,23 @@ def _section_numbers(text: str) -> set[str]:
     return numbers
 
 
+def _numbered_section_bodies(text: str) -> dict[str, str]:
+    """返回每个编号节的正文；父节包含其子节，直到下一个同级或更高级标题。"""
+    headings = list(re.finditer(r"(?m)^(#{2,4}) (\d+(?:\.\d+)?)[. ].*$", text))
+    bodies: dict[str, str] = {}
+    for position, match in enumerate(headings):
+        level = len(match.group(1))
+        end = len(text)
+        for following in headings[position + 1:]:
+            if len(following.group(1)) <= level:
+                end = following.start()
+                break
+        bodies[match.group(2)] = text[match.end():end]
+    return bodies
+
+
 def test_root_contract_within_budget() -> None:
-    """根契约必须明显低于注入预算（超了尾部规则对模型不可见）。"""
+    """根契约必须明显低于注入预算，并受收紧后的上限约束防止细则回涨。"""
     raw = AGENTS.read_bytes()
     size = len(raw.replace(b"\r\n", b"\n"))
     assert len(raw) < BUDGET, (
@@ -154,7 +213,6 @@ def test_root_contract_within_budget() -> None:
         f"AGENTS.md {size}B 超过 {AGENTS_LIMIT}B 门禁。"
         "新增规则前先判断它属于哪个目录：该目录特有的细节放 src/**/AGENTS.md。"
     )
-    assert size > AGENTS_FLOOR, f"AGENTS.md 仅 {size}B，疑似内容丢失"
 
 
 def test_checklist_exists_and_bounded() -> None:
@@ -227,6 +285,37 @@ def test_root_keeps_section_numbers_and_universal_rules() -> None:
 
     absent = [name for name, kw in ROOT_MUST_HAVE_RULES.items() if kw not in text]
     assert not absent, f"根契约缺少关键规则：{absent}"
+
+
+def test_numbered_sections_delegate_to_their_owners() -> None:
+    """每个编号节只留底线和负责入口；全仓独有的短约定仍须留在根契约。"""
+    text = _text(AGENTS)
+    bodies = _numbered_section_bodies(text)
+    expected = set(REQUIRED_NUMBERS) | set(REQUIRED_SUBSECTIONS)
+    accounted = set(ROOT_SECTION_OWNERS) | set(ROOT_OWNED_SECTIONS)
+    assert accounted == expected, (
+        f"编号节归属清单不完整：缺 {sorted(expected - accounted)}，"
+        f"多 {sorted(accounted - expected)}"
+    )
+
+    missing_owner: list[str] = []
+    for number, owners in ROOT_SECTION_OWNERS.items():
+        body = bodies.get(number)
+        if body is None:
+            missing_owner.append(f"§{number}: 缺少小节")
+            continue
+        for owner in owners:
+            if owner not in body:
+                missing_owner.append(f"§{number}: 未指向 {owner}")
+    assert not missing_owner, "根契约编号节缺少负责入口：\n" + "\n".join(missing_owner)
+
+    missing_root_rule: list[str] = []
+    for number, keywords in ROOT_OWNED_SECTIONS.items():
+        body = bodies.get(number, "")
+        for keyword in keywords:
+            if keyword not in body:
+                missing_root_rule.append(f"§{number}: 缺少根契约自有规则 {keyword!r}")
+    assert not missing_root_rule, "根契约丢失独有短约定：\n" + "\n".join(missing_root_rule)
 
 
 def test_cross_references_from_docs_resolve() -> None:

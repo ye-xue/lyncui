@@ -1,14 +1,14 @@
 # 组件开发检查清单（AGENTS.md 配套）
 
-> 本文件是 [`AGENTS.md`](../AGENTS.md) 的执行清单：**完整 37 项检查清单 + 29 条常见陷阱 +
-> 新建组件交付协议**。规则全文见 AGENTS 对应 §；示例与 ✅/❌ 见
+> 本文件是根契约 [`AGENTS.md`](../AGENTS.md) 的配套速查：**完整 37 项检查清单 + 29 条常见陷阱 +
+> 新建组件交付协议**。表中 § 是根契约的编号锚点，完整规则见编号节指向的目录契约；示例与 ✅/❌ 见
 > [`GUIDE_implementation_patterns.md`](GUIDE_implementation_patterns.md)。
 >
 > 用法：写/改组件先过 §3 交付协议 → 提交前逐行过 §1 → 踩过的坑查 §2 / §4。
 
 ## 1. 开发规范检查清单
 
-> 每项的详细规则与 ✅/❌ 示例见 AGENTS.md 对应章节；此处仅列关键词供快速核对。
+> 每项按根契约对应编号进入负责的目录契约；此处仅列关键词供快速核对，示例见实现模式指南。
 
 | 类别 | 检查项 | 详见 |
 |:-----|:-------|:-----|
@@ -52,7 +52,7 @@
 
 ## 2. 常见陷阱速查
 
-> 详细说明见 AGENTS.md 对应章节；✅/❌ 示例见 [GUIDE_implementation_patterns.md](GUIDE_implementation_patterns.md)。
+> 详细规则见根契约对应编号指向的目录契约；✅/❌ 示例见 [GUIDE_implementation_patterns.md](GUIDE_implementation_patterns.md)。
 
 | 陷阱 | 关键词 | 详见 |
 |:-----|:-------|:-----|
