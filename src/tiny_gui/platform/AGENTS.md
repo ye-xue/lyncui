@@ -1,6 +1,6 @@
 # 平台层契约（src/tiny_gui/platform）
 
-> 上级契约：[根 AGENTS.md](../../../AGENTS.md) §7。冲突时以根契约、ADR 0003 与代码为准。
+> 上级契约：[根 AGENTS.md](../../../AGENTS.md) §7（通用底线与路由）。本文件承接平台层细则；本目录内以本文及 ADR 0003 为准，与代码不一致时以代码为准并记录差异。
 > 适用：`platform/`（`system` / `window` / `message_loop` / `rendering` / `capabilities` / `keys` /
 > `hints`）与 `platform/windows/`（D2D / DComp 后端）、`platform/headless/`。
 

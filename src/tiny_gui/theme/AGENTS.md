@@ -1,6 +1,6 @@
 # 主题令牌契约（src/tiny_gui/theme）
 
-> 上级契约：[根 AGENTS.md](../../../AGENTS.md) §6。冲突时以 ADR 0006（令牌架构）> 本文（令牌契约）> GUIDE_design（视觉细则）为准。
+> 上级契约：[根 AGENTS.md](../../../AGENTS.md) §6（通用底线与路由）。本文件承接主题令牌细则；本目录内以 ADR 0006（令牌架构）> 本文（令牌契约）> GUIDE_design（视觉细则）为准，与代码不一致时以代码为准并记录差异。
 > 适用：`theme/`（`manager.py` / `theme.py` / `palette.py`）以及所有读取 token 的组件代码。
 
 ## 1. 四层模型（ADR 0006）

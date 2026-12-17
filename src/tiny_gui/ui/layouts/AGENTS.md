@@ -1,6 +1,6 @@
 # 布局容器契约（src/tiny_gui/ui/layouts）
 
-> 上级契约：[根 AGENTS.md](../../../../AGENTS.md) §5 §19 · [ui/AGENTS.md](../AGENTS.md)。冲突时以根契约与代码为准。
+> 上级契约：[根 AGENTS.md](../../../../AGENTS.md) §5 §19（通用底线与路由）· [ui/AGENTS.md](../AGENTS.md)。本文件承接布局容器细则；本目录内以本文为准，与代码不一致时以代码为准并记录差异。
 > 适用：`layouts/`（`row` / `column` / `flexible` / `expanded` / `spacer` / `wrap` / `stack` / `align` /
 > `center` / `padding` / `sized_box` / `container` / `scroll_view` / `list_view` / `grid_view` /
 > `splitter` / `scrollbar` 及 `_flex_container` / `_virtual_scroll_container`）。

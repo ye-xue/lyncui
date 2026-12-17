@@ -1,12 +1,12 @@
-"""AGENTS.md 契约门禁：分层预算、链接有效性、引用解析与规则完整性。
+"""AGENTS.md 契约门禁：分层预算、链接有效性、引用解析与规则归属。
 
 契约分三层（方案 B）：
-  - 根契约 ``AGENTS.md``：通用禁令 + 门禁 + 路由 + 红线，只对全部任务注入一次；
-  - 目录级契约 ``src/**/AGENTS.md``：按路径在工具触达后注入，只覆盖该子树；
+  - 根契约 ``AGENTS.md``：通用底线 + 门禁 + 路由 + 红线，只对全部任务注入一次；
+  - 目录级契约 ``src/**/AGENTS.md``：按路径在工具触达后注入，是该子树规则的唯一展开处；
   - docs 教程：细则 / 示例 / 验收。
 
-因此本测试锁定的是「分层不塌陷 + 内容不丢失」，而不是根文件必须有多长。
-根文件刻意保持精简；规则主体放在目录级契约里，所以需要同时校验两层。
+因此本测试锁定「分层不塌陷 + 规则不丢失 + 规则在负责它的契约里」，
+而不是把领域细则重新钉回根文件。
 """
 from __future__ import annotations
 
@@ -19,19 +19,26 @@ CHECKLIST = ROOT / "docs" / "CHECKLIST_component.md"
 
 #: 注入预算是按原始字节计；单条指令链的预算上限（dsh-agent-instructions maxBytes）。
 BUDGET = 65536
-#: 根契约上限：只留通用契约。超过说明细节又堆回根文件，应下沉到目录级契约。
-AGENTS_LIMIT = 40000
+#: 根契约上限：只留通用底线与索引。第二轮去重后约 22KiB，留少量余量防止细则回涨。
+AGENTS_LIMIT = 26000
 #: 下限只为「明显内容丢失」兜底，不用于维持篇幅。
 AGENTS_FLOOR = 12000
 CHECKLIST_LIMIT = 24000
 
-#: 目录级契约：路径 → 必须出现的关键词（防止被删空或改写成空壳）
+#: 目录级契约：路径 → 该文件必须承接的关键词（防止下沉丢失、被删空或改写成空壳）
 NESTED_CONTRACTS = {
     "src/tiny_gui/ui/AGENTS.md": (
         "set_bounds_internal",
         "paint_bounds",
         "effective_xxx",
         "capture=False",
+        "尺寸先测内容",
+        "构造期依赖",
+        "AnimatedProps",
+        "should_animate_status",
+        "topRight",
+        "ComponentType",
+        "update_absolute_position(force=True)",
     ),
     "src/tiny_gui/ui/form/AGENTS.md": ("value", "IME", "_hit_rect"),
     "src/tiny_gui/ui/overlay/AGENTS.md": (
@@ -39,16 +46,26 @@ NESTED_CONTRACTS = {
         "sync_focus_trap",
         "dispose",
         "dismiss_on_outside_click",
+        "event.target is not self",
     ),
     "src/tiny_gui/ui/window/AGENTS.md": (
         "logical_parent",
         "bubble=False",
         "event.local_x",
+        "off(type, callback)",
+        "App.create_window()",
     ),
     "src/tiny_gui/core/AGENTS.md": (
         "is_reactive",
         "on_animation_frame",
         "request_repaint",
+        "_MAX_DELTA",
+        "暂停协议白名单",
+        "ErrorBoundary",
+        "set_scheduler()",
+        "Context 的 `value`",
+        "callable()",
+        "不可哈希抛",
     ),
     "src/tiny_gui/theme/AGENTS.md": (
         "resolve_component_tokens",
@@ -81,23 +98,21 @@ REQUIRED_SUBSECTIONS = [
     "9.1", "9.2", "9.3", "9.4",
 ]
 
-#: 根契约必须保留的关键规则（删掉即视为契约塌陷）
-MUST_HAVE_RULES = {
+#: 根契约必须保留的通用底线（领域细则改由目录级契约承接，见上表）
+ROOT_MUST_HAVE_RULES = {
+    "三条门禁": "mypy src",
+    "回归用例": "回归 bug",
+    "停手条款": "先问",
     "布局出口": "constraints.constrain(w, h)",
     "子组件边界": "set_bounds_internal(x, y, w, h)",
     "paint_bounds": "paint_bounds()",
     "命中矩形分离": "_hit_rect()",
     "无效坐标截断": "int()",
     "透明代理布局": "布局透明代理",
-    "disabled 只禁交互": "只禁交互、不覆盖语义色",
-    "尺寸先测内容": "尺寸先测内容",
-    "构造期依赖": "构造期依赖",
+    "disabled 只禁交互": "只禁交互",
     "event.target 守卫": "event.target is not self",
     "on_click Event": "接收原生 `Event`",
-    "响应式不自行订阅": "is_reactive",
-    "z 序插入序": "to_front",
-    "时间单位秒/_ms": "_ms",
-    "三条门禁": "mypy src",
+    "动画逐帧失效": "每帧 `request_repaint()`",
 }
 
 
@@ -154,7 +169,7 @@ def test_checklist_exists_and_bounded() -> None:
 def test_all_links_and_anchors_resolve() -> None:
     """根契约与所有目录级契约的相对链接都必须可达。"""
     bad: list[str] = []
-    docs = [AGENTS] + [ROOT / rel for rel in NESTED_CONTRACTS]
+    docs = [AGENTS, CHECKLIST] + [ROOT / rel for rel in NESTED_CONTRACTS]
     for doc in docs:
         text = _text(doc)
         for m in re.finditer(r"\[([^\]]+)\]\(([^)]+)\)", text):
@@ -193,7 +208,7 @@ def test_nested_contracts_exist_and_stay_small() -> None:
 
 
 def test_root_indexes_every_nested_contract() -> None:
-    """根契约的「目录级契约」表必须列出每个已存在的目录级契约。"""
+    """根契约的任务路由 / 目录入口必须索引每个已存在的目录级契约。"""
     text = _text(AGENTS)
     missing = [
         rel for rel in NESTED_CONTRACTS
@@ -202,15 +217,15 @@ def test_root_indexes_every_nested_contract() -> None:
     assert not missing, f"根 AGENTS.md 未索引这些目录级契约：{missing}"
 
 
-def test_root_keeps_section_numbers_and_core_rules() -> None:
-    """编号是跨文档引用 ABI；根契约必须保留编号与核心禁令。"""
+def test_root_keeps_section_numbers_and_universal_rules() -> None:
+    """编号是跨文档引用 ABI；根契约只保留通用底线与红线，不再钉领域细则。"""
     text = _text(AGENTS)
     numbers = _section_numbers(text)
     missing = [f"§{n}" for n in REQUIRED_NUMBERS if n not in numbers]
     missing += [f"§{s}" for s in REQUIRED_SUBSECTIONS if s not in numbers]
     assert not missing, f"根契约缺少编号（跨文档引用会失效）：{missing}"
 
-    absent = [name for name, kw in MUST_HAVE_RULES.items() if kw not in text]
+    absent = [name for name, kw in ROOT_MUST_HAVE_RULES.items() if kw not in text]
     assert not absent, f"根契约缺少关键规则：{absent}"
 
 

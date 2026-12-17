@@ -1,6 +1,6 @@
 # 效果器契约（src/tiny_gui/ui/effects）
 
-> 上级契约：[根 AGENTS.md](../../../../AGENTS.md) §8.3 §18 §19 · [ui/AGENTS.md](../AGENTS.md)。冲突时以根契约与代码为准。
+> 上级契约：[根 AGENTS.md](../../../../AGENTS.md) §8.3 §18 §19（通用底线与路由）· [ui/AGENTS.md](../AGENTS.md)。本文件承接效果器细则；本目录内以本文为准，与代码不一致时以代码为准并记录差异。
 > 适用：`effects/`（`background` / `border` / `clip_path` / `clip_rect` / `disabled` / `opacity` /
 > `shadow` / `transform` / `visible`）与共用基类 `_base.py`。
 

@@ -1,6 +1,6 @@
 # 窗口与事件分发契约（src/tiny_gui/ui/window）
 
-> 上级契约：[根 AGENTS.md](../../../../AGENTS.md) §1 §9 §24 · [ui/AGENTS.md](../AGENTS.md)。冲突时以根契约与代码为准。
+> 上级契约：[根 AGENTS.md](../../../../AGENTS.md) §1 §9 §24（通用底线与路由）· [ui/AGENTS.md](../AGENTS.md)。本文件承接窗口与事件分发细则；本目录内以本文为准，与代码不一致时以代码为准并记录差异。
 > 适用：`window/`（`window.py` / `event_dispatcher.py` / `window_events.py` / `window_pipeline.py` / `click_synthesizer.py` / `window_tray.py` / `window_dialogs.py`）。
 
 ## 1. 消息流
@@ -33,6 +33,7 @@ Windows 消息循环 → window_proc → _handle_special_message（WM_PAINT / WM
 - 鼠标坐标 `event.mouse.x/y` 是**窗口客户区逻辑像素**；handler 内用 `event.local_x/local_y`。
 - **禁止**修改 `event.mouse` / `mouse_data`；**禁止**手写 `event.mouse.x - self.x`；**禁止**调 `get_absolute_position()` 换算。
 - 任何阶段 `stop_propagation()` 停止后续所有传播；`prevent_default()` 只标记默认行为。
+- 同组件同事件可注册多个监听器：`on()` 追加不覆盖，`off(type, callback)` 移除单个，`off(type, capture=False)` 移除对应阶段。
 
 ## 4. 点击合成
 
@@ -58,7 +59,7 @@ Windows 消息循环 → window_proc → _handle_special_message（WM_PAINT / WM
 - **单 UI 线程**：所有窗口同线程创建 / 布局 / 绘制 / 收发事件；跨线程统一 `event_loop.post_event`。
 - **单活动 App**：一个进程 / 线程只允许一个未 shutdown 的 `App`（第二个抛 `RuntimeError`）。
 - **归属**：`Component.get_root_window()` 只走 mount 缓存 + 父链；**禁止**读 active / current window 全局；已挂载组件跨窗口 `add_child` / `insert_child` 抛 `ValueError`。
-- **退出**：默认最后窗口关闭退出；托盘 / 后台用 `App(quit_on_last_window_closed=False)` + `app.quit()`。
+- **注册表与退出**：`App.create_window()` 默认 `open()`；默认最后窗口关闭退出，托盘 / 后台用 `App(quit_on_last_window_closed=False)` + `app.quit()`。
 - **兼容 API**：`get_current_window()` / `set_current_window()` 已于 0.10 删除。
 
 ## 8. 平台边界（对应根 §7）

@@ -1,6 +1,6 @@
 # 浮层契约（src/tiny_gui/ui/overlay）
 
-> 上级契约：[根 AGENTS.md](../../../../AGENTS.md) §13 · [ui/AGENTS.md](../AGENTS.md)。冲突时以根契约与代码为准。
+> 上级契约：[根 AGENTS.md](../../../../AGENTS.md) §13（通用底线与路由）· [ui/AGENTS.md](../AGENTS.md)。本文件承接浮层细则；本目录内以本文为准，与代码不一致时以代码为准并记录差异。
 > 适用：`overlay/`、`services/`，以及任何 `adopt` 到宿主或调用 `show_overlay()` 的组件。
 
 ## 1. 层模型（ADR 0004）

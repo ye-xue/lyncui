@@ -1,6 +1,6 @@
 # 数据录入契约（src/tiny_gui/ui/form）
 
-> 上级契约：[根 AGENTS.md](../../../../AGENTS.md) §10 §11 §17 · [ui/AGENTS.md](../AGENTS.md)。冲突时以根契约与代码为准。
+> 上级契约：[根 AGENTS.md](../../../../AGENTS.md) §10 §11 §17（通用底线与路由）· [ui/AGENTS.md](../AGENTS.md)。本文件承接数据录入细则；本目录内以本文为准，与代码不一致时以代码为准并记录差异。
 > 适用：`form/`（Input / InputNumber / Select / Cascader / TreeSelect / Slider / Switch / Radio / Checkbox / DatePicker / RangePicker / TimePicker / Upload / Rate / Form 等）。
 
 ## 1. 取值与回调
@@ -60,4 +60,4 @@
 - 输入框：中文组词、粘贴长文本、清空、`disabled` / `readonly`、主题切换来回。
 - 数字框：负数、`min` / `max` 边界、步进按住、悬停不闪。
 - 选择器：面板首击、连续切换、外点关闭、面板内滚动、嵌套打开。
-- 提交前跑通根契约「本地质量门禁」。
+- 提交前跑通根契约「三条门禁」。
