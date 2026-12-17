@@ -1,6 +1,6 @@
 # 视觉设计规范（Ant Design v6）
 
-> 适用版本：tiny_gui 0.22.0+ ｜ 参照基准：**Ant Design 6.7.2**（2026-11-30 npm `latest`）
+> 适用版本：tiny_gui 0.22.1+ ｜ 参照基准：**Ant Design 6.7.2**（2026-11-30 npm `latest`）
 > 版本：v1.3（2026-12-06：与 `https://ant.design/design.md` 逐条对账并消除冲突——
 > `easing_default` 对齐 `motionEaseInOut`(0.645)；Input/Select 控件圆角 4 → 6；Alert 圆角
 > 4 → 8；Button/Input/Select/Tag/Card/Modal/Table 内边距与 Tag 字号按 antd ComponentToken

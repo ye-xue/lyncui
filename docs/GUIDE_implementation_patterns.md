@@ -3251,4 +3251,4 @@ tasks = [run_in_background(fn=fetch, event_loop=loop) for _ in range(200)]
 
 ---
 
-**最后校验：** 2026-12-15（tiny_gui 0.22.0；§29 后台任务线程/进程载体；§30 调度公平性）
+**最后校验：** 2026-12-17（tiny_gui 0.22.1；§29 后台任务线程/进程载体；§30 调度公平性）

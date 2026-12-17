@@ -1,5 +1,100 @@
 # Changelog
 
+## 0.22.1 - 2026-12-17
+
+> 本版补齐窗口 / 应用生命周期与输入状态契约：创建期 `WindowSpec` 与首帧后显示、
+> 窗口尺寸统一为客户区语义并按 DPI 换算约束、无标题栏窗口对齐 winit 的系统样式与投影、
+> 键盘失焦合成 `KEY_UP` 与修饰键快照、文件拖拽悬停事件；同时对齐 Button icon-only
+> 方形盒与关闭件 active 态，修复 IME 组合提交丢失、Picker 今天单元格悬停样式等缺陷。
+> 0.22.x → 0.22.1 无破坏性 API 变化；窗口尺寸语义与无标题栏窗口外观变化见下。
+
+### 新增：创建期窗口规格 `WindowSpec` 与首帧后显示
+
+- 新增不可变值类型 `WindowSpec`（平台层导出）：`title` / `width` / `height` / `x` / `y` /
+  `icon_path` / `title_bar` / `frame` / `corner_radius` / `scale_factor`。`Window.open()`
+  一次性把规格交给平台窗口；Windows 在 `CreateWindowExW` 阶段直接应用标题、客户区尺寸、
+  位置、图标与装饰样式（无标题栏 / 无边框 / 圆角），不再先创建再逐个 setter 调整。
+  `WindowsWindow` / `HeadlessWindow` 保留旧构造参数兼容，并新增仅关键字参数 `spec=`。
+- `IWindow.show_after_first_paint()`：默认实现直接 `show()`；Windows 实现在隐藏状态先请求
+  绘制首帧再 `ShowWindow`。`Window.open()` 非最小化启动优先走该路径，避免空白窗口闪现。
+
+### 新增：文件拖拽悬停事件与 OLE 拖放目标
+
+- 新增 `EventType.DRAG_ENTER` / `DRAG_OVER` / `DRAG_LEAVE` 与 `DragEvent` /
+  `DragInputEvent`（`files` 列表 + 客户区逻辑坐标）。组件用 `on(EventType.DRAG_ENTER, ...)`
+  等监听；未被子树消费时回退窗口级 `on_drag_enter` / `on_drag_over` / `on_drag_leave`
+  回调；落下仍走 `DROP_FILES`。
+- Windows 启用文件拖放后注册 OLE `IDropTarget`（`FileDropTarget`），经
+  `IDataObject::GetData(CF_HDROP)` 读取文件列表，悬停 / 移动 / 离开 / 落下均产出回调并返回
+  `DROPEFFECT_COPY`；禁用时仍由拒绝目标显示禁止光标。
+- UI 层在悬停目标切换时向旧目标合成 `DRAG_LEAVE`、向新目标合成 `DRAG_ENTER`，并在失焦 /
+  落下时清理目标，保证落区高亮不残留。`Upload` 收到拖拽悬停时显示落区 hover 底色与描边。
+
+### 新增：键盘输入状态契约与统一修饰键快照
+
+- 新增 `EventType.MODIFIERS_CHANGED` 及数据对象 `ModifiersEvent` / `ModifiersInputEvent`
+  （`ctrl` / `shift` / `alt`）：修饰键状态真实变化时派发一次，与 `KEY_DOWN` / `KEY_UP`
+  同路径优先派发给聚焦组件（无聚焦时整树深度优先）。
+- 键盘与鼠标事件统一携带 `ctrl` / `shift` / `alt` 快照：`MouseEvent` 新增 `alt`，
+  合成 `MOUSE_LEAVE` 沿用当前快照；`KeyEvent` 新增 `repeat`（自动重复）与 `is_synthetic`
+  （合成释放）。`HeadlessRunner` 鼠标注入接口同步支持 `alt`。
+- 窗口失焦时按 LIFO 顺序为仍按下的键合成 `KEY_UP`（`is_synthetic=True`，保留按下时的
+  修饰键快照），随后派发修饰键复位的 `MODIFIERS_CHANGED`，避免按键状态卡住。
+
+### 变更：App 前后台生命周期上提为 App 级单一状态
+
+- `App(...)` 新增 `on_app_foreground` / `on_app_background` 回调与只读 `is_foreground`。
+  `APP_FOREGROUND` / `APP_BACKGROUND` 以 App 为单一事实来源去重：状态真实变化时 App 回调
+  触发一次，并向所有已登记窗口的兼容回调各广播一次；重复的窗口级平台事件不再重复触发。
+  无 App 的独立窗口保留原单窗口行为。
+
+### 修复：窗口尺寸统一为客户区语义并按 DPI 换算约束
+
+- `Window(width, height)` / `resize` / `set_bounds` / `WindowSpec` 以及 `IWindow.set_size`
+  / `get_size` / `get_client_rect` / `set_size_constraints` 统一为客户区语义：Windows 以
+  逻辑客户区尺寸乘总缩放（系统 DPI × 自定义 `scale_factor`）得到物理客户区，再按当前装饰
+  经 `AdjustWindowRectExForDpi`（旧系统回退 `AdjustWindowRectEx`）扩展为非客户区外框；
+  `get_size()` 返回 `GetClientRect` 的物理客户区尺寸。**标准有边框窗口的外框现在比给定
+  客户区尺寸多出标题栏 / 边框**（旧实现把宽高当外框尺寸）。
+- 客户区大小约束保持逻辑像素：窗口附加前暂存，附加后下发；`WM_GETMINMAXINFO` 每次按当前
+  总缩放与装饰换算为物理外框约束，DPI / 自定义缩放变化后自动生效。headless 后端同步
+  客户区语义（`get_size` 计入自定义缩放）与约束归一化。
+- `DpiChangedEvent` 新增可选 `width` / `height`：DPI 变化建议矩形应用后的客户区逻辑尺寸
+  （含自定义缩放）；Windows 在 `WM_DPICHANGED` 应用建议矩形期间抑制自触发的
+  `WINDOW_RESIZE`，由 `DPI_CHANGED` 一次性携带新尺寸，不再重复派发。
+
+### 变更：无标题栏窗口对齐 winit（保留框架样式与 DWM 系统投影）
+
+- Windows 无标题栏窗口始终保留 `WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX`
+  框架样式位（Aero Snap 等系统行为所需），仅由 `WM_NCCALCSIZE` 去掉非客户区；
+  `WS_THICKFRAME` 仍由 `frame` 独立控制。移除 `DwmExtendFrameIntoClientArea` 方案。
+- 保留系统边框（`frame=True`）的无标题栏窗口在客户区顶部 / 底部各留 1px 非客户区触发
+  DWM 系统投影（对齐 winit `undecorated_shadow`，代价是顶部 1px 描边）；`frame=False`
+  时无投影且固定尺寸。最大化客户区由 `WM_NCCALCSIZE` 取所在显示器工作区，
+  `WM_GETMINMAXINFO` 只保留尺寸约束。
+
+### 修复：平台事件与帧交付同级，IME 组合提交不再丢失
+
+- `Window.dispatch_event` 入队改用 `TaskPriority.HIGH`（与帧交付同级）：同优先级 FIFO
+  保证已入队的输入 / 平台事件先于后到的帧回调处理，同时不被普通 UI 回调挤压；
+  `on_pointer_leave` / `on_capture_lost` 同步提升为 HIGH。
+- Windows `WM_IME_COMPOSITION` 的 `lParam` 同时带 `GCS_COMPSTR` 与 `GCS_RESULTSTR` 时，
+  按「`IME_PREEDIT` → `IME_COMPOSITION_END`」顺序产出多个事件（旧实现处理预编辑后直接返回，
+  同一消息中的最终提交文本被丢弃）；消息转换改为可返回事件列表，IME 事件同样携带修饰键快照。
+
+### 修复 / 对齐：Button icon-only、关闭件 active 态与 Picker 今天悬停
+
+- **Button icon-only**（对齐 antd `.ant-btn-icon-only`）：无文字且有 `icon` 或 `loading` 时
+  按钮为 `effective_height × effective_height` 方形（SM / MD / LG = 24 / 32 / 40），忽略
+  `padding_x` 与文字按钮的紧凑高度；并修复无文字时仍为图标 / loading 保留尾部间距导致
+  悬停底右侧多出空白。
+- **Drawer / Notification 关闭件**：新增 active 底色 token `close_bg_active`（→ `fill`），
+  按下只进入 active 态、释放时仍命中同一关闭件才关闭；移出 / 离开 / 隐藏时清除按下态。
+- **Calendar / Picker**：今天单元格的描边与悬停背景独立叠加（旧实现今天分支遮蔽悬停分支，
+  每月 15 日 CI 的 RangePicker 悬停用例失败）；补注入 `today` 的确定性回归用例。
+- `GUIDE_design` 补充 Button icon-only 与组件内关闭件（Modal 32×32 / Drawer 24×24 /
+  Notification 22×22）常态 / hover / active 尺寸与配色规范。
+
 ## 0.22.0 - 2026-12-15
 
 > 本版对齐 antd v6.7.2 视觉与动效、拖拽区改为事件期 `DragArea`、拆分

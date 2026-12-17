@@ -1,8 +1,8 @@
 # Tiny GUI
 
 > 基于 Ant Design v6 风格的现代化 Python GUI 框架<br>
-> **版本：** 0.22.0<br>
-> **最后校验：** 2026-12-15（tiny_gui 0.22.0；antd v6.7.2 视觉与动效对账；DragArea 事件期拖拽与 title_bar / frame 拆分；第三方品牌图标移除；DComp / D2D 渲染修复；Rate 模板图标）
+> **版本：** 0.22.1<br>
+> **最后校验：** 2026-12-17（tiny_gui 0.22.1；创建期 WindowSpec 与首帧后显示；窗口客户区尺寸语义与 DPI 约束换算；无标题栏窗口保留框架样式与系统投影；键盘状态契约与文件拖拽悬停事件；IME 组合提交修复；Button icon-only 与关闭件 active 态）
 
 > 🚨 **0.8 / 0.9 / 0.10 / 0.11 / 0.12 / 0.14 / 0.16 / 0.17 / 0.20 / 0.22 是破坏性版本**：
 > - **0.8**：旧浮层栈 / 管理器公开面已删除，Dialog 单组件化，`Message` / `Notification` 改为窗口服务。升级前请阅读 [MIGRATION_0.8.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.8.md)。

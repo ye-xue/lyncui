@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tiny_gui"
-version = "0.22.0"
+version = "0.22.1"
 description = "A lightweight, Flutter-style GUI framework with a platform-abstracted core (native Windows backend + headless), pure ctypes, no third-party dependencies"
 readme = "README.md"
 license = { text = "MIT" }
