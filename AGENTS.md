@@ -54,6 +54,7 @@ pytest 全绿；真实后端需 `--windows-gui` 或 `TINY_GUI_REAL_WINDOW_TESTS=
 | 表单类组件 | §10 §11 §17 | [form/AGENTS.md](src/tiny_gui/ui/form/AGENTS.md) |
 | 平台 / 渲染后端 | §7 | [platform/AGENTS.md](src/tiny_gui/platform/AGENTS.md) · [GUIDE_rendering](docs/GUIDE_rendering.md) · [ADR 0003](docs/adr/0003-renderer-interface.md) |
 | 多窗口 / App | §24 | [window/AGENTS.md](src/tiny_gui/ui/window/AGENTS.md) · [GUIDE_lifecycle](docs/GUIDE_lifecycle.md) |
+| 发布版本 X.Y.Z | 收到「发布版本 X.Y.Z」后读并执行 [docs/RELEASE.md](docs/RELEASE.md) | [release.yml](.github/workflows/release.yml) |
 
 ### 组件红线 12 条（违反即返工）
 
