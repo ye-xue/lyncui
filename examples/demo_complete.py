@@ -21,12 +21,13 @@ Tiny GUI 大概支持什么。
     └──────┴──────────────────────────────┴───────────────────┘
 
 界面要点：
-- 主窗口 ``Window(title_bar=False, frame=True, corner_radius=12)``：系统标题栏
-  不绘制，标题栏完全由组件自绘；``DragArea`` 负责拖动 / 双击最大化，按钮照常点击。
+- 主窗口 ``Window(title_bar=False, frame=True, corner_radius=0)``：系统标题栏
+  不绘制，外框为直角，标题栏完全由组件自绘；``DragArea`` 负责拖动 / 双击最大化，按钮照常点击。
 - 标题栏「日志」按钮切换日志浮层面板的显示与隐藏；面板由主窗口的
   ``AnchoredPanel`` 锚定在标题栏下方（``popover`` 层，非模态），不创建第二个顶层窗口；
   可按住头部握把拖动，隐藏期间日志仍持续收集。
 - 标题栏主题按钮在亮色 / 暗色之间实时切换；自绘表面通过读取主题令牌跟随变化。
+- 标题栏最大化 / 还原按钮随窗口状态在内置的方框 / 叠框图标之间切换。
 - 每个能力域一页，全部由真实组件构成；首页卡片、左侧菜单、路由视图均由本文件
   统一组织。运行：``python examples/demo_complete.py``。
 """
@@ -68,6 +69,7 @@ from tiny_gui.ui import (
     Dropdown,
     Expanded,
     For,
+    Icon,
     Input,
     ListView,
     Menu,
@@ -116,12 +118,14 @@ from tiny_gui.ui.display.icons import (
     Appstore,
     BarChart,
     BgColors,
-    BorderOuter,
+    Block,
+    Border,
     CheckCircle,
     Close,
     Compass,
     ConsoleSql,
     Desktop,
+    FileText,
     Form,
     Layout,
     Minus,
@@ -151,7 +155,6 @@ LOG_CARD_RADIUS = 10
 LOG_CARD_HEADER = 42
 LOG_GAP = 10
 
-
 # ============================================================================
 # 通用辅助：时间戳、日志缓冲、主题感知表面、页面骨架
 # ============================================================================
@@ -159,6 +162,13 @@ LOG_GAP = 10
 
 def _timestamp() -> str:
     return datetime.now().strftime("%H:%M:%S")
+
+
+def _window_toggle_icon(maximized: bool, size: float = 14) -> Icon:
+    """最大化 / 还原按钮图标：仅用项目内置图标，常规态单方框，最大化态叠方框。"""
+    # Block 是内置叠框图标（表示还原），Border 是内置单方框图标（表示最大化）；
+    # 默认颜色跟随主题，不手写 SVG、不硬编码色值。
+    return Block(size=size) if maximized else Border(size=size)
 
 
 def create_console() -> Console:
@@ -188,9 +198,11 @@ class _ThemedSurface(Container):
         border: Optional[str] = None,
         border_width: int = 1,
         gradient_tokens: Optional[Tuple[str, str]] = None,
-        radius: Optional[int] = None,
+        radius: Optional[int] = 0,
         **kwargs: Any,
     ) -> None:
+        # 默认直角：未显式传 radius 的调用属于窗体骨架（根底、标题栏、侧栏、内容区）；
+        # 内嵌卡片、图标底等装饰表面按各自设计显式传入圆角。
         self._bg_token = bg
         self._border_token = border
         self._border_line_width = border_width
@@ -203,7 +215,7 @@ class _ThemedSurface(Container):
         w = self.width - self.margin_left - self.margin_right
         h = self.height - self.margin_top - self.margin_bottom
         raw_radius = self.border_radius
-        radius = float(min(float(raw_radius), max(0.0, w / 2.0), max(0.0, h / 2.0))) if raw_radius is not None else float(self.effective_border_radius)
+        radius = min(max(0.0, float(raw_radius or 0.0)), max(0.0, w / 2.0), max(0.0, h / 2.0))
         if w > 0 and h > 0:
             rect = Rect(x, y, w, h)
             if self.shadow is not None:
@@ -394,24 +406,33 @@ CAPABILITIES: List[Dict[str, Any]] = [
 # ============================================================================
 
 class DragHandle(Container):
-    """日志卡片头部的拖拽握把（点阵图标 + hover / 拖动反馈）。"""
+    """日志卡片头部的拖拽握把（点阵图标 + hover / 拖动反馈）。
+
+    仅在悬停握把或实际拖动期间显示移动光标；离开或松手后立即恢复标准箭头，
+    避免移动光标粘在握把或窗口其它区域。
+    """
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(color=None, **kwargs)
         self._hovered = False
         self._dragging = False
-        self.set_cursor(CursorType.MOVE)
+
+    def _sync_cursor(self) -> None:
+        """按交互态写窗口光标：悬停 / 拖动握把用 MOVE，其余（含松手）恢复 ARROW。"""
+        self.set_cursor(CursorType.MOVE if (self._dragging or self._hovered) else CursorType.ARROW)
 
     def set_hovered(self, value: bool) -> None:
         if self._hovered == value:
             return
         self._hovered = value
+        self._sync_cursor()
         self.request_repaint()
 
     def set_dragging(self, value: bool) -> None:
         if self._dragging == value:
             return
         self._dragging = value
+        self._sync_cursor()
         self.request_repaint()
 
     def render(self, context: IGraphicsContext) -> None:
@@ -540,11 +561,11 @@ class LogCard(AnchoredPanel):
 
     def _on_drag_hover(self, event: Any = None) -> None:
         self._drag_handle.set_hovered(True)
-        self._drag_handle.set_cursor(CursorType.MOVE)
 
     def _on_drag_leave(self, event: Any = None) -> None:
-        if self._drag_origin is None:
-            self._drag_handle.set_hovered(False)
+        # 拖动期间移动浮卡会改变命中路径，也可能收到 LEAVE：只收起悬停高亮，
+        # MOVE 光标与拖动视觉由 _dragging 维持到松手。
+        self._drag_handle.set_hovered(False)
 
     def _on_drag_start(self, event: Any) -> None:
         mouse = getattr(event, "mouse", None)
@@ -574,7 +595,12 @@ class LogCard(AnchoredPanel):
         origin = self._drag_origin
         mouse = getattr(event, "mouse", None)
         window = self.get_root_window()
-        if origin is None or mouse is None or window is None:
+        if mouse is None or window is None:
+            return
+        if origin is None:
+            # 松手后若指针仍停在握把上，继续移动时恢复悬停反馈与 MOVE 光标；
+            # 移出握把则保留松手时恢复的标准箭头。
+            self._drag_handle.set_hovered(True)
             return
         start_x, start_y, card_x, card_y, base_x, base_y = origin
         desired_x = card_x + (mouse.x - start_x)
@@ -592,8 +618,16 @@ class LogCard(AnchoredPanel):
         window = self.get_root_window()
         if window is not None:
             window.focus_manager.release_mouse_capture(self._drag_handle)
-        self._drag_handle.set_dragging(False)
+        self._reset_drag_feedback()
         event.stop_propagation()
+
+    def _reset_drag_feedback(self) -> None:
+        """松手：退出拖动与悬停视觉，恢复标准光标。
+
+        松手后立即恢复标准箭头，不把拖动落点保留为悬停；再次在握把上移动或移入握把才显示 MOVE。
+        """
+        self._drag_handle.set_dragging(False)
+        self._drag_handle.set_hovered(False)
 
     @staticmethod
     def _clamp(pos: float, extent: float, size: float) -> float:
@@ -675,6 +709,8 @@ class DemoState:
         self.router: Optional[Router] = None
         self._log_button: Optional[Button] = None
         self._theme_button: Optional[Button] = None
+        self._max_buttons: List[Button] = []
+        self._maximized_chrome: Optional[bool] = None
 
     # -------------------- 日志 --------------------
     def log(self, text: str, bold: bool = False) -> None:
@@ -692,8 +728,12 @@ class DemoState:
         if button is None:
             return
         visible = bool(self.log_visible())
-        button.type = "primary" if visible else "default"
-        button.variant = "filled" if visible else None
+        if visible:
+            button.type = "primary"
+            button.variant = "filled"
+        else:
+            button.type = "default"
+            button.variant = None
 
     def toggle_log(self, event: Any = None) -> bool:
         """标题栏「日志」按钮 / 页面按钮：切换日志浮层卡片的显示与隐藏。"""
@@ -751,6 +791,24 @@ class DemoState:
             return
         button.icon = Sun(size=16) if theme_manager.current_theme.is_dark else Moon(size=16)
 
+    def _register_max_button(self, button: Button) -> Button:
+        """登记最大化 / 还原入口（标题栏 + 窗口页），统一跟随窗口实际状态。"""
+        self._max_buttons.append(button)
+        return button
+
+    def _sync_max_chrome(self) -> None:
+        """按窗口实际最大化状态切换所有窗口控制入口的单框 / 叠框图标。
+
+        与主题按钮一致，通过 Button.icon 插槽替换项目内置图标；状态未变时直接返回。
+        """
+        win = self.main_window
+        maximized = win is not None and win.is_maximized()
+        if maximized == self._maximized_chrome:
+            return
+        self._maximized_chrome = maximized
+        for button in self._max_buttons:
+            button.icon = _window_toggle_icon(maximized, size=14)
+
     # -------------------- 自绘标题栏窗口控制 --------------------
     def minimize(self, event: Any = None) -> None:
         if self.main_window is not None:
@@ -772,6 +830,35 @@ class DemoState:
             self.main_window.close()
 
 
+class _DemoWindow(Window):
+    """演示主窗口：将实际窗口状态变化同步到标题栏的还原 / 最大化图标。
+
+    覆盖 ``maximize`` / ``restore`` 与系统派发的状态事件；系统贴边 / 快捷键
+    改变状态时由 WINDOW_MAXIMIZE / WINDOW_RESIZE 驱动同步，不依赖轮询。
+    """
+
+    def __init__(self, **kwargs: Any) -> None:
+        self._demo_state: Optional[DemoState] = kwargs.pop("demo_state", None)
+        super().__init__(**kwargs)
+
+    def maximize(self) -> None:
+        super().maximize()
+        self._sync_demo_chrome()
+
+    def restore(self) -> None:
+        super().restore()
+        self._sync_demo_chrome()
+
+    def handle_event(self, event: Any) -> None:
+        super().handle_event(event)
+        if event.type in (EventType.WINDOW_MAXIMIZE, EventType.WINDOW_RESIZE, EventType.WINDOW_RESTORE):
+            self._sync_demo_chrome()
+
+    def _sync_demo_chrome(self) -> None:
+        if self._demo_state is not None:
+            self._demo_state._sync_max_chrome()
+
+
 class DemoRuntime:
     """完整运行时：一个 ``App`` 事件循环 + 主窗口（日志为窗口内浮层卡片）。"""
 
@@ -785,6 +872,7 @@ class DemoRuntime:
         self.main_window.on_close(self._on_main_close)
         self.state._sync_log_chrome()
         self.state._sync_theme_chrome()
+        self.state._sync_max_chrome()
 
     def open(self) -> None:
         """打开主窗口；日志浮层卡片默认隐藏，等待标题栏「日志」按钮首次唤出。"""
@@ -792,6 +880,7 @@ class DemoRuntime:
             self.main_window.open()
         self.state._set_log_visible(False)
         self.state._sync_log_chrome()
+        self.state._sync_max_chrome()
 
     def run(self) -> int:
         self.open()
@@ -2503,8 +2592,8 @@ class WindowPage(Column):
                 spacing=12,
                 children=[
                     Text(
-                        text="主窗口使用 Window(title_bar=False, frame=True, corner_radius=12)：系统标题栏不绘制，"
-                        "保留系统缩放、贴边分屏与窗口圆角；标题栏内容完全由 Row / Button / Text / 图标自绘。",
+                        text="主窗口使用 Window(title_bar=False, frame=True, corner_radius=0)：系统标题栏不绘制，"
+                        "保留系统缩放与贴边分屏，程序外框为直角；标题栏内容完全由 Row / Button / Text / 图标自绘。",
                         font_size=13,
                         color="secondary",
                         wrap=True,
@@ -2521,7 +2610,16 @@ class WindowPage(Column):
                         children=[
                             Button(text="最小化", icon=Minus(size=14), on_click=state.minimize),
                             SizedBox(width=8),
-                            Button(text="最大化 / 还原", type="primary", icon=BorderOuter(size=14), on_click=state.toggle_maximize),
+                            state._register_max_button(
+                                Button(
+                                    text="最大化 / 还原",
+                                    type="primary",
+                                    icon=_window_toggle_icon(
+                                        state.main_window is not None and state.main_window.is_maximized(), size=14
+                                    ),
+                                    on_click=state.toggle_maximize,
+                                )
+                            ),
                             SizedBox(width=8),
                             Button(text="关闭窗口", danger=True, on_click=state.request_close),
                         ],
@@ -2650,12 +2748,21 @@ def _build_titlebar(state: DemoState) -> DragArea:
     )
     log_button = Button(
         text="日志",
-        icon=ConsoleSql(size=15),
+        icon=FileText(size=15),
         type="text",
         on_click=state.toggle_log,
     )
     state._theme_button = theme_button
     state._log_button = log_button
+    max_button = state._register_max_button(
+        Button(
+            text="",
+            id="window-maximize-button",
+            type="text",
+            icon=_window_toggle_icon(state.main_window is not None and state.main_window.is_maximized(), size=14),
+            on_click=state.toggle_maximize,
+        )
+    )
 
     brand = Row(
         cross_axis_align=CrossAxisAlignment.CENTER,
@@ -2686,7 +2793,7 @@ def _build_titlebar(state: DemoState) -> DragArea:
             SizedBox(width=6),
             Button(text="", type="text", icon=Minus(size=15), on_click=state.minimize),
             SizedBox(width=2),
-            Button(text="", type="text", icon=BorderOuter(size=14), on_click=state.toggle_maximize),
+            max_button,
             SizedBox(width=2),
             Button(text="", type="text", icon=Close(size=14), on_click=state.request_close),
         ],
@@ -2791,14 +2898,11 @@ def _build_main_window(state: DemoState, app: Optional[App] = None) -> Window:
         "y": MAIN_Y,
         "title_bar": False,
         "frame": True,
-        "corner_radius": 12,
+        "corner_radius": 0,
         "router": router,
         "child": root,
     }
-    if app is not None:
-        window = app.create_window(open=False, **window_kwargs)
-    else:
-        window = Window(**window_kwargs)
+    window = _DemoWindow(demo_state=state, app=app, **window_kwargs)
     state.log_card = LogCard(titlebar, state, state.hide_log)
     window.add_child(state.log_card)
     window.demo_state = state  # type: ignore[attr-defined]

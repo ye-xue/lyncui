@@ -8,6 +8,8 @@
 5. 隐藏期间日志继续收集，浮窗自带标题栏可拖动 / 清空 / 隐藏而不销毁；
 6. 标题栏主题按钮实时切换亮 / 暗主题并联动窗口控件；
 7. 表单页、响应式页、主题动效页的关键交互回归。
+8. 标题栏日志图标为内置文档图标；外框直角，最大化 / 还原图标跟随窗口实际状态；
+9. 日志握把光标移动中为 MOVE，松手 / 离开后恢复标准箭头。
 """
 
 import logging
@@ -18,6 +20,7 @@ import pytest
 from examples import demo_complete
 from tiny_gui.core.events import EventType
 from tiny_gui.platform.headless import HeadlessMessageLoop, HeadlessRunner
+from tiny_gui.platform.window import CursorType
 from tiny_gui.theme import theme_manager
 from tiny_gui.ui import (
     App,
@@ -25,6 +28,7 @@ from tiny_gui.ui import (
     Card,
     Console,
     DragArea,
+    Icon,
     ListView,
     Menu,
     RouterView,
@@ -32,6 +36,7 @@ from tiny_gui.ui import (
     motion_tier,
     set_motion_tier,
 )
+from tiny_gui.ui.display.icons import Block, Border, ConsoleSql, FileText
 
 PAGES = [
     ("/", demo_complete.OverviewPage),
@@ -251,7 +256,7 @@ def test_main_window_is_frameless_with_custom_drawn_titlebar(demo):
     window, _, _ = demo
     assert window.title_bar is False, "主窗口应隐藏系统标题栏"
     assert window.frame is True, "保留系统缩放 / 贴边分屏"
-    assert window.corner_radius == 12.0
+    assert window.corner_radius == 0.0, "演示外框应为直角"
 
     areas = _find(window, DragArea)
     assert len(areas) == 1
@@ -271,6 +276,37 @@ def test_main_window_is_frameless_with_custom_drawn_titlebar(demo):
     assert demo_complete.WINDOW_TITLE.split(" · ")[0] in " ".join(texts)
     assert window.demo_state._log_button is buttons[1]
     assert window.demo_state._theme_button is buttons[0]
+
+
+def test_titlebar_log_button_uses_document_icon(demo):
+    """标题栏日志入口用文档 / 文本图标，不再使用语义不符的 SQL 控制台图标。"""
+    window, _, _ = demo
+    icon = window.demo_state._log_button.icon
+    assert isinstance(icon, Icon)
+    assert icon.svg == FileText(size=15).svg
+    assert icon.svg != ConsoleSql(size=15).svg
+
+
+def test_demo_outer_frame_and_shell_surfaces_are_square(demo):
+    """外框直角：窗口圆角为 0，包住整个窗口的外壳表面也不沿用主题圆角。"""
+    window, _, _ = demo
+    root = window.children[0]
+    assert isinstance(root, demo_complete._ThemedSurface)
+    assert root.border_radius == 0
+    assert root.effective_border_radius == 0.0
+
+    titlebar = _find(window, DragArea)[0]
+    header_surface = titlebar._children[0]
+    assert isinstance(header_surface, demo_complete._ThemedSurface)
+    assert header_surface.effective_border_radius == 0.0
+
+    # 仅外壳改直角；卡片、图标底等内嵌装饰表面仍显式使用圆角。
+    hero = next(
+        surface
+        for surface in _find(window, demo_complete._ThemedSurface)
+        if surface._gradient_tokens is not None and surface.width > 100
+    )
+    assert hero.effective_border_radius > 0
 
 
 def test_double_clicking_titlebar_toggles_maximize(demo):
@@ -325,7 +361,7 @@ def test_runtime_builds_single_frameless_window_with_floating_log_card(runtime_e
     assert runtime.main_window.title == demo_complete.WINDOW_TITLE
     assert runtime.main_window.title_bar is False
     assert runtime.main_window.frame is True
-    assert runtime.main_window.corner_radius == 12.0
+    assert runtime.main_window.corner_radius == 0.0
     assert not hasattr(runtime, "log_window")
 
     # 日志 Console 位于主窗口内的 LogCard 中，而不是停靠在主窗口底部或第二个窗口。
@@ -541,6 +577,113 @@ def test_log_card_is_non_modal_and_draggable(runtime_env):
     state.show_log()
     _settle(app, main_runner)
     assert (card.offset_x, card.offset_y) == moved
+
+
+def test_log_drag_handle_cursor_recovers_after_drag(runtime_env):
+    """回归：拖动日志浮卡后握把光标立即恢复；离开握把 / 再次悬停都正确切换。"""
+    runtime, app, main_runner = runtime_env
+    state = runtime.state
+    window = runtime.main_window
+    card = state.log_card
+    assert isinstance(card, demo_complete.LogCard)
+    state.show_log()
+    _settle(app, main_runner)
+
+    def current_cursor():
+        return main_runner.headless_window.cursor
+
+    handle = card._drag_handle
+    hx, hy = handle.get_absolute_position()
+    start_x, start_y = int(hx + handle.width / 2), int(hy + handle.height / 2)
+    away_x, away_y = 560, 24
+
+    # 悬停握把显示 MOVE；移出后恢复标准箭头（不是永久 MOVE）。
+    main_runner.move_mouse(start_x, start_y)
+    main_runner.pump_frame()
+    assert current_cursor() == CursorType.MOVE
+    main_runner.move_mouse(away_x, away_y)
+    main_runner.pump_frame()
+    assert current_cursor() == CursorType.ARROW
+    assert handle._hovered is False
+
+    # 按住握把拖动：浮卡移动，过程中保持 MOVE。
+    start_pos = (card.offset_x, card.offset_y)
+    main_runner.move_mouse(start_x, start_y)
+    main_runner.pump_frame()
+    main_runner.dispatch_mouse(EventType.MOUSE_DOWN, start_x, start_y)
+    main_runner.pump_frame()
+    assert handle._dragging is True
+    assert current_cursor() == CursorType.MOVE
+    main_runner.dispatch_mouse(EventType.MOUSE_MOVE, start_x - 80, start_y + 40)
+    main_runner.pump_frame()
+    assert (card.offset_x, card.offset_y) != start_pos
+    assert current_cursor() == CursorType.MOVE
+
+    # 松手：即使指针仍位于移动后的握把上，也立即恢复标准箭头并清掉拖动态。
+    main_runner.dispatch_mouse(EventType.MOUSE_UP, start_x - 80, start_y + 40)
+    main_runner.pump_frame()
+    assert current_cursor() == CursorType.ARROW
+    assert handle._dragging is False
+    assert handle._hovered is False
+    assert card._drag_origin is None
+    assert window.focus_manager.get_mouse_capture() is None
+
+    # 移开后停在普通界面区域仍是标准箭头，不会继续显示 MOVE。
+    main_runner.move_mouse(away_x, away_y)
+    main_runner.pump_frame()
+    assert current_cursor() == CursorType.ARROW
+
+    # 再次悬停握把重新显示 MOVE；移出再次恢复箭头，位置保持在松手处。
+    hx, hy = handle.get_absolute_position()
+    main_runner.move_mouse(int(hx + handle.width / 2), int(hy + handle.height / 2))
+    main_runner.pump_frame()
+    assert current_cursor() == CursorType.MOVE
+    main_runner.move_mouse(away_x, away_y)
+    main_runner.pump_frame()
+    assert current_cursor() == CursorType.ARROW
+    assert (card.offset_x, card.offset_y) != start_pos
+
+
+def test_titlebar_maximize_icon_follows_window_state(runtime_env):
+    """最大化按钮用项目内置图标：常规态 Border 单框，最大化态 Block 叠框，恢复后还原。"""
+    runtime, app, main_runner = runtime_env
+    window = runtime.main_window
+    maximize_button = _titlebar_buttons(window)[3]
+    assert isinstance(maximize_button.icon, Icon)
+    assert maximize_button.icon.svg == Border(size=14).svg
+    assert maximize_button.icon.svg != Block(size=14).svg
+
+    _click(main_runner, maximize_button)
+    _settle(app, main_runner)
+    assert window.is_maximized() is True
+    assert maximize_button.icon is not None
+    assert maximize_button.icon.svg == Block(size=14).svg
+    assert maximize_button.width > 0 and maximize_button.height > 0
+
+    _click(main_runner, maximize_button)
+    _settle(app, main_runner)
+    assert window.is_maximized() is False
+    assert maximize_button.icon.svg == Border(size=14).svg
+
+
+def test_native_window_state_event_updates_demo_maximize_icon(runtime_env):
+    """非按钮触发的系统状态变化（贴边 / 快捷键）也同步标题栏图标。"""
+    from tiny_gui.core.events import WindowEvent, WindowInputEvent
+
+    runtime, app, main_runner = runtime_env
+    window = runtime.main_window
+    maximize_button = _titlebar_buttons(window)[3]
+
+    # 模拟系统已完成最大化后才派发的原生状态事件。
+    main_runner.headless_window.maximize()
+    window.handle_event(WindowInputEvent(EventType.WINDOW_MAXIMIZE, WindowEvent(), source=window.hwnd))
+    _settle(app, main_runner)
+    assert maximize_button.icon.svg == Block(size=14).svg
+
+    main_runner.headless_window.restore()
+    window.handle_event(WindowInputEvent(EventType.WINDOW_RESIZE, WindowEvent(), source=window.hwnd))
+    _settle(app, main_runner)
+    assert maximize_button.icon.svg == Border(size=14).svg
 
 
 # ============================================================================
