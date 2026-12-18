@@ -4,7 +4,7 @@ import pytest
 
 from tiny_gui.platform.headless import HeadlessRunner
 from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Row, TabItem, Tabs, Text, Window
+from tiny_gui.ui import BoxConstraints, Row, TabItem, Tabs, Text, Window
 from tiny_gui.ui.display.icons import Search
 
 
@@ -119,6 +119,28 @@ class TestTabsClosable:
             assert close_button.active_background is None
         finally:
             runner.teardown()
+
+
+class TestTabsContentHeight:
+    """回归：水平 Tabs 总高必须覆盖内容偏移（含 horizontalMargin），内容不得被裁切。"""
+
+    @pytest.mark.parametrize("tab_position", ["top", "bottom"])
+    def test_active_content_bottom_within_tabs_height(self, tab_position):
+        content = Text(
+            text="Tabs 内容区可承载任意组件；键值 + 标签 + 禁用项，指示条自动跟随当前项。",
+            font_size=13,
+            wrap=True,
+        )
+        tabs = Tabs(
+            items=[
+                TabItem("overview", "组件概览", children=content),
+                TabItem("api", "API 设计", children=Text("API")),
+            ],
+            tab_position=tab_position,
+        )
+        tabs.layout(BoxConstraints(0, 830, 0, 10000))
+        assert content.offset_y >= 0
+        assert content.offset_y + content.height <= tabs.height + 0.01
 
 
 class TestTabsType:

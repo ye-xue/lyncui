@@ -408,12 +408,43 @@ class Steps(FocusableMixin, Component):
         if self._on_change:
             self._on_change(index)
 
+    def _horizontal_content_height(self) -> float:
+        """水平步骤条所需高度：圆点 + 标题 +（可选）描述，按主题行高比例预留。
+
+        ``preferred_height`` 是纯标题步骤的基线；带描述时若仍用该基线，
+        描述文字下半部会超出组件高度被父容器裁切。这里按与渲染相同的
+        font_size × 主题行高比例计算实际所需高度，并对组件 token 覆盖保持响应。
+        """
+        metrics = steps_metrics()
+        if not self._items:
+            return float(metrics["preferred_height"])
+        tokens = resolve_component_tokens("Steps")
+        theme = theme_manager.current_theme
+        radius = float(metrics["circle_radius"])
+        needed = (
+            radius * 2
+            + float(metrics["circle_gap"])
+            + float(metrics["title_gap"])
+            + self._line_height_for(float(tokens["title_font_size"]), float(theme.font_size_lg), float(theme.line_height_lg))
+        )
+        if any(item.content for item in self._items):
+            needed += float(metrics["desc_gap"]) + self._line_height_for(
+                float(tokens["desc_font_size"]), float(theme.font_size_base), float(theme.line_height_base)
+            )
+        return max(float(metrics["preferred_height"]), needed)
+
+    @staticmethod
+    def _line_height_for(font_size: float, base_font_size: float, base_line_height: float) -> float:
+        if base_font_size <= 0:
+            return font_size
+        return font_size * base_line_height / base_font_size
+
     def get_preferred_size(self) -> Tuple[float, float]:
         metrics = steps_metrics()
         if self.orientation == StepsOrientation.HORIZONTAL:
             return (
                 float(len(self._items) * metrics["step_width"]),
-                float(metrics["preferred_height"]),
+                self._horizontal_content_height(),
             )
         else:
             return (float(metrics["vertical_width"]), float(len(self._items) * metrics["step_height"]))

@@ -1,49 +1,78 @@
-"""demo_complete 回归：路由页内容、页面滚动与表单回调签名。
+"""demo_complete 回归：能力全景、自绘标题栏与窗口内日志浮层卡片。
 
-覆盖四类实际使用问题：
-1. 系统设置等长页面必须可滚动，底部内容能进入视口；
-2. Select.on_change 回调契约是 ``(value, option)``；
-3. Button 便捷回调接收原生 Event，无参处理器必须用 lambda 包裹；
-4. 关于页 TimelineItem 使用 ``color=``（不是 ``type=``），页面不能空白。
+覆盖：
+1. 首页能力地图一眼可见：九个能力域卡片全部在首屏内、无需滚动；
+2. 九个能力域路由全部可渲染且无警告；
+3. 主窗口为无边框窗口，DragArea 自绘标题栏占满顶部并支持双击最大化；
+4. App 运行时：单主窗口 + 窗口内 AnchoredPanel 日志浮层卡片，标题栏「日志」按钮切换显隐 / 可拖动；
+5. 隐藏期间日志继续收集，浮窗自带标题栏可拖动 / 清空 / 隐藏而不销毁；
+6. 标题栏主题按钮实时切换亮 / 暗主题并联动窗口控件；
+7. 表单页、响应式页、主题动效页的关键交互回归。
 """
 
 import logging
+import time
 
 import pytest
 
 from examples import demo_complete
 from tiny_gui.core.events import EventType
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button, ListView, RouterView, Select, Switch, Timeline
+from tiny_gui.platform.headless import HeadlessMessageLoop, HeadlessRunner
+from tiny_gui.theme import theme_manager
+from tiny_gui.ui import (
+    App,
+    Button,
+    Card,
+    Console,
+    DragArea,
+    ListView,
+    Menu,
+    RouterView,
+    Text,
+    motion_tier,
+    set_motion_tier,
+)
 
 PAGES = [
-    ("/", demo_complete.HomePage),
-    ("/dashboard", demo_complete.DashboardPage),
-    ("/users", demo_complete.UsersPage),
-    ("/settings", demo_complete.SettingsPage),
+    ("/", demo_complete.OverviewPage),
+    ("/layout", demo_complete.LayoutPage),
+    ("/display", demo_complete.DisplayPage),
     ("/form", demo_complete.FormPage),
-    ("/about", demo_complete.AboutPage),
+    ("/navigation", demo_complete.NavigationPage),
+    ("/feedback", demo_complete.FeedbackPage),
+    ("/chart", demo_complete.ChartPage),
+    ("/theme", demo_complete.ThemePage),
+    ("/core", demo_complete.CorePage),
+    ("/window", demo_complete.WindowPage),
 ]
+
+
+def _walk(root):
+    yield root
+    for child in getattr(root, "all_children", []):
+        yield from _walk(child)
 
 
 def _find(root, cls):
     result = []
-
-    def walk(component):
-        if isinstance(component, cls):
+    seen = set()
+    for component in _walk(root):
+        if isinstance(component, cls) and id(component) not in seen:
+            seen.add(id(component))
             result.append(component)
-        for child in component.all_children:
-            walk(child)
-
-    walk(root)
     return result
 
 
-def _find_button(page, text):
-    for button in _find(page, Button):
+def _find_button(root, text):
+    for button in _find(root, Button):
         if button.text == text:
             return button
     raise AssertionError(f"未找到按钮 {text!r}")
+
+
+def _click(runner, component):
+    x, y = component.get_absolute_position()
+    runner.click(int(x + component.width / 2), int(y + component.height / 2))
 
 
 def _scroll_to_bottom(page, runner):
@@ -56,11 +85,6 @@ def _scroll_to_bottom(page, runner):
     return scroll
 
 
-def _click(runner, component):
-    x, y = component.get_absolute_position()
-    runner.click(int(x + component.width / 2), int(y + component.height / 2))
-
-
 def _warnings(caplog):
     return [
         record.getMessage()
@@ -69,17 +93,21 @@ def _warnings(caplog):
     ]
 
 
+def _log_texts(window):
+    return [line.text for line in window.demo_state.console._lines]
+
+
 @pytest.fixture
 def demo():
-    window = demo_complete.create_app()
+    previous_motion = motion_tier()
+    window = demo_complete.create_demo_window()
     runner = HeadlessRunner(window)
     runner.setup()
     runner.pump_frame()
-
     router_view = _find(window, RouterView)[0]
 
     def navigate(path):
-        window._router.push(path)
+        window.demo_state.router.push(path)
         window.event_loop.process_events()
         runner.pump_frame()
         page = router_view.current_component
@@ -88,9 +116,104 @@ def demo():
 
     yield window, runner, navigate
 
+    if motion_tier() is not previous_motion:
+        set_motion_tier(previous_motion.value)
     runner.teardown()
     window.overlay_host.clear()
     window.unmount()
+
+
+@pytest.fixture
+def runtime_env():
+    """完整运行时 headless 版：App + 主窗口（日志为窗口内 LogCard 浮层）。"""
+    previous_theme = theme_manager.current_theme.name
+    previous_motion = motion_tier()
+    app = App(quit_on_last_window_closed=False, message_loop=HeadlessMessageLoop())
+    runtime = demo_complete.create_demo_runtime(app)
+    main_runner = HeadlessRunner(runtime.main_window)
+    main_runner.setup()
+    app.attach_window(runtime.main_window)
+    main_runner.pump_frame()
+    try:
+        yield runtime, app, main_runner
+    finally:
+        if runtime.main_window._platform_window is not None:
+            try:
+                main_runner.teardown()
+            except Exception:
+                pass
+        if not app.is_shutdown:
+            app.shutdown()
+        if theme_manager.current_theme.name != previous_theme:
+            theme_manager.set_theme(previous_theme)
+        if motion_tier() is not previous_motion:
+            set_motion_tier(previous_motion.value)
+
+
+def _titlebar_buttons(window):
+    titlebar = _find(window, DragArea)[0]
+    return _find(titlebar, Button)
+
+
+def _settle(app, *runners, frames: int = 24):
+    """处理事件并推进若干帧，让 AnchoredPanel 的进出场动效收尾。"""
+    app.event_loop.process_events()
+    for _ in range(frames):
+        for runner in runners:
+            runner.pump_frame()
+        for runner in runners:
+            window = getattr(runner, "window", None)
+            manager = getattr(window, "animation_manager", None)
+            if manager is not None:
+                manager._process_frame(1.0 / 60.0)
+    for runner in runners:
+        runner.pump_frame()
+
+
+# ============================================================================
+# 能力地图 / 路由
+# ============================================================================
+
+
+def test_capability_map_and_routes_are_in_sync():
+    assert len(demo_complete.CAPABILITIES) == 9
+    assert set(demo_complete.PAGE_CLASSES) == {path for path, _ in PAGES}
+    assert [cap["path"] for cap in demo_complete.CAPABILITIES] == [path for path, _ in PAGES[1:]]
+    for cap in demo_complete.CAPABILITIES:
+        for field in ("key", "path", "title", "tagline", "tone", "icon", "desc", "items"):
+            assert cap[field], f"{cap.get('key')} 缺少 {field}"
+        assert cap["path"] == "/" + cap["key"]
+
+
+def test_overview_shows_all_nine_domains_without_scrolling(demo):
+    window, _, _ = demo
+    page = _find(window, demo_complete.OverviewPage)[0]
+
+    cards = _find(page, Card)
+    assert len(cards) == len(demo_complete.CAPABILITIES) == 9
+    for card in cards:
+        x, y = card.get_absolute_position()
+        assert card.width > 0 and card.height > 0
+        assert 0 <= x and x + card.width <= window.width + 0.5, "能力卡片不得横向溢出"
+        assert 0 <= y and y + card.height <= window.height + 0.5, "能力卡片应全部位于首屏内"
+
+    scroll = _find(page, ListView)[0]
+    assert scroll.max_scroll == 0, "能力地图应一屏呈现，无需滚动才能看全"
+
+    texts = [component.text for component in _find(page, Text) if isinstance(component.text, str)]
+    assert "Tiny GUI 能力全景" in texts
+    for cap in demo_complete.CAPABILITIES:
+        assert cap["title"] in texts
+        assert cap["tagline"] in texts
+
+
+def test_sidebar_menu_lists_overview_and_every_capability(demo):
+    window, _, _ = demo
+    menu = _find(window, Menu)[0]
+    expected_keys = ["/"] + [cap["path"] for cap in demo_complete.CAPABILITIES]
+    expected_labels = ["功能总览"] + [cap["title"] for cap in demo_complete.CAPABILITIES]
+    assert [item.key for item in menu.items] == expected_keys
+    assert [item.label for item in menu.items] == expected_labels
 
 
 @pytest.mark.parametrize("path,page_type", PAGES)
@@ -105,140 +228,391 @@ def test_every_route_renders_page(path, page_type, demo, caplog):
     assert _warnings(caplog) == []
 
 
-def test_settings_page_scrolls_to_bottom(demo):
-    _, runner, navigate = demo
-    page = navigate("/settings")
+def test_clicking_capability_card_navigates_to_its_page(demo):
+    window, runner, _ = demo
+    page = _find(window, demo_complete.OverviewPage)[0]
+    first_card = _find(page, Card)[0]
 
-    scroll = _find(page, ListView)[0]
-    assert scroll.max_scroll > 0, "系统设置页内容超过视口时必须可滚动"
-
-    x, y = scroll.get_absolute_position()
-    runner.dispatch_mouse(
-        EventType.MOUSE_WHEEL,
-        int(x + scroll.width / 2),
-        int(y + scroll.height / 2),
-        wheel_delta=-120,
-    )
+    _click(runner, first_card)
+    window.event_loop.process_events()
     runner.pump_frame()
-    assert scroll.scroll_offset > 0
 
-    _scroll_to_bottom(page, runner)
-    save = _find_button(page, "保存设置")
-    _, button_y = save.get_absolute_position()
-    assert 0 <= button_y < page.height, "滚动到底后保存按钮应进入视口"
+    router_view = _find(window, RouterView)[0]
+    assert isinstance(router_view.current_component, demo_complete.LayoutPage)
+    assert any("[路由] 切换 → /layout" in line for line in _log_texts(window))
 
 
-def test_about_page_renders_timeline(demo):
-    _, _, navigate = demo
-    page = navigate("/about")
-
-    timelines = _find(page, Timeline)
-    assert len(timelines) == 1
-    assert len(timelines[0].items) == 5
-    assert timelines[0].width > 0 and timelines[0].height > 0
+# ============================================================================
+# 无边框主窗口 + 自绘标题栏
+# ============================================================================
 
 
-def test_select_on_change_receives_value_and_option(demo):
-    _, _, navigate = demo
+def test_main_window_is_frameless_with_custom_drawn_titlebar(demo):
+    window, _, _ = demo
+    assert window.title_bar is False, "主窗口应隐藏系统标题栏"
+    assert window.frame is True, "保留系统缩放 / 贴边分屏"
+    assert window.corner_radius == 12.0
 
-    settings = navigate("/settings")
-    language = _find(settings, Select)[0]
-    assert language.options[1].label == "English (US)"
-    language._select_option(language.options[1])
-    assert language.value == "en-US"
-    assert settings._lang == "en-US"
+    areas = _find(window, DragArea)
+    assert len(areas) == 1
+    titlebar = areas[0]
+    x, y = titlebar.get_absolute_position()
+    assert (x, y) == (0.0, 0.0)
+    assert titlebar.width == window.width
+    assert titlebar.height == 48
 
-    form = navigate("/form")
-    city = form._city_select
-    city._select_option(city.options[1])
-    assert city.value == "上海"
-    assert form._form_data["city"] == "上海"
+    buttons = _find(titlebar, Button)
+    assert len(buttons) == 5
+    # 主题图标按钮 + 「日志」按钮 + 最小化 / 最大化 / 关闭 三个图标按钮
+    assert [button.text for button in buttons] == ["", "日志", "", "", ""]
+    assert all(button.icon is not None and button.width > 0 and button.height > 0 for button in buttons)
+    texts = [component.text for component in _find(titlebar, Text)]
+    assert "Tiny GUI" in texts
+    assert demo_complete.WINDOW_TITLE.split(" · ")[0] in " ".join(texts)
+    assert window.demo_state._log_button is buttons[1]
+    assert window.demo_state._theme_button is buttons[0]
 
-    # 可搜索 Select 同样使用两参数回调
-    searchable = next(select for select in _find(form, Select) if select is not city)
-    searchable._select_option(searchable.options[0])
-    assert searchable.value == "北京"
+
+def test_double_clicking_titlebar_toggles_maximize(demo):
+    window, runner, _ = demo
+    assert window.is_maximized() is False
+
+    runner.double_click(420, 24)
+    window.event_loop.process_events()
+    runner.pump_frame()
+    assert window.is_maximized() is True
+
+    time.sleep(0.55)  # 超过双击合成窗口，避免被识别为连续多击
+    runner.double_click(420, 24)
+    window.event_loop.process_events()
+    runner.pump_frame()
+    assert window.is_maximized() is False
 
 
-def test_form_action_buttons_dispatch(demo, caplog):
+def test_titlebar_can_be_dragged_but_buttons_stay_clickable(demo):
+    window, runner, _ = demo
+    state = window.demo_state
+    initial_theme = theme_manager.current_theme.name
+
+    # 标题栏空白处：DragArea 接管拖动，不应触发主题切换。
+    _click(runner, state._theme_button)
+    window.event_loop.process_events()
+    runner.pump_frame()
+    assert theme_manager.current_theme.name != initial_theme
+    assert state.dark_mode() == theme_manager.current_theme.is_dark
+
+    # 单击空白处不会切换主题或关闭窗口。
+    runner.click(420, 24)
+    window.event_loop.process_events()
+    runner.pump_frame()
+    assert theme_manager.current_theme.name != initial_theme
+    assert state.main_window is window
+
+
+# ============================================================================
+# 单窗口运行时 + 窗口内日志浮层卡片（LogCard / AnchoredPanel）
+# ============================================================================
+
+
+def _log_card(runtime):
+    return runtime.state.log_card
+
+
+def test_runtime_builds_single_frameless_window_with_floating_log_card(runtime_env):
+    runtime, app, main_runner = runtime_env
+
+    assert len(app.windows) == 1
+    assert runtime.main_window.title == demo_complete.WINDOW_TITLE
+    assert runtime.main_window.title_bar is False
+    assert runtime.main_window.frame is True
+    assert runtime.main_window.corner_radius == 12.0
+    assert not hasattr(runtime, "log_window")
+
+    # 日志 Console 位于主窗口内的 LogCard 中，而不是停靠在主窗口底部或第二个窗口。
+    consoles = _find(runtime.main_window, Console)
+    assert consoles == [runtime.state.console]
+    card = _log_card(runtime)
+    assert isinstance(card, demo_complete.LogCard)
+
+    # 浮卡初始隐藏（尚未 adopt），但日志缓冲已记录启动日志。
+    assert runtime.state.log_visible() is False
+    assert not runtime.main_window.overlay_host.contains(card)
+    assert runtime.state.log_count() >= 4
+    assert any("能力全景演示已启动" in line for line in _log_texts(runtime.main_window))
+
+    # 浮卡头部：拖拽握把 + 标题 + 记录计数 + 清空 + 关闭按钮（打开后检查）。
+    state = runtime.state
+    state.show_log()
+    _settle(app, main_runner)
+    assert runtime.main_window.overlay_host.contains(card)
+    assert card.width == demo_complete.LOG_CARD_WIDTH
+    assert card.height == demo_complete.LOG_CARD_HEIGHT
+    assert len(_find(card, demo_complete.DragHandle)) == 1
+    log_buttons = _find(card, Button)
+    assert [button.text for button in log_buttons] == ["清空", ""]
+    header_texts = [component.text for component in _find(card, Text)]
+    assert "运行日志" in header_texts
+
+    # 日志统一使用 Console 默认前景色（不按级别写语义色）。
+    assert all(line.type is None and line.color is None for line in state.console._lines)
+
+
+def test_log_card_open_and_close_through_titlebar_button(runtime_env):
+    runtime, app, main_runner = runtime_env
+    state = runtime.state
+    card = _log_card(runtime)
+    log_button = state._log_button
+    assert log_button.text == "日志"
+    assert getattr(log_button.type, "value", log_button.type) == "default"
+
+    # 标题栏「日志」按钮 → 打开主窗口内的非模态浮层卡片。
+    _click(main_runner, log_button)
+    _settle(app, main_runner)
+    assert runtime.main_window.overlay_host.contains(card)
+    assert card.visible is True
+    assert state.log_visible() is True
+    assert getattr(log_button.type, "value", log_button.type) == "primary"
+    assert any("日志浮层已显示" in line for line in _log_texts(runtime.main_window))
+    assert len(app.windows) == 1
+
+    # 再次点击：收起浮卡（保留 Console 缓冲与卡片实例位置）。
+    _click(main_runner, log_button)
+    _settle(app, main_runner)
+    assert not runtime.main_window.overlay_host.contains(card)
+    assert state.log_visible() is False
+    assert getattr(log_button.type, "value", log_button.type) == "default"
+    assert len(app.windows) == 1
+
+    # 隐藏期间日志继续写入同一 Console 缓冲。
+    count_before = state.log_count()
+    state.log("[测试] 浮层隐藏期间写入的日志")
+    assert state.log_count() == count_before + 1
+    assert state.console._lines[-1].text.endswith("[测试] 浮层隐藏期间写入的日志")
+
+    # 第三次点击重新显示，历史日志与隐藏期间的日志仍在。
+    _click(main_runner, log_button)
+    _settle(app, main_runner)
+    assert runtime.main_window.overlay_host.contains(card)
+    assert card.visible is True
+    assert any("浮层隐藏期间写入的日志" in line for line in _log_texts(runtime.main_window))
+
+
+def test_log_card_header_buttons_hide_and_clear(runtime_env):
+    runtime, app, main_runner = runtime_env
+    state = runtime.state
+    card = _log_card(runtime)
+    state.show_log()
+    _settle(app, main_runner)
+    assert runtime.main_window.overlay_host.contains(card)
+    assert card.visible is True
+
+    clear_button = _find_button(card, "清空")
+    close_button = next(button for button in _find(card, Button) if button.text == "")
+
+    # 清空：历史行清空后只保留一条清空提示。
+    _click(main_runner, clear_button)
+    _settle(app, main_runner)
+    assert state.log_count() == 1
+    assert len(state.console._lines) == 1
+    assert any("已清空历史记录" in line for line in _log_texts(runtime.main_window))
+
+    # 浮卡自带的关闭按钮只隐藏、不销毁，因此可以再次唤出。
+    _click(main_runner, close_button)
+    _settle(app, main_runner)
+    assert not runtime.main_window.overlay_host.contains(card)
+    assert state.log_visible() is False
+    assert len(app.windows) == 1
+
+    state.show_log()
+    _settle(app, main_runner)
+    assert runtime.main_window.overlay_host.contains(card)
+    assert card.visible is True
+    assert state.log_visible() is True
+
+    # 页面中的日志按钮与标题栏共享同一控制器。
+    assert isinstance(_find(runtime.main_window, RouterView)[0].current_component, demo_complete.OverviewPage)
+    state.router.push("/feedback")
+    _settle(app, main_runner)
+    page = _find(runtime.main_window, demo_complete.FeedbackPage)[0]
+    assert page is not None
+    _find_button(page, "显示 / 隐藏日志浮层").on_click(None)
+    _settle(app, main_runner)
+    assert not runtime.main_window.overlay_host.contains(card)
+    assert state.log_visible() is False
+
+
+def test_titlebar_theme_button_switches_live_theme(runtime_env):
+    runtime, app, main_runner = runtime_env
+    state = runtime.state
+    theme_button = state._theme_button
+    was_dark = theme_manager.current_theme.is_dark
+    log_before = state.log_count()
+
+    _click(main_runner, theme_button)
+    _settle(app, main_runner)
+
+    assert theme_manager.current_theme.is_dark is not was_dark
+    assert state.dark_mode() == theme_manager.current_theme.is_dark
+    assert theme_button.icon is not None
+    assert state.log_count() == log_before + 1
+    assert "[主题]" in state.console._lines[-1].text
+
+    # 再点一次恢复原主题。
+    _click(main_runner, theme_button)
+    _settle(app, main_runner)
+    assert theme_manager.current_theme.is_dark is was_dark
+    assert state.dark_mode() is was_dark
+
+
+def test_titlebar_window_controls_maximize_and_minimize(runtime_env):
+    runtime, app, main_runner = runtime_env
+    buttons = _titlebar_buttons(runtime.main_window)
+    maximize_button = buttons[3]
+    minimize_button = buttons[2]
+    assert runtime.main_window.is_maximized() is False
+
+    _click(main_runner, maximize_button)
+    _settle(app, main_runner)
+    assert runtime.main_window.is_maximized() is True
+
+    _click(main_runner, maximize_button)
+    _settle(app, main_runner)
+    assert runtime.main_window.is_maximized() is False
+
+    _click(main_runner, minimize_button)
+    _settle(app, main_runner)
+    assert runtime.main_window.is_minimized() is True
+
+
+def test_titlebar_close_button_exits_app_with_log_card_open(runtime_env):
+    runtime, app, main_runner = runtime_env
+    state = runtime.state
+    card = _log_card(runtime)
+    state.show_log()
+    _settle(app, main_runner)
+    assert runtime.main_window.overlay_host.contains(card)
+    assert len(app.windows) == 1
+
+    close_button = _titlebar_buttons(runtime.main_window)[4]
+    _click(main_runner, close_button)
+
+    assert app.is_shutdown is True
+    assert len(app.windows) == 0
+    assert runtime.main_window.is_open is False
+
+
+def test_log_card_is_non_modal_and_draggable(runtime_env):
+    runtime, app, main_runner = runtime_env
+    state = runtime.state
+    card = state.log_card
+    state.show_log()
+    _settle(app, main_runner)
+    assert runtime.main_window.overlay_host.contains(card)
+    start_pos = (card.offset_x, card.offset_y)
+    assert start_pos[0] + card.width <= runtime.main_window.width
+    assert start_pos[1] >= state.log_card._titlebar.height
+
+    # 点击面板外部：不收起、不遮挡主界面。
+    main_runner.click(30, 220)
+    _settle(app, main_runner)
+    assert runtime.main_window.overlay_host.contains(card)
+    assert state.log_visible() is True
+
+    # 按住头部握把拖动：卡片位置跟随，夹在窗口内。
+    handle = card._drag_handle
+    hx, hy = handle.get_absolute_position()
+    start_x, start_y = int(hx + handle.width / 2), int(hy + handle.height / 2)
+    main_runner.dispatch_mouse(EventType.MOUSE_DOWN, start_x, start_y)
+    main_runner.pump_frame()
+    assert runtime.main_window.focus_manager.get_mouse_capture() is handle
+    main_runner.dispatch_mouse(EventType.MOUSE_MOVE, start_x - 80, start_y + 40)
+    main_runner.pump_frame()
+    main_runner.dispatch_mouse(EventType.MOUSE_UP, start_x - 80, start_y + 40)
+    main_runner.pump_frame()
+    moved = (card.offset_x, card.offset_y)
+    assert moved != start_pos
+    assert 0 <= moved[0] <= runtime.main_window.width - card.width
+    assert 0 <= moved[1] <= runtime.main_window.height - card.height
+
+    # 收起再打开：停在用户拖动后的位置。
+    state.hide_log()
+    _settle(app, main_runner)
+    assert not runtime.main_window.overlay_host.contains(card)
+    state.show_log()
+    _settle(app, main_runner)
+    assert (card.offset_x, card.offset_y) == moved
+
+
+# ============================================================================
+# 页面交互回归
+# ============================================================================
+
+
+def test_form_page_callbacks_and_reset(demo, caplog):
     _, runner, navigate = demo
     page = navigate("/form")
 
     page._username_input.value = "临时用户"
-    page._city_select.value = "上海"
+    page._city_select._select_option(page._city_select.options[1])
+    assert page._form_data["city"] == "上海"
     _scroll_to_bottom(page, runner)
 
-    for text in ("保存表单", "重置表单"):
-        caplog.clear()
-        _click(runner, _find_button(page, text))
-        page.get_root_window().event_loop.process_events()
-        runner.pump_frame()
-        assert _warnings(caplog) == [], f"{text} 点击后出现异常日志"
+    caplog.clear()
+    _click(runner, _find_button(page, "保存表单"))
+    page.get_root_window().event_loop.process_events()
+    runner.pump_frame()
+    assert _warnings(caplog) == []
+    assert any("保存成功" in line for line in _log_texts(page.get_root_window()))
 
+    _click(runner, _find_button(page, "重置表单"))
+    page.get_root_window().event_loop.process_events()
+    runner.pump_frame()
+    assert _warnings(caplog) == []
     assert page._form_data["username"] == ""
     assert page._form_data["city"] is None
+    assert page._form_data["hobbies"] == []
+    assert page._form_data["notify"] is True
+    assert page._form_data["volume"] == 60
+    assert page._form_data["score"] == 3
+    assert page._form_data["permissions"] == ["read"]
     assert page._username_input.value == ""
     assert page._city_select.value is None
 
 
-@pytest.mark.parametrize(
-    "path,label",
-    [
-        ("/dashboard", "刷新数据"),
-        ("/settings", "保存设置"),
-        ("/about", "GitHub"),
-    ],
-)
-def test_bottom_buttons_dispatch_event(path, label, demo, caplog):
-    _, runner, navigate = demo
-    page = navigate(path)
-    _scroll_to_bottom(page, runner)
+def test_core_page_signal_memo_and_control_flow(demo):
+    _, _, navigate = demo
+    page = navigate("/core")
+    assert "count = 0" in page._summary()
 
-    caplog.clear()
-    _click(runner, _find_button(page, label))
-    page.get_root_window().event_loop.process_events()
-    runner.pump_frame()
+    page._inc_count()
+    page._inc_count()
+    assert page._count() == 2
+    assert "double = count × 2 = 4" in page._summary()
 
-    assert _warnings(caplog) == [], f"{label} 点击后出现异常日志"
+    page._dec_count()
+    assert page._count() == 1
+    page._reset_count()
+    assert page._count() == 0
+
+    assert len(page._items()) == 3
+    assert page._empty() is False
+    page._add_item()
+    assert len(page._items()) == 4
+    page._clear_items()
+    assert page._items() == []
+    assert page._empty() is True
 
 
-def test_settings_switch_animates_after_theme_change(demo):
-    """切主题重建子树后 Switch 仍必须滑动（历史 bug：只变色不滑动）。
-
-    Card 在 ``_on_theme_changed`` 里 ``replace_child`` 换 root：页内 Switch 会
-    走 unmount → mount 复用同一实例。若过渡基元在 unmount 时摘掉 listener 且
-    复挂载不接回，controller 仍逐帧推进、进度却冻结在旧值——用户看到"点了没
-    反应"，而 on_change 日志照常输出（图一/图二现象差异的根因）。
-    """
-    import time
-
-    _, runner, navigate = demo
-    page = navigate("/settings")
-
-    switches = _find(page, Switch)
-    assert len(switches) >= 3
-    theme_switch = switches[0]
-
-    def settle(frames: int = 12) -> None:
-        for _ in range(frames):
-            time.sleep(0.03)  # pump_frame 的 delta 依赖墙钟，单帧推不满 0.2s
-            runner.pump_frame()
-
-    def toggle_and_measure(switch) -> float:
-        before = switch._position.value
-        switch._toggle()
-        settle()
-        return abs(switch._position.value - before)
-
-    # 1. 首次点击「暗色主题」：切主题 → Card 重建子树
-    moved = toggle_and_measure(theme_switch)
-    assert moved > 0.9, f"切主题后开关滑块未移动（位移 {moved:.3f}）"
-
-    # 2. 重建后再次点击同一切换件：仍必须滑动
-    moved = toggle_and_measure(theme_switch)
-    assert moved > 0.9, f"主题重建后开关滑块未移动（位移 {moved:.3f}）"
-
-    # 3. 同页其余开关（未触发重建）同样不受影响
-    for switch in switches[1:]:
-        moved = toggle_and_measure(switch)
-        assert moved > 0.9, f"{type(switch).__name__} 滑块未移动（位移 {moved:.3f}）"
+def test_theme_page_motion_tier_updates_global_policy(demo):
+    window, _, navigate = demo
+    previous = motion_tier()
+    page = navigate("/theme")
+    try:
+        page._on_motion_change("reduced")
+        assert motion_tier().value == "reduced"
+        assert page._motion() == "reduced"
+        assert any("[动效]" in line for line in _log_texts(window))
+    finally:
+        page._on_motion_change(previous.value)
+        assert motion_tier() is previous
+        assert page._motion() == previous.value

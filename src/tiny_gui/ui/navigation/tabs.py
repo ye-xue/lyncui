@@ -1154,7 +1154,9 @@ class Tabs(FocusableMixin, Component):
                 content_height = child_h
 
         if horizontal_bar:
-            desired_h = bar + max(content_height, 50)
+            # 内容从 bar + horizontalMargin 处开始绘制，总高必须把这段间距计入；
+            # 否则内容区底边会超出 Tabs 自身高度，被父容器裁切（Tabs 内容显示不完整）。
+            desired_h = bar + margin_below + max(content_height, 50)
         else:
             desired_h = max(bar * max(1, n) + extra_h, content_height, 80)
         if constraints.max_height != float("inf"):
@@ -1180,8 +1182,9 @@ class Tabs(FocusableMixin, Component):
                 )
             if self._add_button is not None:
                 self._add_button.set_bounds_internal(title_right, bar_y, self._add_button.width, bar)
-            content_h = max(0.0, self.height - bar)
-            self._content_rect = (0.0, bar_y + bar if position is TabPosition.TOP else 0.0, self.width, content_h)
+            content_h = max(0.0, self.height - bar - margin_below)
+            content_top = bar_y + bar + margin_below if position is TabPosition.TOP else 0.0
+            self._content_rect = (0.0, content_top, self.width, content_h)
             if position is TabPosition.BOTTOM and 0 <= active_idx < n and self._items[active_idx].children:
                 child = self._items[active_idx].children
                 assert child is not None

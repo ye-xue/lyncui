@@ -237,9 +237,17 @@ class TestCompactSteps:
         ellipses = [call for call in ctx.calls if call["method"] == "draw_ellipse"]
         assert ellipses
         assert all(call["rect"].width == 28.0 for call in ellipses)
-        assert steps.get_preferred_size() == (
-            float(3 * steps_metrics()["step_width"]),
+        expected_height = max(
             float(steps_metrics()["preferred_height"]),
+            2 * float(steps_metrics()["circle_radius"])
+            + float(steps_metrics()["circle_gap"])
+            + float(steps_metrics()["title_gap"])
+            + float(steps_metrics()["title_font_size"])
+            * float(compact_theme.line_height_lg)
+            / float(compact_theme.font_size_lg),
+        )
+        assert steps.get_preferred_size() == pytest.approx(
+            (float(3 * steps_metrics()["step_width"]), expected_height)
         )
 
 

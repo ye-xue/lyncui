@@ -78,3 +78,30 @@ class TestStepsAntdTypography:
         t = theme_manager.current_theme
         assert fonts["步骤"].size == t.font_size_lg
         assert fonts["描述"].size == t.font_size_base
+
+
+class TestStepsHeightReservation:
+    """回归：带描述的水平 Steps 必须为标题 + 描述预留足够高度（内容不被裁切）。"""
+
+    def test_description_fits_inside_layout_height(self):
+        from tiny_gui.ui._metrics import steps_metrics
+
+        steps = Steps(
+            items=[
+                StepItem("选择能力域", "在功能总览里挑选"),
+                StepItem("查看交互演示", "真实组件逐页呈现"),
+                StepItem("调整主题风格", "标题栏一键切换"),
+            ],
+            current=1,
+        )
+        steps.layout(BoxConstraints(0, 830, 0, 1000))
+        assert steps.height > float(steps_metrics()["preferred_height"])
+
+        ctx = HeadlessGraphicsContext()
+        steps.render(ctx)
+        text_calls = [call for call in ctx.calls if call["method"] == "draw_text"]
+        desc_calls = [call for call in text_calls if call["text"] == "在功能总览里挑选"]
+        assert desc_calls
+        rect = desc_calls[0]["rect"]
+        assert rect.y >= 0
+        assert rect.y + rect.height <= steps.height + 0.01
