@@ -4,6 +4,10 @@
 > **版本：** 0.22.2<br>
 > **最后校验：** 2026-12-17（tiny_gui 0.22.2；Form / FormItem `label_width="auto"` 自动最宽标签；左侧标签模式按 antd control-input 语义统一主控件垂直对齐；全量输入组件演示重写）
 
+![Tiny GUI 综合演示效果：能力全景首页](https://raw.githubusercontent.com/ye-xue/tiny_gui/main/docs/images/demo_complete.png)
+
+> 上图来自 `examples/demo_complete.py` 的真实运行截图：自绘标题栏、能力地图、左侧导航、主题切换与实时日志浮层均可在同一窗口中交互体验。运行命令：`python examples/demo_complete.py`。
+
 > 🚨 **0.8 / 0.9 / 0.10 / 0.11 / 0.12 / 0.14 / 0.16 / 0.17 / 0.20 / 0.22 是破坏性版本**：
 > - **0.8**：旧浮层栈 / 管理器公开面已删除，Dialog 单组件化，`Message` / `Notification` 改为窗口服务。升级前请阅读 [MIGRATION_0.8.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.8.md)。
 > - **0.9**：默认视觉切换到 Ant Design v6，主题 token 改为四层模型（Seed → Map → Alias → Component）。升级前请阅读 [MIGRATION_0.9.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.9.md)。
