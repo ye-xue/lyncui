@@ -6,6 +6,7 @@
 3. 主窗口为无边框窗口，DragArea 自绘标题栏占满顶部并支持双击最大化；
 4. App 运行时：单主窗口 + 窗口内 AnchoredPanel 日志浮层卡片，标题栏「日志」按钮切换显隐 / 可拖动；
 5. 隐藏期间日志继续收集，浮窗自带标题栏可拖动 / 清空 / 隐藏而不销毁；
+   日志按消息类型使用 ConsoleType 语义色，并在亮 / 暗主题下按当前令牌绘制；
 6. 标题栏主题按钮实时切换亮 / 暗主题并联动窗口控件；
 7. 表单页、响应式页、主题动效页的关键交互回归。
 8. 标题栏日志图标为内置文档图标；外框直角，最大化 / 还原图标跟随窗口实际状态；
@@ -27,6 +28,7 @@ from tiny_gui.ui import (
     Button,
     Card,
     Console,
+    ConsoleType,
     DragArea,
     Icon,
     ListView,
@@ -389,8 +391,15 @@ def test_runtime_builds_single_frameless_window_with_floating_log_card(runtime_e
     header_texts = [component.text for component in _find(card, Text)]
     assert "运行日志" in header_texts
 
-    # 日志统一使用 Console 默认前景色（不按级别写语义色）。
-    assert all(line.type is None and line.color is None for line in state.console._lines)
+    # 日志按消息类型着色：启动 / 路由等框架事件用 primary，其余启动说明用 info；
+    # 颜色交给 Console 按 type 解析（不写死 Color 快照），亮 / 暗主题切换后仍生效。
+    intro = [line for line in state.console._lines if "Tiny GUI 能力全景演示已启动" in line.text]
+    assert len(intro) == 1 and intro[0].type is ConsoleType.PRIMARY and intro[0].bold is True
+    startup_notes = [line for line in state.console._lines if line.text.startswith("[") and "  " in line.text]
+    assert len(startup_notes) == 2
+    assert all(line.type is ConsoleType.INFO for line in startup_notes)
+    assert any(line.type is ConsoleType.INFO and "日志浮层已显示" in line.text for line in state.console._lines)
+    assert all(line.color is None for line in state.console._lines)
 
 
 def test_log_card_open_and_close_through_titlebar_button(runtime_env):
@@ -642,6 +651,116 @@ def test_log_drag_handle_cursor_recovers_after_drag(runtime_env):
     main_runner.pump_frame()
     assert current_cursor() == CursorType.ARROW
     assert (card.offset_x, card.offset_y) != start_pos
+
+
+def _drawn_text_colors(runner):
+    """当前帧所有 draw_text 的 (文本, 颜色) 列表（headless 上下文按调用参数记录）。"""
+    ctx = runner.pump_frame()
+    return [(call["text"], call["color"]) for call in ctx.calls if call["method"] == "draw_text"]
+
+
+def test_log_messages_use_type_semantic_colors_and_follow_theme(runtime_env):
+    """日志按消息类型着色：语义色随当前主题解析，切换亮 / 暗后重新取值。"""
+    runtime, app, main_runner = runtime_env
+    state = runtime.state
+    console = state.console
+    state.show_log()
+    _settle(app, main_runner)
+
+    # 触发代表性操作：主题切换（primary）、计数（info）、重置与清空（warning）、
+    # 列表新增与表单保存（success）、危险删除确认（danger）。
+    state.set_dark(not theme_manager.current_theme.is_dark)
+    state.router.push("/form")
+    _settle(app, main_runner)
+    page = _find(runtime.main_window, demo_complete.FormPage)[0]
+    page._on_username("演示用户")
+    page._save_form()
+    state.router.push("/feedback")
+    _settle(app, main_runner)
+    feedback = _find(runtime.main_window, demo_complete.FeedbackPage)[0]
+    feedback._on_modal_cancel()
+    feedback._on_popconfirm()
+    state.router.push("/core")
+    _settle(app, main_runner)
+    core = _find(runtime.main_window, demo_complete.CorePage)[0]
+    core._inc_count()
+    core._reset_count()
+    core._clear_items()
+    state.log("[测试] 普通信息记录", type="info")
+    _settle(app, main_runner)
+
+    expected_types = {
+        "[主题]": ConsoleType.PRIMARY,
+        "[路由]": ConsoleType.PRIMARY,
+        "能力全景演示已启动": ConsoleType.PRIMARY,
+        "无边框窗口": ConsoleType.INFO,
+        "[表单] 保存成功": ConsoleType.SUCCESS,
+        "[反馈] Modal 已取消": ConsoleType.WARNING,
+        "Popconfirm 已确认删除": ConsoleType.DANGER,
+        "[响应式] count 已重置": ConsoleType.WARNING,
+        "[响应式] count →": ConsoleType.INFO,
+        "[控制流] 列表已清空": ConsoleType.WARNING,
+        "[测试] 普通信息记录": ConsoleType.INFO,
+    }
+    for marker, expected in expected_types.items():
+        matching = [line for line in console.lines if marker in line.text]
+        assert matching, f"未找到日志 {marker!r}"
+        assert all(line.type is expected for line in matching)
+        # type 交给 Console 按主题解析，不在写入时固化颜色快照。
+        assert all(line.color is None for line in matching)
+
+    # 普通表单字段回显保持默认前景色（刻意不着语义色）。
+    echo = next(line for line in console.lines if "[表单] 用户名" in line.text)
+    assert echo.type is ConsoleType.INFO
+    detail_lines = [line for line in console.lines if line.text.startswith("    用户名:")]
+    assert detail_lines and all(line.type is ConsoleType.DEFAULT for line in detail_lines)
+
+    # 实际绘制验证：清空后写入各类型代表消息（数量控制在浮层可见行数内）。
+    state.clear_log()
+    samples = [
+        ("primary", "primary", "[演示] 主题 / 路由事件"),
+        ("info", "info", "[演示] 普通操作记录"),
+        ("success", "success", "[演示] 操作成功"),
+        ("warning", "warning", "[演示] 注意或取消"),
+        ("danger", "error", "[演示] 危险操作"),
+    ]
+    for kind, _token, text in samples:
+        state.log(text, type=kind)
+    _settle(app, main_runner)
+    assert state.log_count() == len(console.lines) == 1 + len(samples)
+
+    def assert_theme_colors(token_by_kind):
+        theme = theme_manager.current_theme
+        drawn = _drawn_text_colors(main_runner)
+        for kind, token, text in samples:
+            matching = [color for rendered, color in drawn if text in rendered]
+            assert len(matching) == 1, f"{text!r} 应在当前帧绘制一次"
+            assert matching[0] == getattr(theme, token), f"{kind} 应使用主题 {token} 色绘制"
+            token_by_kind[kind] = matching[0]
+        plain = [color for rendered, color in drawn if "已清空历史记录" in rendered]
+        assert plain == [theme.info], "清空提示（info）也应由 Console 着色"
+        # AntD 语义中 info 与 primary 同色；success / warning / danger(error) / 默认前景各不相混。
+        assert token_by_kind["info"] == token_by_kind["primary"]
+        distinct = {
+            token_by_kind["primary"],
+            token_by_kind["success"],
+            token_by_kind["warning"],
+            token_by_kind["danger"],
+            theme.text_light_solid,
+        }
+        assert len(distinct) == 5
+
+    # 当前主题与切换后的另一套主题下都实际绘制；同一行日志随令牌换成另一组颜色。
+    first_theme = theme_manager.current_theme.name
+    light_colors = {}
+    assert_theme_colors(light_colors)
+    state.set_dark(not theme_manager.current_theme.is_dark)
+    _settle(app, main_runner)
+    assert theme_manager.current_theme.name != first_theme
+    dark_colors = {}
+    assert_theme_colors(dark_colors)
+    for kind, _token, _text in samples:
+        assert dark_colors[kind] != light_colors[kind], f"{kind} 的语义色应随主题切换"
 
 
 def test_titlebar_maximize_icon_follows_window_state(runtime_env):

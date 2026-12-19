@@ -26,6 +26,9 @@ Tiny GUI 大概支持什么。
 - 标题栏「日志」按钮切换日志浮层面板的显示与隐藏；面板由主窗口的
   ``AnchoredPanel`` 锚定在标题栏下方（``popover`` 层，非模态），不创建第二个顶层窗口；
   可按住头部握把拖动，隐藏期间日志仍持续收集。
+  日志按消息类型使用 ``ConsoleType`` 语义色：primary（主题 / 路由 / 启动等框架事件）、
+  info（普通操作记录）、success（成功结果）、warning（边界 / 取消 / 重置）、
+  danger（危险操作的确认）；语义色随亮 / 暗主题实时解析，非级别流水保持默认前景色。
 - 标题栏主题按钮在亮色 / 暗色之间实时切换；自绘表面通过读取主题令牌跟随变化。
 - 标题栏最大化 / 还原按钮随窗口状态在内置的方框 / 叠框图标之间切换。
 - 每个能力域一页，全部由真实组件构成；首页卡片、左侧菜单、路由视图均由本文件
@@ -34,7 +37,7 @@ Tiny GUI 大概支持什么。
 
 from dataclasses import replace
 from datetime import datetime
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 from tiny_gui.core import Rect, Router, create_memo, create_signal
 from tiny_gui.core.events import EventType
@@ -62,6 +65,7 @@ from tiny_gui.ui import (
     CollapseItem,
     Column,
     Console,
+    ConsoleType,
     Container,
     DatePicker,
     Divider,
@@ -713,15 +717,25 @@ class DemoState:
         self._maximized_chrome: Optional[bool] = None
 
     # -------------------- 日志 --------------------
-    def log(self, text: str, bold: bool = False) -> None:
-        """写入共享日志缓冲（统一使用 Console 默认前景色，不传 type 语义色）。"""
-        self.console.write(text=f"[{_timestamp()}] {text}", bold=bold)
+    def log(
+        self,
+        text: str,
+        bold: bool = False,
+        type: Optional[Union[ConsoleType, str]] = None,
+    ) -> None:
+        """写入共享日志缓冲。
+
+        ``type`` 为 Console 的消息类型（default / primary / success / warning /
+        danger / info）；语义色由 Console 按当前主题动态解析，切换亮 / 暗主题后
+        已有日志自动换用对应主题色。不传时沿用 Console 的默认前景色。
+        """
+        self.console.write(text=f"[{_timestamp()}] {text}", type=type, bold=bold)
         self._set_log_count(self.log_count() + 1)
 
     def clear_log(self, event: Any = None) -> None:
         self.console.clear()
         self._set_log_count(0)
-        self.log("[日志] 已清空历史记录")
+        self.log("[日志] 已清空历史记录", type="info")
 
     def _sync_log_chrome(self) -> None:
         button = self._log_button
@@ -753,7 +767,7 @@ class DemoState:
         self._set_log_visible(True)
         self._sync_log_chrome()
         if card is not None:
-            self.log("[日志] 日志浮层已显示")
+            self.log("[日志] 日志浮层已显示", type="info")
         return True
 
     def hide_log(self, event: Any = None) -> bool:
@@ -767,7 +781,7 @@ class DemoState:
         self._set_log_visible(False)
         self._sync_log_chrome()
         if card is not None and was_visible:
-            self.log("[日志] 日志浮层已隐藏")
+            self.log("[日志] 日志浮层已隐藏", type="info")
         return True
 
     # -------------------- 主题 --------------------
@@ -777,7 +791,7 @@ class DemoState:
             theme_manager.set_theme("dark" if value else "light")
             self._set_dark_signal(value)
             self._sync_theme_chrome()
-            self.log(f"[主题] 已切换为{'暗色' if value else '亮色'}主题", bold=True)
+            self.log(f"[主题] 已切换为{'暗色' if value else '亮色'}主题", bold=True, type="primary")
         else:
             self._set_dark_signal(value)
             self._sync_theme_chrome()
@@ -1151,7 +1165,7 @@ class NavigationPage(Column):
                 ),
                 TabItem(key="disabled", label="禁用项", disabled=True, children=Text(text="不可达")),
             ],
-            on_change=lambda key: state.log(f"[导航] Tabs 切换到：{key}"),
+            on_change=lambda key: state.log(f"[导航] Tabs 切换到：{key}", type="info"),
         )
 
         steps = Steps(
@@ -1191,7 +1205,9 @@ class NavigationPage(Column):
                 MenuItem("archive", "归档（禁用）", disabled=True),
             ],
             placement="bottomLeft",
-            on_select=lambda key, item: state.log(f"[导航] Dropdown 选择：{key}（{item.label}）"),
+            on_select=lambda key, item: state.log(
+                f"[导航] Dropdown 选择：{key}（{item.label}）", type="info"
+            ),
         )
         footer_card = _card(
             "Breadcrumb / Pagination / Dropdown",
@@ -1207,7 +1223,9 @@ class NavigationPage(Column):
                         total=86,
                         page_size=10,
                         current=1,
-                        on_change=lambda page, size: state.log(f"[导航] Pagination 切换到第 {page} 页"),
+                        on_change=lambda page, size: state.log(
+                            f"[导航] Pagination 切换到第 {page} 页", type="info"
+                        ),
                     ),
                     Divider(),
                     Text(text="Dropdown 下拉菜单（点击展开，支持 danger / disabled / divided）", font_size=13, color="secondary"),
@@ -1244,10 +1262,10 @@ class NavigationPage(Column):
     def _move_step(self, delta: int) -> None:
         new_value = max(0, min(3, self._step() + delta))
         if new_value == self._step():
-            self._state.log("[导航] Steps 已到达边界")
+            self._state.log("[导航] Steps 已到达边界", type="warning")
             return
         self._set_step(new_value)
-        self._state.log(f"[导航] Steps 切换到第 {new_value + 1} 步")
+        self._state.log(f"[导航] Steps 切换到第 {new_value + 1} 步", type="info")
 
 
 # ============================================================================
@@ -1379,19 +1397,19 @@ class FeedbackPage(Column):
 
     # -------------------- 窗口服务 --------------------
     def _show_message(self, event: Any = None) -> None:
-        self._state.log("[反馈] window.message.success 轻提示")
+        self._state.log("[反馈] window.message.success 轻提示", type="success")
         win = self._state.main_window
         if win is not None:
             win.message.success("操作成功：这是一条 Message 轻提示", duration=2.5)
 
     def _show_notification(self, event: Any = None) -> None:
-        self._state.log("[反馈] window.notification.info 通知")
+        self._state.log("[反馈] window.notification.info 通知", type="info")
         win = self._state.main_window
         if win is not None:
             win.notification.info("构建完成", "这是一条由 window.notification 服务创建的通知。", duration=3.5)
 
     def _show_modal(self, event: Any = None) -> None:
-        self._state.log("[反馈] window.modal.confirm 对话框")
+        self._state.log("[反馈] window.modal.confirm 对话框", type="info")
         win = self._state.main_window
         if win is None:
             return
@@ -1403,13 +1421,13 @@ class FeedbackPage(Column):
         )
 
     def _on_modal_result(self, event: Any = None) -> None:
-        self._state.log("[反馈] Modal 已确认")
+        self._state.log("[反馈] Modal 已确认", type="success")
 
     def _on_modal_cancel(self, event: Any = None) -> None:
-        self._state.log("[反馈] Modal 已取消")
+        self._state.log("[反馈] Modal 已取消", type="warning")
 
     def _show_drawer(self, event: Any = None) -> None:
-        self._state.log("[反馈] window.drawer.open 打开抽屉")
+        self._state.log("[反馈] window.drawer.open 打开抽屉", type="info")
         win = self._state.main_window
         if win is None:
             return
@@ -1434,10 +1452,10 @@ class FeedbackPage(Column):
     def _close_drawer(self, event: Any = None) -> None:
         if self._drawer_handle is not None:
             self._drawer_handle.close()
-        self._state.log("[反馈] Drawer 已关闭")
+        self._state.log("[反馈] Drawer 已关闭", type="info")
 
     def _on_popconfirm(self, event: Any = None) -> None:
-        self._state.log("[反馈] Popconfirm 已确认删除（演示）")
+        self._state.log("[反馈] Popconfirm 已确认删除（演示）", bold=True, type="danger")
 
 
 # ============================================================================
@@ -1450,7 +1468,7 @@ class DisplayPage(Column):
         self._state = state
 
         def log_click(label: str) -> Any:
-            return lambda event: state.log(f"[展示] Button 点击：{label}")
+            return lambda event: state.log(f"[展示] Button 点击：{label}", type="info")
 
         def sample_progress(label: str, percent: float) -> Row:
             return Row(
@@ -1573,7 +1591,9 @@ class DisplayPage(Column):
                     ),
                 ),
             ],
-            on_change=lambda keys: state.log(f"[展示] Collapse 展开: {', '.join(keys) or '(全部收起)'}"),
+            on_change=lambda keys: state.log(
+                f"[展示] Collapse 展开: {', '.join(keys) or '(全部收起)'}", type="info"
+            ),
         )
 
         tree = Tree(
@@ -1974,7 +1994,7 @@ class FormPage(Column):
 
     # -------------------- 回调 --------------------
     def _log(self, label: str, value: Any) -> None:
-        self._state.log(f"[表单] {label}: {value}")
+        self._state.log(f"[表单] {label}: {value}", type="info")
 
     def _on_username(self, text: str) -> None:
         self._form_data["username"] = text
@@ -2014,17 +2034,17 @@ class FormPage(Column):
 
     def _save_form(self) -> None:
         data = self._form_data
-        self._state.log("[表单] 保存成功", bold=True)
+        self._state.log("[表单] 保存成功", bold=True, type="success")
         self._state.console.write(
             text=f"    用户名:{data['username'] or '(空)'} 城市:{data['city'] or '(未选)'} "
             f"爱好:{'、'.join(data['hobbies']) or '(无)'} 性别:{data['gender']}",
-            type="info",
+            type="default",
         )
         self._state.console.write(
             text=f"    通知:{'开' if data['notify'] else '关'} 音量:{data['volume']} "
             f"评分:{data['score']} 生日:{data['birthday'] or '(未选)'} "
             f"权限:{'、'.join(data['permissions']) or '(无)'}",
-            type="info",
+            type="default",
         )
         self._state._set_log_count(self._state.log_count() + 2)
 
@@ -2050,7 +2070,7 @@ class FormPage(Column):
         self._birthday_picker.value = ""
         self._permission_transfer.value = ["read"]
         self.request_layout()
-        self._state.log("[表单] 已重置为默认值", bold=True)
+        self._state.log("[表单] 已重置为默认值", bold=True, type="warning")
 
 
 # ============================================================================
@@ -2424,7 +2444,7 @@ class ThemePage(Column):
     def _on_motion_change(self, value: Any) -> None:
         self._set_motion(str(value))
         set_motion_tier(str(value))
-        self._state.log(f"[动效] 策略已切换为：{value}")
+        self._state.log(f"[动效] 策略已切换为：{value}", type="info")
 
 
 # ============================================================================
@@ -2552,15 +2572,15 @@ class CorePage(Column):
 
     def _inc_count(self, event: Any = None) -> None:
         self._set_count(self._count() + 1)
-        self._state.log(f"[响应式] count → {self._count()}，double → {self._count() * 2}")
+        self._state.log(f"[响应式] count → {self._count()}，double → {self._count() * 2}", type="info")
 
     def _dec_count(self, event: Any = None) -> None:
         self._set_count(self._count() - 1)
-        self._state.log(f"[响应式] count → {self._count()}，double → {self._count() * 2}")
+        self._state.log(f"[响应式] count → {self._count()}，double → {self._count() * 2}", type="info")
 
     def _reset_count(self, event: Any = None) -> None:
         self._set_count(0)
-        self._state.log("[响应式] count 已重置为 0")
+        self._state.log("[响应式] count 已重置为 0", type="warning")
 
     def _add_item(self, event: Any = None) -> None:
         pool = ["导航", "反馈", "图表", "主题", "动效", "多窗口", "快捷键", "后台任务"]
@@ -2568,11 +2588,11 @@ class CorePage(Column):
         remaining = [name for name in pool if name not in current]
         new_item = remaining[0] if remaining else f"能力 {len(current) + 1}"
         self._set_items(current + [new_item])
-        self._state.log(f"[控制流] For 列表新增：{new_item}（共 {len(current) + 1} 项）")
+        self._state.log(f"[控制流] For 列表新增：{new_item}（共 {len(current) + 1} 项）", type="success")
 
     def _clear_items(self, event: Any = None) -> None:
         self._set_items([])
-        self._state.log("[控制流] 列表已清空，Show 渲染空态占位")
+        self._state.log("[控制流] 列表已清空，Show 渲染空态占位", type="warning")
 
 
 # ============================================================================
@@ -2819,7 +2839,7 @@ def _build_main_window(state: DemoState, app: Optional[App] = None) -> Window:
     router_view = RouterView()
 
     def on_navigate(record: Any) -> None:
-        state.log(f"[路由] 切换 → {record.path}", bold=True)
+        state.log(f"[路由] 切换 → {record.path}", bold=True, type="primary")
         router_view.update_route(record)
 
     router.on_navigate(on_navigate)
@@ -2910,9 +2930,9 @@ def _build_main_window(state: DemoState, app: Optional[App] = None) -> Window:
     state._sync_log_chrome()
     state._sync_theme_chrome()
 
-    state.log("Tiny GUI 能力全景演示已启动", bold=True)
-    state.log("  无边框窗口 + 自绘标题栏 · 日志浮层卡片 · 实时亮 / 暗主题")
-    state.log("  首页能力地图 / 左侧菜单 / 标题栏「日志」按钮均可交互")
+    state.log("Tiny GUI 能力全景演示已启动", bold=True, type="primary")
+    state.log("  无边框窗口 + 自绘标题栏 · 日志浮层卡片 · 实时亮 / 暗主题", type="info")
+    state.log("  首页能力地图 / 左侧菜单 / 标题栏「日志」按钮均可交互", type="info")
     router.push("/")
     return window
 
