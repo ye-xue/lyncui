@@ -3,13 +3,101 @@
 
 支持嵌套路由：每个 RouterView 根据在嵌套链中的深度渲染对应层级的匹配路由。
 组件无需在构造函数中接收 router 参数，可通过 self.get_router() 按需获取。
+
+``transition=`` 可选页面切换过渡（默认 ``"none"`` 立即替换，零额外开销）：
+
+- ``"fade"``：旧页淡出、新页淡入（叠加绘制，新页在上，同一时长）；
+- ``"slide_left"``：前进时旧页向左退场、新页从右侧进入；``router.back()`` 反向；
+- ``"slide_right"`` / ``"slide_up"`` / ``"slide_down"``：同方向镜像 / 纵向。
+
+过渡由 ``Presence``（主题时长 / 曲线、收尾回调、动效降级）驱动，默认时长读
+``duration_base``。动画帧只修改绘制期 opacity / 位移并 ``request_repaint()``，
+绝不 ``request_layout()``；滑动裁剪在本视图矩形内，不依赖子页面的 clip。
+旧页在退场期间仍挂载、仍绘制，但对鼠标 / 悬停 / 焦点 / 键盘交互不可见
+（inert）；页面名下的浮层在退场开始时即撤下，旧页本身在退场收尾后才卸载。
+新导航会先立即收尾仍在退场的旧页，再从当前页重新开始过渡。
+进入路由的 ``RouteConfig.transition`` /
+``add_route(..., transition=...)`` 可覆盖视图级设置；首屏与 ``"initial"``
+导航不播。动效档位 ``reduced`` / ``off`` 或时长为 0 时同步落位、不注册帧。
+仅子路由切换时父页面实例保持不变，由内层 ``RouterView`` 独立完成过渡。
 """
 
 from typing import Any, Dict, Optional, Tuple, cast
 
 from ..core import Router, RouteRecord
 from ..core.logger import logger
+from ._presence import Presence
 from .core import BoxConstraints, Component
+from .enums import RouteTransition
+from .motion import animation_manager_of, motion_direction, motion_duration, should_animate
+from .overlay._motion import VISIBLE_POSE, OverlayPose
+
+__all__ = ["RouterView"]
+
+
+class _PageTransitionState:
+    """一次页面切换的过渡状态：旧页退场与新页入场共享同一方向 / 姿态。"""
+
+    __slots__ = (
+        "old_component",
+        "new_component",
+        "mode",
+        "old_presence",
+        "new_presence",
+        "started",
+    )
+
+    def __init__(
+        self,
+        old_component: Optional[Component],
+        new_component: Optional[Component],
+        mode: RouteTransition,
+        old_presence: Optional[Presence],
+        new_presence: Optional[Presence],
+    ):
+        self.old_component = old_component
+        self.new_component = new_component
+        self.mode = mode
+        self.old_presence = old_presence
+        self.new_presence = new_presence
+        # False = 已创建等待首次 layout 取得两端尺寸；True = Presence 已启动
+        self.started = old_presence is not None and new_presence is not None
+
+
+_SLIDE_VECTORS: Dict[RouteTransition, Tuple[float, float]] = {
+    RouteTransition.SLIDE_LEFT: (-1.0, 0.0),
+    RouteTransition.SLIDE_RIGHT: (1.0, 0.0),
+    RouteTransition.SLIDE_UP: (0.0, -1.0),
+    RouteTransition.SLIDE_DOWN: (0.0, 1.0),
+}
+
+
+def _transition_poses(
+    mode: RouteTransition, old_extent: Tuple[float, float], new_extent: Tuple[float, float]
+) -> Tuple[OverlayPose, OverlayPose]:
+    """(旧页隐藏端姿态, 新页隐藏端姿态)。
+
+    ``fade``：旧页保持不透明垫底，新页从透明淡入盖住旧页（真正的交叉溶解）；
+    ``slide_*``：旧页从可见态平移到退出方向，新页从对侧反方向平移到静止，
+    两端保持不透明（横向用视图宽、纵向用视图高作为位移距离）；尺寸为 0 时
+    退化为纯淡入淡出，避免零位移下页面叠在一起。
+    """
+    if mode is RouteTransition.FADE:
+        gone = OverlayPose(opacity=0.0)
+        return gone, gone
+    vx, vy = _SLIDE_VECTORS[mode]
+    old_w, old_h = old_extent
+    new_w, new_h = new_extent
+    old_dx = vx * old_w
+    old_dy = vy * old_h
+    new_dx = -vx * new_w
+    new_dy = -vy * new_h
+    if (old_dx == 0.0 and old_dy == 0.0) or (new_dx == 0.0 and new_dy == 0.0):
+        hidden = OverlayPose(opacity=0.0)
+        return hidden, hidden
+    old_hidden = OverlayPose(dx=old_dx, dy=old_dy)
+    new_hidden = OverlayPose(dx=new_dx, dy=new_dy)
+    return old_hidden, new_hidden
 
 
 class RouterView(Component):
@@ -58,20 +146,53 @@ class RouterView(Component):
                 ])
     """
 
-    def __init__(self, default_route: Optional[str] = None, key=None):
+    #: 过渡时长 token（主题 ``duration_base``；reduced/off 由 Presence 同步降级）
+    TRANSITION_DURATION = "base"
+
+    _transition: RouteTransition
+
+    @property
+    def transition(self) -> RouteTransition:
+        """页面切换过渡（``RouteTransition``；默认 ``NONE`` 立即替换）。"""
+        return self._transition
+
+    @transition.setter
+    def transition(self, value: Any) -> None:
+        converted = RouteTransition.NONE if value is None else self.convert_enum(value, RouteTransition)
+        if self._transition == converted:
+            return
+        self._transition = converted
+        # 只影响后续切换与新帧的绘制姿态；进行中的切换按原方向播完。
+        self.request_repaint()
+
+    def __init__(
+        self,
+        default_route: Optional[str] = None,
+        key=None,
+        transition: Any = RouteTransition.NONE,
+    ):
         """
         创建路由视图
 
         Args:
             default_route: 默认路由路径，创建后自动导航到此路径
             key: 组件标识键
+            transition: 页面切换过渡。``"none"``（默认）/ ``"fade"`` /
+                ``"slide_left"`` / ``"slide_right"`` / ``"slide_up"`` /
+                ``"slide_down"``，也接受 ``RouteTransition`` 成员；大小写与
+                ``-`` / ``_`` 不敏感。``router.back()`` 时方向性过渡自动反向。
         """
         super().__init__(key=key)
+        # setter 依赖字段：super 之后、首次赋值之前初始化
+        self._transition = RouteTransition.NONE
         self._router: Optional[Router] = None  # 不再通过构造参数设置，沿父链自动获取
         self._default_route = default_route
         self.current_component: Optional[Component] = None
         self.current_route: Optional[RouteRecord] = None
         self._auto_bound = False  # 是否已自动绑定 router 回调
+        # 进行中的页面切换（_PageTransitionState）；静止时为 None
+        self._transition_state: Optional["_PageTransitionState"] = None
+        self.transition = transition
 
     def on_mount(self):
         """挂载后尽早绑定 router 导航回调（layout 中保留一次幂等兜底）。"""
@@ -79,7 +200,22 @@ class RouterView(Component):
         self._auto_bind_router()
 
     def on_unmount(self):
-        """卸载时注销 router 回调，避免浮层/页面反复挂载后回调泄漏。"""
+        """卸载时注销 router 回调并清理未完成的页面过渡。
+
+        基类在调用 on_unmount 前已递归卸载所有页面；这里只丢弃过渡状态、
+        停掉动画 controller，并把仍在退场的旧页从子组件列表摘除（幂等）。
+        """
+        state = self._transition_state
+        if state is not None:
+            self._transition_state = None
+            for presence in (state.old_presence, state.new_presence):
+                if presence is not None:
+                    presence.dispose()
+            old = state.old_component
+            if old is not None and old is not self.current_component:
+                old._inert = False
+                self._remove_page(old)
+            self._allows_subtree_culling = True
         if self._auto_bound:
             router = self.get_router()
             if router is not None:
@@ -154,15 +290,76 @@ class RouterView(Component):
 
     @property
     def virtual_children(self) -> list:
-        """
-        虚拟子组件：当前路由的组件
+        """兼容只读查询：返回当前路由页（没有当前页时为空）。
 
-        Returns:
-            包含 current_component 的列表（如果存在）
+        当前页已同时是真实子组件；生命周期和布局走 ``all_children``，不会
+        因本属性再挂载或卸载一次。
         """
         if self.current_component and isinstance(self.current_component, Component):
             return [self.current_component]
         return []
+
+    @property
+    def all_children(self) -> list:
+        """真实子组件（旧页退场时仍在列表内；不再重复叠加虚拟列表）。
+
+        页面（含退场中的旧页）都通过 ``add_child`` 进入真实子组件列表。
+        此出口不再叠加 ``virtual_children``，因此挂载 / 卸载 / 焦点遍历都只
+        走一遍；``virtual_children`` 仍为兼容读取方保留。
+        """
+        return self._children.copy()
+
+    def find_component_at(self, x: float, y: float) -> Optional[Component]:
+        """只命中当前页，并把点逆变换到新页的绘制坐标（旧页 inert 不参与）。
+
+        滑动中的新页只在视图矩形裁剪范围内可见、可点击；命中坐标跟随绘制期
+        平移反向还原，避免视觉位置与热区错位（AGENTS §18）。
+        """
+        if not self.visible or self._inert or not self.contains_point(x, y):
+            return None
+        state = self._transition_state
+        if state is not None and state.started and state.new_presence is not None and state.new_presence.pose.opacity <= 0.0:
+            return None
+        pose_x, pose_y = self._visual_paint_offset()
+        local_x = x - pose_x
+        local_y = y - pose_y
+        current = self.current_component
+        if current is None or not isinstance(current, Component) or current._inert:
+            return None
+        result = current.find_component_at(local_x - current.offset_x, local_y - current.offset_y)
+        if result is not None:
+            return result
+        if 0.0 <= local_x <= current.width and 0.0 <= local_y <= current.height:
+            return self
+        return None
+
+    def _visual_paint_offset(self) -> Tuple[float, float]:
+        """当前新页的绘制期平移（供命中与事件局部坐标还原）。"""
+        state = self._transition_state
+        if state is not None and state.started and state.new_presence is not None:
+            pose = state.new_presence.pose
+            return (pose.dx, pose.dy)
+        return (0.0, 0.0)
+
+    def paint_bounds(self) -> Tuple[float, float, float, float]:
+        """过渡时页面被绘制期平移：返回两端姿态的保守并集（局部坐标）。"""
+        state = self._transition_state
+        if state is not None and state.started and state.old_presence is not None and state.new_presence is not None:
+            boxes = []
+            for page, pose in (
+                (state.old_component, state.old_presence.pose),
+                (state.new_component, state.new_presence.pose),
+            ):
+                if page is None or pose.opacity <= 0.0:
+                    continue
+                boxes.append((pose.dx, pose.dy, page.width, page.height))
+            if boxes:
+                min_x = min(box[0] for box in boxes)
+                min_y = min(box[1] for box in boxes)
+                max_x = max(box[0] + box[2] for box in boxes)
+                max_y = max(box[1] + box[3] for box in boxes)
+                return (min_x, min_y, max_x - min_x, max_y - min_y)
+        return (0.0, 0.0, self.width, self.height)
 
     # ---- 导航更新 ----
 
@@ -230,7 +427,7 @@ class RouterView(Component):
                 return True
         return False
 
-    def _sync_record(self):
+    def _sync_record(self) -> bool:
         """
         同步当前深度对应的匹配记录。如果已变化，重建内部组件。
 
@@ -242,14 +439,35 @@ class RouterView(Component):
         if record is None:
             if self.current_component is not None:
                 self._clear_component_internal()
-            return
+                return True
+            return False
 
         # 基于内容比较：路径、参数、查询、组件类都相同时跳过重建
         if self.current_route is not None and self._is_same_route(self.current_route, record):
-            return
+            return False
+
+        # 嵌套路由只切换子级：父记录的路由组件类 / 父级参数 / 查询未变时复用父页面
+        # 实例，让变更只发生在实际承载子页的内层 RouterView（独立过渡，不重播父页）。
+        if self.current_route is not None and self._same_parent_shell(self.current_route, record):
+            self.current_route = record
+            return False
 
         self.current_route = record
         self._rebuild_component_internal(record)
+        return True
+
+    @staticmethod
+    def _same_parent_shell(old_record: RouteRecord, new_record: RouteRecord) -> bool:
+        """两个匹配记录是否表示同一个父级路由外壳（仅完整路径 / 子链不同）。"""
+        if old_record.path == new_record.path:
+            return False
+        if old_record.params != new_record.params or old_record.query != new_record.query:
+            return False
+        old_config = old_record.config
+        new_config = new_record.config
+        if old_config is None or new_config is None:
+            return False
+        return old_config is new_config
 
     @staticmethod
     def _is_same_route(old_record: RouteRecord, new_record: RouteRecord) -> bool:
@@ -268,6 +486,7 @@ class RouterView(Component):
 
     def _clear_component_internal(self):
         """清除当前组件（内部方法，不触发 request_layout）"""
+        self._settle_transition()
         old = self.current_component
         # 焦点主动处理（F-INFRA-11）：焦点在旧页面内时先清空，不依赖卸载副作用。
         self._release_focus_from(old)
@@ -281,11 +500,155 @@ class RouterView(Component):
             elif getattr(old, "_is_mounted", False):
                 old.unmount()
 
-    def _rebuild_component_internal(self, record: RouteRecord):
-        """根据匹配记录重建内部组件（内部方法，不触发 request_layout）。"""
+    def _remove_page(self, page: Component) -> None:
+        """从真实子组件列表摘除页面（可能已由上层卸载，保持幂等）。"""
+        if page in self._children:
+            self.remove_child(page)
+        elif getattr(page, "_is_mounted", False):
+            page.unmount()
+
+    def _settle_transition(self) -> None:
+        """立即结束进行中的过渡：停控制器、丢弃回调、回到静止的新页并移除旧页。"""
+        state = self._transition_state
+        if state is None:
+            return
+        self._transition_state = None
+        for presence in (state.old_presence, state.new_presence):
+            if presence is not None:
+                presence.dispose()
+        old = state.old_component
+        if old is not None and old is not self.current_component:
+            old._inert = False
+            self._remove_page(old)
+        # 旧页 on_unmount 可能触发另一次导航：此时新过渡已经接管脏归因开关。
+        if self._transition_state is None:
+            self._allows_subtree_culling = True
+        self.request_repaint()
+
+    def _on_route_leave_done(self, state: "_PageTransitionState") -> None:
+        """Presence 退场收尾：只清理本次过渡的旧页，陈旧回调直接忽略。"""
+        if self._transition_state is not state:
+            return
+        self._transition_state = None
+        for presence in (state.old_presence, state.new_presence):
+            if presence is not None:
+                presence.dispose()
+        old = state.old_component
+        if old is not None and old is not self.current_component:
+            old._inert = False
+            self._remove_page(old)
+        if self._transition_state is None:
+            self._allows_subtree_culling = True
+        self.request_repaint()
+
+    def _resolve_transition(self, record: RouteRecord) -> RouteTransition:
+        """进入路由的过渡：路由级配置优先，非法配置降级到视图级并记录告警。"""
+        config = record.config
+        raw = config.transition if config is not None else None
+        if raw is None:
+            return self._transition
+        try:
+            return self.convert_enum(raw, RouteTransition)
+        except ValueError:
+            logger.warning(
+                "[RouterView] Route %s has invalid transition %r; fallback to %r",
+                record.path,
+                raw,
+                self._transition.value,
+            )
+            return self._transition
+
+    def _can_animate_page(self, old: Optional[Component], new: Optional[Component], mode: RouteTransition) -> bool:
+        """过渡启动前置条件：内容替换 + 完整动效环境（降级一律同步替换）。"""
+        if mode is RouteTransition.NONE:
+            return False
+        if not isinstance(old, Component) or not isinstance(new, Component) or old is new:
+            return False
+        if not self._is_mounted or not old._is_mounted or not should_animate():
+            return False
+        if animation_manager_of(self) is None:
+            return False
+        return motion_duration(self.TRANSITION_DURATION) > 0.0
+
+    def _dispose_leaving_overlays(self, old: Component) -> None:
+        """页面退场开始即撤下其名下浮层，避免旧页仍挂载时浮层越过新页拦截输入。"""
+        window = self.get_root_window()
+        if window is None:
+            return
+        from .overlay.host import OverlayHost
+        from .overlay.overlay import Overlay
+
+        hosts = []
+        nearest = OverlayHost.of(old)
+        if nearest is not None:
+            hosts.append(nearest)
+        root_host = getattr(window, "overlay_host", None)
+        if root_host is not None and root_host not in hosts:
+            hosts.append(root_host)
+        # 声明式 ``Overlay`` 以包装器为 owner（logical_parent 挂在页面上）；
+        # 页面仍在退场时先把它们的子浮层从宿主摘除，但不卸载包装器本身，
+        # 使其随页面一起在退场收尾时正常 unmount，且不进入终态（可重新挂载）。
+        self._detach_declared_overlays(old)
+        for host in hosts:
+            host.dispose_owned_by(old)
+        for descendant in self._subtree(old):
+            if descendant is old or isinstance(descendant, Overlay):
+                continue
+            descendant_host = OverlayHost.of(descendant)
+            if descendant_host is not None and descendant_host not in hosts:
+                hosts.append(descendant_host)
+            for candidate in list(hosts):
+                candidate.dispose_owned_by(descendant)
+
+    @staticmethod
+    def _subtree(root: Component):
+        """root 及其后代（含 virtual_children，防嵌套视图 / 浮层包装器漏项）。"""
+        yield root
+        for child in list(root.all_children):
+            yield from RouterView._subtree(child)
+
+    def _detach_declared_overlays(self, root: Component) -> None:
+        """深度优先摘除 ``root`` 子树中已采用的声明式 ``Overlay`` 子浮层。"""
+        from .overlay.overlay import Overlay
+
+        overlay_type = Overlay
+        for node in self._subtree(root):
+            if not isinstance(node, overlay_type) or not node._adopted:
+                continue
+            overlay_child = node._overlay_child
+            host = node._host()
+            if overlay_child is not None and host is not None and host.is_overlay_component(overlay_child):
+                # 仅摘出并隐藏，保留层内实例供退场页 unmount 时统一清理；
+                # 不提前置为终态，页面重建 / 复挂载时仍可正常使用声明式浮层。
+                host.release(overlay_child)
+            node._adopted = False
+
+    def _refresh_window_interaction(self) -> None:
+        """让窗口校正焦点 / 鼠标捕获 / 按键按下目标 / 悬停路径（旧页刚变为 inert）。"""
+        window = self.get_root_window()
+        refresh = getattr(window, "refresh_interaction", None) if window is not None else None
+        if callable(refresh):
+            refresh()
+
+    def _suspend_tree_transitions(self, root: Component) -> None:
+        """父页面整体离开时立即结束其后代视图的过渡，避免旧子树退场期间继续动画。"""
+        for node in self._subtree(root):
+            if node is not self and isinstance(node, RouterView):
+                node._settle_transition()
+                node._allows_subtree_culling = True
+
+    def _rebuild_component_internal(self, record: RouteRecord) -> bool:
+        """按匹配记录替换页面（内部方法，不触发 request_layout）。
+
+        ``NONE`` / 动效降级：保持历史行为，旧页立即卸载后再挂载新页。
+        可播放的过渡：旧页保持挂载并置为 inert，新页作为最后一个真实子组件挂载；
+        两端 ``Presence`` 延迟到下一次 layout 得到尺寸后启动（只此一次布局）。
+        """
+        self._settle_transition()
         old_component = self.current_component
         # 切换前先记录焦点是否落在被替换的旧页面内，并主动清空（F-INFRA-11）。
         focus_was_inside = self._release_focus_from(old_component)
+        mode = self._resolve_transition(record)
 
         component_class = record.config.component if record.config else None
         if component_class:
@@ -300,27 +663,71 @@ class RouterView(Component):
         else:
             self.current_component = None
 
-        # 卸载旧组件（走组件树：unmount + 解除 parent）
-        if (
-            old_component is not None
-            and isinstance(old_component, Component)
-            and old_component is not self.current_component
-        ):
-            if old_component in self._children:
-                self.remove_child(old_component)
-            elif getattr(old_component, "_is_mounted", False):
-                old_component.unmount()
-
-        # 连接新组件到组件树：add_child 负责挂载并在生效 context 作用域内
-        # 执行 mount（旧实现只赋 parent 不入 _children，命中/布局/绘制各写一份）
         new_component = self.current_component
-        if isinstance(new_component, Component) and new_component not in self._children:
-            self.add_child(new_component)
+        animated = self._can_animate_page(old_component, new_component, mode)
+        if animated:
+            assert isinstance(old_component, Component) and isinstance(new_component, Component)
+            router = self.get_router()
+            action = router.last_action if router is not None else ""
+            mode = RouteTransition(motion_direction(mode.value, action))
+            state = _PageTransitionState(old_component, new_component, mode, None, None)
+            # 先建立过渡态，再改变交互与挂载：旧页的 LEAVE 回调里可以安全导航。
+            self._transition_state = state
+            self._allows_subtree_culling = False
+            self._suspend_tree_transitions(old_component)
+            old_component._inert = True
+            if new_component not in self._children:
+                self.add_child(new_component)
+            self._dispose_leaving_overlays(old_component)
+            self._refresh_window_interaction()
+        else:
+            # 立即替换：旧组件走组件树卸载（unmount + 解除 parent），再连接新组件。
+            if (
+                old_component is not None
+                and isinstance(old_component, Component)
+                and old_component is not new_component
+            ):
+                self._remove_page(old_component)
+            # add_child 负责挂载并在生效 context 作用域内执行 mount。
+            if isinstance(new_component, Component) and new_component not in self._children:
+                self.add_child(new_component)
 
         # 焦点恢复（F-INFRA-11）：切换前焦点在旧页面内 → 新页面挂载后移到第一个
         # 可聚焦组件；新页面无可聚焦件则保持清空。无焦点 / 焦点在页面外不改变行为。
-        if focus_was_inside:
+        if focus_was_inside and self.current_component is new_component:
             self._focus_first_in(new_component)
+        return True
+
+    def _begin_transition(self, state: "_PageTransitionState") -> None:
+        """layout 取得两端尺寸后启动 Presences（启动后逐帧只请求重绘）。"""
+        if state is not self._transition_state or state.started:
+            return
+        old = state.old_component
+        new = state.new_component
+        if old is None or new is None:
+            self._settle_transition()
+            return
+        old_hidden, new_hidden = _transition_poses(
+            state.mode, (old.width, old.height), (new.width, new.height)
+        )
+        old_presence = Presence(
+            self,
+            hidden=old_hidden,
+            duration=self.TRANSITION_DURATION,
+            initial_present=True,
+        )
+        new_presence = Presence(
+            self,
+            hidden=new_hidden,
+            duration=self.TRANSITION_DURATION,
+            initial_present=False,
+        )
+        state.old_presence = old_presence
+        state.new_presence = new_presence
+        state.started = True
+        new_presence.show()
+        # 时长 0 / 动效关闭等同步降级会在此回调里完成收尾（state 已安装，安全）。
+        old_presence.hide(lambda: self._on_route_leave_done(state))
 
     def _get_merged_params(self):
         """
@@ -418,26 +825,34 @@ class RouterView(Component):
 
     def _auto_bind_router(self):
         """
-        自动绑定 router 的 on_navigate 回调（仅顶层 RouterView 执行一次）
+        自动绑定 router 的 on_navigate 回调（每个视图只绑定一次）
 
         绑定后，router 导航时会自动调用 update_route，
         无需用户手动注册 router.on_navigate(callback)。
-        仅对深度为 0 的顶层 RouterView 执行绑定。
+        嵌套视图也直接订阅，只切换自己的子页时无需等外层重新布局。
         """
         if self._auto_bound:
             return
         router = self.get_router()
         if not router:
             return
-        # 仅顶层 RouterView 绑定，嵌套 RouterView 通过 layout 惰性同步
-        if self._get_depth() == 0:
-            router.on_navigate(self._on_router_navigate)
-            self._auto_bound = True
+        router.on_navigate(self._on_router_navigate)
+        self._auto_bound = True
 
     def _on_router_navigate(self, route_record: RouteRecord):
-        """router on_navigate 回调，触发同步和重布局"""
-        self._sync_record()
-        self.request_layout()
+        """router on_navigate 回调：只有本层承接的记录发生变化才请求一次布局。"""
+        # router 正在派发回调快照时，另一视图的回收可能已卸载本视图。
+        if not self._is_mounted:
+            return
+        # 外层整页正在退场时，其旧子树（含本视图）不再响应导航；新外壳中的
+        # 嵌套视图是全新实例，由自己的回调同步即可。
+        ancestor = self.parent
+        while ancestor is not None:
+            if getattr(ancestor, "_inert", False):
+                return
+            ancestor = getattr(ancestor, "parent", None)
+        if self._sync_record():
+            self.request_layout()
 
     # ---- 布局 ----
 
@@ -466,6 +881,19 @@ class RouterView(Component):
 
         self._sync_record()
 
+        state = self._transition_state
+        if state is not None and not state.started and state.new_component is self.current_component:
+            # 两端都在过渡中：先量好新页尺寸再启动动画，旧页保留上一帧布局结果，
+            # 本帧不重复测量／不重排旧页。
+            if state.new_component is not None:
+                new_w, new_h = state.new_component.layout(constraints)
+                state.new_component.set_bounds_internal(0, 0, new_w, new_h)
+                self.width, self.height = constraints.constrain(new_w, new_h)
+            self._begin_transition(state)
+            return (self.width, self.height)
+
+        # 过渡中新旧页都使用视图的布局矩形；静止后只保留唯一当前页。
+
         child: Optional[Component] = None
         if isinstance(self.current_component, Component):
             child = self.current_component
@@ -482,9 +910,47 @@ class RouterView(Component):
     # ---- 渲染 ----
 
     def render(self, context):
-        """渲染当前路由的组件"""
-        if self.current_component and isinstance(self.current_component, Component):
+        """渲染当前路由；过渡期间在视图矩形内叠加旧页与当前页的绘制期姿态。"""
+        state = self._transition_state
+        if state is not None and state.started and state.old_presence is not None:
+            old = state.old_component
+            new = state.new_component
+            old_pose = state.old_presence.pose
+            new_pose = state.new_presence.pose if state.new_presence is not None else VISIBLE_POSE
+            if old is None or new is None:
+                self._settle_transition()
+            else:
+                context.save_clip()
+                context.clip_rect(0.0, 0.0, self.width, self.height)
+                try:
+                    self._paint_page(context, old, old_pose)
+                    self._paint_page(context, new, new_pose)
+                finally:
+                    context.restore_clip()
+                return
+        if isinstance(self.current_component, Component):
             self.current_component.paint(context)
+
+    @staticmethod
+    def _paint_page(context, page: Component, pose: OverlayPose) -> None:
+        """在 RouterView 局部坐标中绘制单页（绘制期 opacity / 平移，不改布局）。"""
+        if pose.opacity <= 0.0:
+            return
+        owned_state = False
+        if pose.opacity < 1.0:
+            context.save()
+            owned_state = True
+            context.set_opacity(pose.opacity)
+        if pose.dx != 0.0 or pose.dy != 0.0:
+            if not owned_state:
+                context.save()
+                owned_state = True
+            context.translate(pose.dx, pose.dy)
+        try:
+            page.paint(context)
+        finally:
+            if owned_state:
+                context.restore()
 
     # ---- 尺寸 ----
 

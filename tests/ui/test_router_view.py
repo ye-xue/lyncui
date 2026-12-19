@@ -144,12 +144,10 @@ def test_virtual_children_with_component():
     router.push("/")
     rv._sync_record()
 
-    kids = rv.virtual_children
-    assert len(kids) == 1
-    # Should be a Component (HomePage instance)
-    from tiny_gui.ui.core import Component
-
-    assert isinstance(kids[0], Component)
+    # 兼容读取仍返回当前页；生命周期出口 all_children 只含真实子组件一次，
+    # 不能把虚拟列表再叠加一遍（否则挂载/卸载重复）。
+    assert rv.virtual_children == [rv.current_component]
+    assert rv.all_children == [rv.current_component]
 
 
 # ==================== _sync_record ====================

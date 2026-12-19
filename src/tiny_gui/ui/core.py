@@ -302,6 +302,10 @@ class Component:
     #: 子组件在挂载时沿 logical_parent 链解析为 ``_resolved_theme``。
     _theme_override: Optional[Theme] = None
 
+    #: 交互惰性（退场中的旧路由页）：仍挂载、仍绘制，但不参与命中 / 焦点 /
+    #: 键盘分发。由拥有该树的路由视图维护；普通组件恒为 False。
+    _inert: bool = False
+
     # 显式标记：Window 子类重写为 True，用于替代 hasattr(x, 'focus_manager') 判别
     _is_window = False
 
@@ -1619,7 +1623,7 @@ class Component:
             target.pop(event_type, None)
 
     def find_component_at(self, x: float, y: float) -> Optional["Component"]:
-        if not self.visible or not self.contains_point(x, y):
+        if not self.visible or self._inert or not self.contains_point(x, y):
             return None
 
         # 性能优化：避免每次 mousemove 都拼接 all_children 列表。

@@ -113,6 +113,7 @@ from .enums import (
     RadioButtonStyle,
     RadioOptionType,
     ResultStatus,
+    RouteTransition,
     RunAlignment,
     ScrollbarMode,
     ScrollDirection,
@@ -236,6 +237,7 @@ from .motion import (
     MotionValue,
     lerp_color,
     motion_curve,
+    motion_direction,
     motion_duration,
     motion_tier,
     refresh_system_motion_preference,
@@ -359,6 +361,7 @@ __all__ = [
     "NotificationPosition",
     "PerfOverlayCorner",
     "SortOrder",
+    "RouteTransition",
     # 表单组件
     "Form",
     "FormItem",
@@ -517,6 +520,7 @@ __all__ = [
     "should_animate_status",
     "motion_duration",
     "motion_curve",
+    "motion_direction",
     "lerp_color",
     "refresh_system_motion_preference",
     # 窗口组件

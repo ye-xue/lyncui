@@ -574,30 +574,54 @@ def permission_guard(to_route, from_route):
 
 ### 路由动画
 
+`RouterView(transition=...)` 内置页面过渡，无需重写或手动驱动动画。默认
+`"none"`（立即替换）；可选 `"fade"`、`"slide_left"`、`"slide_right"`、
+`"slide_up"`、`"slide_down"`，也接受 `RouteTransition` 枚举。字符串大小写及
+`-` / `_` 写法不敏感。
+
 ```python
-class AnimatedRouterView(RouterView):
-    def update_route(self, route_record):
-        # 添加过渡动画
-        old_component = self.current_component
-        
-        # 先淡出旧组件
-        if old_component:
-            self.animate_out(old_component)
-        
-        # 更新路由
-        super().update_route(route_record)
-        
-        # 再淡入新组件
-        if self.current_component:
-            self.animate_in(self.current_component)
-    
-    def animate_out(self, component):
-        # 实现淡出动画
-        pass
-    
-    def animate_in(self, component):
-        # 实现淡入动画
-        pass
+from tiny_gui.core import Router
+from tiny_gui.ui import RouterView, RouteTransition, Window
+
+router = Router(routes=[
+    {'path': '/', 'component': HomePage, 'transition': 'fade'},
+    {'path': '/details', 'component': DetailsPage, 'transition': 'slide_left'},
+    {'path': '/settings', 'component': SettingsPage},  # None：继承视图设置
+], initial='/')
+
+view = RouterView(transition=RouteTransition.SLIDE_LEFT)
+window = Window(child=view, router=router)
+```
+
+- **含义**：`fade` 同时淡出旧页、淡入新页；`slide_left` 是旧页向左退场、新页
+  从右侧进入，其余方向同理。方向指页面的移动方向，不是进入方向。
+  `router.back()` 自动反转方向；`push` / `replace` 按声明方向，初始页不播放。
+- **配置与运行期切换**：进入路由的 `transition`（声明式字典、`RouteConfig`、
+  `add_route(..., transition=...)` 或嵌套子路由）优先于视图设置，显式 `"none"`
+  可关闭单条路由的动画。`view.transition = "fade"` 只影响后续切换，不改变正在
+  退场的旧页；非法字符串抛出 `ValueError`，非法路由配置记录告警并回退视图设置。
+- **时长与降级**：时长来自主题 `duration_base`（默认约 0.2 秒，随主题更新），
+  进出场同一时长。系统减少动态 / 动效档位 `reduced` 或 `off`、或时长为 0 时，
+  立即替换且不注册动画帧。过渡期间切换档位也会让当前切换落位并收尾。
+- **交互与生命周期**：退场旧页仍绘制但不可点击、悬停、聚焦或接收键盘输入；
+  新页的滑动热区跟随其可视绘制位置。若导航前焦点在旧页，焦点转到新页首个
+  可聚焦组件。页面名下的浮层先撤下，旧页在退场结束后才真正卸载。再次导航会先
+  收尾仍在退场的旧页，再从静止的当前页开始新过渡。
+- **只重绘，不重排**：逐帧仅修改绘制期透明度和位移，并请求重绘；滑动裁剪在
+  `RouterView` 自身矩形内。需要运行中交互或自定义页面内容时，直接在路由页组件
+  内实现即可，不需要在子类里手动叠加动画。
+
+嵌套路由仅切换子页时，外层页面实例保持不变，内层 `RouterView` 按自己的过渡
+设置独立播放；父路由整页替换则卸载整棵旧子树。两处通常都设置 `transition`。
+
+可运行示例见 [路由过渡演示](../examples/core/demo_router_transition.py)。
+
+```python
+# 手动绑定 Router 而非交给 Window(router=...) 时，写法仍然有效：
+router_view = RouterView()
+router_view.transition = "slide_up"
+router.on_navigate(router_view.update_route)
+router.push("/")
 ```
 
 ---
@@ -818,7 +842,9 @@ router.replace('/dashboard')
 
 ### Q: 如何实现路由过渡动画？
 
-A: 继承RouterView并重写update_route方法（见高级用法）。
+A: 直接给 `RouterView` 设置 `transition="fade"` 或 `"slide_left"` 等，无需继承；
+可用路由级 `transition` 覆盖。返回导航自动反向，受系统减少动态设置约束。详见
+[路由动画](#路由动画)。
 
 ### Q: 路由参数类型是什么？
 

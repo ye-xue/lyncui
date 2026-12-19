@@ -1429,8 +1429,8 @@ class TestRouterViewVirtualChildren:
 
         rv = _make_rv(router)
         rv._sync_record()
-        assert len(rv.virtual_children) == 1
-        assert rv.virtual_children[0] is rv.current_component
+        assert rv.virtual_children == [rv.current_component]
+        assert rv.all_children == [rv.current_component]
 
 
 class TestRouterViewPreferredLayout:

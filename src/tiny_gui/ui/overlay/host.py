@@ -1051,6 +1051,9 @@ class OverlayHost(Component):
             # 隐藏节点及其子树不参与焦点顺序（隐藏浮层 / keep_alive 子树）
             if not getattr(node, "visible", True):
                 return
+            # 退场中的旧路由页仍绘制但 inert：其子树不进入 Tab 顺序
+            if getattr(node, "_inert", False):
+                return
             if node in candidates:
                 order[node] = key_prefix + prefix
                 if entry_index is not None:

@@ -731,3 +731,23 @@ class SortOrder(Enum):
 
     ASCEND = "ascend"
     DESCEND = "descend"
+
+
+# ==================== 路由切换过渡枚举 ====================
+
+
+class RouteTransition(Enum):
+    """RouterView 页面切换过渡（默认 ``NONE`` = 立即替换，保持旧行为）。
+
+    ``SLIDE_LEFT`` 表示前进时页面整体向左移动：旧页向左退出、新页从右侧进入；
+    ``SLIDE_RIGHT`` / ``SLIDE_UP`` / ``SLIDE_DOWN`` 同理。方向性过渡在
+    ``router.back()`` 时自动反向。字符串参数经 ``convert_enum`` 统一归一化
+    （``"slide-left"`` / ``"slideLeft"`` / ``"SLIDE_LEFT"`` 等价）。
+    """
+
+    NONE = "none"
+    FADE = "fade"
+    SLIDE_LEFT = "slide_left"
+    SLIDE_RIGHT = "slide_right"
+    SLIDE_UP = "slide_up"
+    SLIDE_DOWN = "slide_down"

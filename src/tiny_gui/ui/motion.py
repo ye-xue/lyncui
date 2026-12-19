@@ -349,6 +349,26 @@ def lerp_color(begin: Color, end: Color, t: float) -> Color:
     return Color.lerp(begin, end, t)
 
 
+def motion_direction(mode: str, action: str = "") -> str:
+    """方向性过渡的规范化名称：``back`` 时反向，其余保持原方向。
+
+    Args:
+        mode: 已归一化的过渡名（``"fade"`` / ``"slide_left"`` / ``"slide_right"`` /
+            ``"slide_up"`` / ``"slide_down"``；其它值原样返回）。
+        action: ``Router.last_action``（``"push"`` / ``"replace"`` / ``"back"`` / ``"initial"``）。
+
+    ``back`` 是唯一反向的动作；前进、替换、初始导航都按声明的方向播放。
+    """
+    if action == "back":
+        return {
+            "slide_left": "slide_right",
+            "slide_right": "slide_left",
+            "slide_up": "slide_down",
+            "slide_down": "slide_up",
+        }.get(mode, mode)
+    return mode
+
+
 # ==================== 状态过渡基元 ====================
 
 
@@ -582,6 +602,7 @@ __all__ = [
     "motion_duration",
     "motion_curve",
     "resolve_curve",
+    "motion_direction",
     "lerp_color",
     "root_window_of",
     "animation_manager_of",

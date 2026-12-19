@@ -516,6 +516,9 @@ class WindowEventRouter:
             # 祖先不可见（隐藏浮层 / keep_alive 子树）同样不可交互
             if not getattr(node, "visible", True):
                 return False
+            # inert 子树（退场中的旧路由页）仍绘制，但鼠标 / 焦点 / 键盘全部失效
+            if getattr(node, "_inert", False):
+                return False
             node = getattr(node, "parent", None)
         if node is None:
             return False
@@ -530,12 +533,11 @@ class WindowEventRouter:
             return None
         return focused
 
-    def refresh_overlay_interaction(self) -> None:
-        """浮层出现/隐藏/重排后校正焦点、鼠标捕获与悬停态。
+    def refresh_interaction(self) -> None:
+        """校正当前交互状态：焦点 / 鼠标捕获 / 悬停路径落在不可交互子树时清理。
 
-        barrier 浮层出现或层级变化后，下层组件可能已被遮挡但仍持有焦点、
-        鼠标捕获或悬停状态；继续向它们派发键盘/鼠标事件会穿透遮罩。
-        非 barrier 浮层（tooltip/popover 等）不影响下层交互，校正为空操作。
+        除浮层层级变化（``refresh_overlay_interaction``）外，路由页进入 / 退出
+        inert 过渡也复用此入口，保证旧页不继续收到 ENTER/MOVE/UP 等指针事件。
         """
         window = self._window
         focus_manager = getattr(window, "focus_manager", None)
@@ -547,6 +549,13 @@ class WindowEventRouter:
             captured = focus_manager.get_mouse_capture()
             if captured is not None and not self.is_component_interactive(captured):
                 focus_manager.release_mouse_capture(captured)
+
+        synthesizer = getattr(window, "_click_synthesizer", None)
+        down_targets = getattr(synthesizer, "_mouse_down_targets", None) if synthesizer is not None else None
+        if synthesizer is not None and isinstance(down_targets, dict):
+            for button, down_target in list(down_targets.items()):
+                if down_target is not None and not self.is_component_interactive(down_target):
+                    synthesizer.clear_down(button)
 
         dispatcher = getattr(window, "_dispatcher", None)
         if dispatcher is None:
@@ -561,6 +570,15 @@ class WindowEventRouter:
             evt.target = comp
             self.dispatch_event(evt, comp, bubble=False)
         dispatcher.reset()
+
+    def refresh_overlay_interaction(self) -> None:
+        """浮层出现/隐藏/重排后校正焦点、鼠标捕获与悬停态。
+
+        barrier 浮层出现或层级变化后，下层组件可能已被遮挡但仍持有焦点、
+        鼠标捕获或悬停状态；继续向它们派发键盘/鼠标事件会穿透遮罩。
+        非 barrier 浮层（tooltip/popover 等）不影响下层交互，校正为空操作。
+        """
+        self.refresh_interaction()
 
     def mouse_capture_changed(self, captured: bool):
         """FocusManager 鼠标捕获钩子：打通平台层 SetCapture/ReleaseCapture

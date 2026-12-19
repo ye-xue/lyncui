@@ -144,6 +144,9 @@ class EventDispatcher:
             # 隐藏子树不参与键盘回退分发（命中路径同样按可见性剪枝）
             if not getattr(component, "visible", True):
                 return False
+            # inert 子树（退场中的旧路由页）不接收无焦点键盘回退
+            if getattr(component, "_inert", False):
+                return False
             callbacks = getattr(component, "_event_callbacks", {}).get(event.type)
             if callbacks:
                 # 与目标阶段语义一致：handler 读到的 target / local_x 必须指向当前组件

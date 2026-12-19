@@ -96,6 +96,9 @@ class FocusManager:
             while node is not None:
                 if not getattr(node, "visible", True):
                     return
+                # 退场中的旧路由页仍可见、仍绘制，但不接收焦点 / 键盘输入。
+                if getattr(node, "_inert", False):
+                    return
                 # 禁用组件不可聚焦（双击 / Tab 绕过交互守卫的历史入口）
                 if not getattr(node, "enabled", True):
                     return
@@ -133,8 +136,19 @@ class FocusManager:
             component
             for component in self._focusable_components
             if getattr(component, "enabled", True) and getattr(component, "visible", True)
+            and not self._has_inert_ancestor(component)
         ]
         return list(host.focus_order(candidates))
+
+    @staticmethod
+    def _has_inert_ancestor(component) -> bool:
+        """组件或其任一祖先是否处于 inert（退场路由页 / 禁用子树）。"""
+        node = component
+        while node is not None:
+            if getattr(node, "_inert", False):
+                return True
+            node = getattr(node, "parent", None)
+        return False
 
     def focus_next(self, backward: bool = False):
         """焦点遍历（Tab / Shift+Tab）：按 :meth:`focus_order` 前后移动并请求焦点。

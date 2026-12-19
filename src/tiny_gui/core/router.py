@@ -25,6 +25,7 @@ class RouteConfig:
         before_enter: Optional[Callable] = None,
         before_leave: Optional[Callable] = None,
         children: Optional[List["RouteConfig"]] = None,
+        transition: Any = None,
     ):
         self.path = path  # 路由路径，如 '/home', '/user/:id'
         self.component = component  # 组件类或组件实例
@@ -33,6 +34,8 @@ class RouteConfig:
         self.before_enter = before_enter  # 进入前守卫
         self.before_leave = before_leave  # 离开前守卫
         self.children = children if children is not None else []  # 子路由
+        # 进入本路由时的页面切换过渡名（仅由 UI 层 RouterView 解释；None = 继承视图设置）
+        self.transition = transition
 
 
 class RouteRecord:
@@ -93,6 +96,9 @@ class Router:
         self._matched_routes: List[RouteRecord] = []  # 嵌套匹配链（从根到叶）
         self._history: List[List[RouteRecord]] = []  # 历史记录（每项是完整匹配链）
         self._on_navigate_callbacks: List[Callable] = []  # 导航回调列表
+        #: 最近一次成功导航的动作：``"push"`` / ``"replace"`` / ``"back"`` / ``"initial"`` / ``""``。
+        #: 供 UI 层区分前进 / 后退方向（例如路由过渡的滑入滑出方向）。
+        self.last_action: str = ""
         self._fallback_component: Optional[Any] = fallback  # 404 回退组件
         self._initial: Optional[str] = initial  # 初始路由
         self._initial_navigated: bool = False  # 是否已执行初始导航
@@ -111,6 +117,7 @@ class Router:
         before_enter: Optional[Callable] = None,
         before_leave: Optional[Callable] = None,
         children: Optional[List[Any]] = None,
+        transition: Any = None,
     ):
         """
         添加路由
@@ -126,6 +133,9 @@ class Router:
                 - RouteConfig 对象
                 - (path, component) 元组
                 - {'path': '...', 'component': ..., ...} 字典
+            transition: 进入本路由时的页面切换过渡名（如 ``"fade"`` /
+                ``"slide_left"``；``None`` = 沿用 ``RouterView.transition``）。
+                仅作为配置数据保存，由 UI 层 ``RouterView`` 解释。
         """
         normalized_children = [self._normalize_child(c) for c in (children or [])]
 
@@ -137,6 +147,7 @@ class Router:
             before_enter=before_enter,
             before_leave=before_leave,
             children=normalized_children,
+            transition=transition,
         )
 
         self._routes[path] = config
@@ -163,7 +174,9 @@ class Router:
         """
         if self._initial and not self._initial_navigated:
             self._initial_navigated = True
-            return self.push(self._initial)
+            return self._navigate(
+                self._initial, None, add_to_history=True, action="Navigated to", kind="initial"
+            )
         return False
 
     @staticmethod
@@ -182,6 +195,7 @@ class Router:
                 before_enter=child.get("before_enter"),
                 before_leave=child.get("before_leave"),
                 children=[Router._normalize_child(c) for c in child.get("children", [])],
+                transition=child.get("transition"),
             )
         raise TypeError(f"Invalid child route format: {type(child)}")
 
@@ -217,13 +231,14 @@ class Router:
         return matched_routes
 
     def _execute_navigation(
-        self, matched_routes: List[RouteRecord], add_to_history: bool
+        self, matched_routes: List[RouteRecord], add_to_history: bool, kind: str = ""
     ) -> bool:
         """执行导航的公共流程：守卫检查 + 状态更新 + 回调触发。
 
         Args:
             matched_routes: 目标匹配链
             add_to_history: 是否将当前匹配链保存到历史（push=True, replace/back=False）
+            kind: 本次导航的动作类型（写入 ``last_action``；初始导航为 ``"initial"``）
 
         Returns:
             True 如果导航成功，False 如果被守卫拒绝。
@@ -249,6 +264,7 @@ class Router:
         # 更新当前匹配链
         self._matched_routes = matched_routes
         self._current_route = matched_routes[-1]  # 最深层
+        self.last_action = kind
 
         # 触发导航回调
         for callback in self._on_navigate_callbacks:
@@ -256,13 +272,21 @@ class Router:
 
         return True
 
-    def _navigate(self, path: str, query: Optional[Dict[str, str]], *, add_to_history: bool, action: str) -> bool:
+    def _navigate(
+        self,
+        path: str,
+        query: Optional[Dict[str, str]],
+        *,
+        add_to_history: bool,
+        action: str,
+        kind: str = "",
+    ) -> bool:
         """push / replace 共用的导航流程（匹配 + 守卫 + 回调 + 日志）。"""
         matched_routes = self._resolve_matched_routes(path, query)
         if matched_routes is None:
             logger.warning("[Router] Warning: No match for path '%s'", path.split("?")[0])
             return False
-        if not self._execute_navigation(matched_routes, add_to_history=add_to_history):
+        if not self._execute_navigation(matched_routes, add_to_history=add_to_history, kind=kind):
             return False
         logger.debug("[Router] %s: %s", action, path)
         return True
@@ -275,7 +299,7 @@ class Router:
             path: 目标路径，如 '/home' 或 '/user/123'
             query: 查询参数字典
         """
-        return self._navigate(path, query, add_to_history=True, action="Navigated to")
+        return self._navigate(path, query, add_to_history=True, action="Navigated to", kind="push")
 
     def back(self) -> bool:
         """返回上一页"""
@@ -285,7 +309,7 @@ class Router:
 
         previous_matched = self._history.pop()
         # back 不保存当前到历史；守卫失败时把弹出的历史放回去，避免历史丢失
-        if not self._execute_navigation(previous_matched, add_to_history=False):
+        if not self._execute_navigation(previous_matched, add_to_history=False, kind="back"):
             self._history.append(previous_matched)
             return False
         logger.debug("[Router] Go back")
@@ -299,7 +323,7 @@ class Router:
             path: 目标路径
             query: 查询参数
         """
-        return self._navigate(path, query, add_to_history=False, action="Replaced to")
+        return self._navigate(path, query, add_to_history=False, action="Replaced to", kind="replace")
 
     def get_current_route(self) -> Optional[RouteRecord]:
         """获取当前路由（最深层匹配）"""

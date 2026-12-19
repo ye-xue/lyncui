@@ -523,7 +523,8 @@ class Event(ABC):
         if ct is None:
             return self.raw_x
         abs_x, _ = ct.get_absolute_position()
-        return self.raw_x - float(abs_x)
+        visual_x, _ = self._visual_paint_offset(ct)
+        return self.raw_x - float(abs_x) - float(visual_x)
 
     @property
     def local_y(self) -> float:
@@ -532,7 +533,22 @@ class Event(ABC):
         if ct is None:
             return self.raw_y
         _, abs_y = ct.get_absolute_position()
-        return self.raw_y - float(abs_y)
+        _, visual_y = self._visual_paint_offset(ct)
+        return self.raw_y - float(abs_y) - float(visual_y)
+
+    @staticmethod
+    def _visual_paint_offset(target):
+        """绘制期额外平移（不进入布局坐标，供正在滑动的目标/后代还原局部点）。"""
+        dx = dy = 0.0
+        node = target
+        while node is not None:
+            get_offset = getattr(node, "_visual_paint_offset", None)
+            if callable(get_offset):
+                offset = get_offset()
+                dx += float(offset[0])
+                dy += float(offset[1])
+            node = getattr(node, "parent", None)
+        return dx, dy
 
     @property
     def event_phase(self) -> int:

@@ -1165,6 +1165,10 @@ class Window(WindowPlatformFacade, Component, IRootHost):
         """浮层出现/隐藏/重排后校正焦点、鼠标捕获与悬停态。"""
         self._event_router.refresh_overlay_interaction()
 
+    def refresh_interaction(self) -> None:
+        """路由页进入 / 退出过渡等交互态变化后校正焦点、捕获与悬停。"""
+        self._event_router.refresh_interaction()
+
     def _on_mouse_capture_changed(self, captured: bool):
         """FocusManager 鼠标捕获钩子：打通平台层 SetCapture/ReleaseCapture"""
         self._event_router.mouse_capture_changed(captured)
