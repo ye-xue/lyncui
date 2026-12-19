@@ -10,6 +10,7 @@ from ...platform.rendering import IGraphicsContext
 from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
 from ..enums import ContainerAlignment
+from ._overflow import children_paint_bounds, paint_children
 
 
 class Alignment:
@@ -101,6 +102,8 @@ class Align(Component):
     # ── 声明式属性（reactive_attr）──
     width_factor: Optional[float] = reactive_attr(default=None, invalidates="layout")
     height_factor: Optional[float] = reactive_attr(default=None, invalidates="layout")
+    # 默认不裁剪：子组件外溢绘制保留；需要裁到自身布局矩形时显式传 True。
+    clip_content = reactive_attr(default=False, invalidates="repaint")
 
     def __init__(
         self,
@@ -108,12 +111,14 @@ class Align(Component):
         alignment: Union[Alignment, ContainerAlignment, str] = Alignment.CENTER,
         width_factor: Optional[float] = None,
         height_factor: Optional[float] = None,
+        clip_content: bool = False,
         key=None,
     ):
         super().__init__(key=key)
         self.alignment = self._resolve_alignment(alignment)
         self.width_factor = width_factor
         self.height_factor = height_factor
+        self.clip_content = bool(clip_content)
         if child:
             self.add_child(child)
 
@@ -197,6 +202,11 @@ class Align(Component):
         self.width, self.height = constraints.constrain(available_w, available_h)
         return (self.width, self.height)
 
+    def paint_bounds(self) -> Tuple[float, float, float, float]:
+        """绘制边界：不裁剪时并入可见子组件的外溢绘制（AGENTS §18）。"""
+        if self.clip_content:
+            return super().paint_bounds()
+        return children_paint_bounds(self._children, self.width, self.height)
+
     def render(self, context: IGraphicsContext):
-        for child in self._children:
-            child.paint(context)
+        paint_children(self, context)

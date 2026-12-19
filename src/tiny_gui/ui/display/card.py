@@ -101,6 +101,7 @@ class Card(FocusableMixin, Component):
     hoverable = reactive_attr(default=False, invalidates="repaint")
     _variant: CardVariant
     _loading: bool
+    _clip_content: bool
     _loading_view: Optional[Component]  # loading 占位 Skeleton（loading_size 度量为 avatar 尺寸）
     _loading_overlay: Optional[Component]  # 内容区 Stack 内的 Positioned 覆盖层（隐藏时=非 loading）
     _body: Optional[Component]
@@ -126,6 +127,26 @@ class Card(FocusableMixin, Component):
         if self._child is value:
             return
         self._child = value
+        self._rebuild()
+
+    @property
+    def clip_content(self) -> bool:
+        """是否裁剪内容区超出本区域的子组件绘制（默认 False，不裁剪）。
+
+        与布局容器的 ``clip_content`` 同一策略（方案 B）：默认让点击光晕 / 焦点环 /
+        角标等外溢绘制完整显示；需要把内容严格限制在卡片内容区内时显式传 True
+        （内部用 ``Stack(clip_content=True)`` 实现）。只裁内容区，不裁卡片自身
+        阴影 / 边框 / 圆角表面。
+        """
+        return self._clip_content
+
+    @clip_content.setter
+    def clip_content(self, value: bool):
+        value = bool(value)
+        if self._clip_content == value:
+            return
+        self._clip_content = value
+        # 内容区 Stack 在 _build 中创建：重建内部子树让裁剪立即生效
         self._rebuild()
 
     @property
@@ -347,6 +368,7 @@ class Card(FocusableMixin, Component):
         children: Optional[List[Component]] = None,
         hoverable: bool = False,
         loading: bool = False,
+        clip_content: bool = False,
         **kwargs,
     ):
         """
@@ -364,10 +386,14 @@ class Card(FocusableMixin, Component):
             children: 内容子组件列表（与 child 二选一；children 纵向排列）
             hoverable: 悬停时高亮边框
             loading: loading 态（内容区用 Skeleton 占位，内容不可见 / 不接收交互）
+            clip_content: 是否把内容区子组件裁剪到内容区矩形（默认 False 不裁剪；
+                显式 True 时内容区使用 ``Stack(clip_content=True)``）
         """
         # 基类 __init__ 会赋值 on_click（便捷回调），其 setter 读取私有字段；
         # 私有字段必须先于 super() 初始化（AGENTS §11 唯一例外）。
         self._on_click_handler = None
+        # clip_content 在 _build 前读取（手写 property 的存储字段先于 setter 初始化）
+        self._clip_content = bool(clip_content)
         super().__init__(**kwargs)
         self._init_focusable()
         self.on(EventType.KEY_DOWN, self._handle_card_key_down)
@@ -533,7 +559,7 @@ class Card(FocusableMixin, Component):
         positioned.visible = self._loading
         self._loading_overlay = positioned
         return Container(
-            child=Stack(children=[body, positioned], clip_behavior=True),
+            child=Stack(children=[body, positioned], clip_content=self.clip_content),
             padding=self.effective_padding,
         )
 
@@ -595,13 +621,34 @@ class Card(FocusableMixin, Component):
         return (w, h)
 
     def paint_bounds(self) -> Tuple[float, float, float, float]:
-        """绘制边界：hover 阴影（light 档）整体外扩并下移，越过布局矩形（AGENTS §18）。"""
+        """绘制边界：布局矩形 ∪（不裁剪时）可见子树外溢绘制 ∪ hover 阴影（AGENTS §18）。
+
+        ``clip_content=False``（默认）时内容区子组件（Button 光晕 / 焦点环、Badge 角标）
+        可画到内容区之外，边界必须并入内部根容器的绘制边界；裁剪时只保留卡片自身
+        布局矩形与 hover 阴影。视觉外扩不扩大命中（红线 3）。
+        """
+        bounds: Tuple[float, float, float, float] = (0.0, 0.0, float(self.width), float(self.height))
+        root = self._root
+        if root is not None and root.visible:
+            rb = root.paint_bounds()
+            rx = root.offset_x + rb[0]
+            ry = root.offset_y + rb[1]
+            x1 = max(bounds[0] + bounds[2], rx + rb[2])
+            y1 = max(bounds[1] + bounds[3], ry + rb[3])
+            x0 = min(bounds[0], rx)
+            y0 = min(bounds[1], ry)
+            bounds = (x0, y0, x1 - x0, y1 - y0)
         if not self.hoverable:
-            return super().paint_bounds()
+            return bounds
         # 延迟导入：display 包先于 feedback 包导入，模块级反向依赖会形成循环
         from ..feedback._shadow import shadow_group_bounds
 
-        return shadow_group_bounds(self.width, self.height, group="light")
+        sx, sy, sw, sh = shadow_group_bounds(self.width, self.height, group="light")
+        x0 = min(bounds[0], sx)
+        y0 = min(bounds[1], sy)
+        x1 = max(bounds[0] + bounds[2], sx + sw)
+        y1 = max(bounds[1] + bounds[3], sy + sh)
+        return (x0, y0, x1 - x0, y1 - y0)
 
     def _sync_hover_motion(self) -> None:
         """把 hoverable / loading / disabled / hovered 状态同步为过渡目标（render 首行调用）。"""

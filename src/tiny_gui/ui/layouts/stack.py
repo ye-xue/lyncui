@@ -9,6 +9,7 @@ from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
 from ..enums import StackAlignment, StackFit
 from ._align import align_offset
+from ._overflow import children_paint_bounds, paint_children
 
 # 3/9 点对齐 → (水平系数, 垂直系数)
 _ALIGN_FACTORS = {
@@ -122,7 +123,19 @@ class Stack(Component):
     # ── 声明式属性（reactive_attr）──
     alignment = reactive_attr(default=StackAlignment.TOP_LEFT, invalidates="layout", enum=StackAlignment)
     fit = reactive_attr(default=StackFit.LOOSE, invalidates="layout", enum=StackFit)
-    clip_behavior = reactive_attr(default=False, invalidates="repaint")
+    # 默认不裁剪：溢出的子组件（Button 点击光晕 / Badge 角标等）正常绘制到 Stack 外；
+    # 需要裁到自身布局矩形时显式传 ``clip_content=True``（叠放 / 圆角卡片内容等）。
+    # 旧名 ``clip_behavior`` 保留兼容，是读写同一存储的 property 别名。
+    clip_content = reactive_attr(default=False, invalidates="repaint")
+
+    @property
+    def clip_behavior(self) -> bool:
+        """旧参数名（等价 ``clip_content``）；仅为兼容保留，新代码用 ``clip_content``。"""
+        return bool(self.clip_content)
+
+    @clip_behavior.setter
+    def clip_behavior(self, value: bool):
+        self.clip_content = bool(value)
 
     def __init__(
         self,
@@ -132,21 +145,28 @@ class Stack(Component):
         clip_behavior: bool = False,
         child: Optional[Component] = None,
         key=None,
+        clip_content: Optional[bool] = None,
     ):
-        """初始化 Stack
+        """初始化 Stack。
 
         Args:
-            children: 子组件列表
-            alignment: 堆叠对齐方式，决定非 Positioned 子组件在容器中的位置
-            fit: 非 Positioned 子组件的尺寸适配方式（LOOSE/EXPAND）
-            clip_behavior: 是否裁剪超出容器范围的子组件
-            child: 单个子组件
-            key: 组件的可选标识 key
+            children: 子组件列表。
+            alignment: 堆叠对齐方式，决定非 Positioned 子组件在容器中的位置。
+            fit: 非 Positioned 子组件的尺寸适配方式（LOOSE/EXPAND）。
+            clip_behavior: 旧参数名，等同 ``clip_content``（位置保留兼容）；仅显式传 True 时裁剪。
+            child: 单个子组件。
+            key: 组件的可选标识 key。
+            clip_content: 是否把子组件裁剪到本 Stack 布局矩形 ``(0, 0, w, h)``。
+                默认 False = 不裁剪，让超出边界的绘制（点击光晕、焦点环、角标等）
+                原样显示；需要严格边界（如占据固定卡片内容的叠层）时显式传 True。
+                显式传入时优先于旧名 ``clip_behavior``。
         """
         super().__init__(key=key)
         self.alignment = self.convert_enum(alignment, StackAlignment)
         self.fit = self.convert_enum(fit, StackFit)
-        self.clip_behavior = clip_behavior
+        # 新名显式传入时优先；未传时回退旧名（默认 False 不裁剪）。
+        clip = clip_content if clip_content is not None else clip_behavior
+        self.clip_content = bool(clip)
 
         if children:
             for c in children:
@@ -255,14 +275,17 @@ class Stack(Component):
         y = int(align_offset(stack_h, child_h, ay))
         return (max(0, x), max(0, y))
 
+    def paint_bounds(self) -> Tuple[float, float, float, float]:
+        """绘制边界：不裁剪时并入可见子组件的外溢绘制；裁剪时即布局矩形。
+
+        ``clip_content=False``（默认）时子组件可画到 Stack 之外（点击光晕、焦点环、
+        角标等），因此边界取布局矩形 ∪ 子组件绘制边界；``clip_content=True`` 时全部
+        子组件绘制被裁到布局矩形内，边界就是布局矩形（AGENTS §18）。
+        """
+        if self.clip_content:
+            return super().paint_bounds()
+        return children_paint_bounds(self._children, self.width, self.height)
+
     def render(self, context: IGraphicsContext):
-        if self.clip_behavior:
-            context.save_clip()
-            # 裁剪框为局部 (0, 0, w, h)
-            context.clip_rect(0, 0, self.width, self.height)
-
-        for child in self._children:
-            child.paint(context)
-
-        if self.clip_behavior:
-            context.restore_clip()
+        # 裁剪框为局部 (0, 0, w, h)；默认不裁剪（方案 B）。
+        paint_children(self, context)

@@ -14,6 +14,7 @@ from ...platform.rendering import IGraphicsContext
 from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
 from ..enums import FlexFit
+from ._overflow import children_paint_bounds, paint_children
 
 
 class Flexible(Component):
@@ -26,19 +27,30 @@ class Flexible(Component):
     # ── 声明式属性（reactive_attr）──
     flex = reactive_attr(default=1, invalidates="layout")
     fit = reactive_attr(default=FlexFit.LOOSE, invalidates="layout", enum=FlexFit)
+    # 默认不裁剪：子组件外溢绘制保留；需要裁到自身布局矩形时显式传 True。
+    clip_content = reactive_attr(default=False, invalidates="repaint")
 
-    def __init__(self, child: Optional[Component] = None, flex: int = 1, fit: Union[FlexFit, str] = FlexFit.LOOSE, key=None):
+    def __init__(
+        self,
+        child: Optional[Component] = None,
+        flex: int = 1,
+        fit: Union[FlexFit, str] = FlexFit.LOOSE,
+        clip_content: bool = False,
+        key=None,
+    ):
         """初始化 Flexible。
 
         Args:
             child: 子组件。
             flex: 弹性比例系数。
             fit: 适配方式，LOOSE 允许子组件保持自身尺寸，TIGHT 强制填满。
+            clip_content: 是否裁剪超出自身布局矩形的子组件绘制，默认 False 不裁剪。
             key: 组件标识键。
         """
         super().__init__(key=key)
         self.flex = flex
         self.fit = self.convert_enum(fit, FlexFit)
+        self.clip_content = bool(clip_content)
         if child:
             self.add_child(child)
 
@@ -72,9 +84,14 @@ class Flexible(Component):
         child.set_bounds_internal(0, 0, child_w, child_h)
         return constraints.constrain(child_w, child_h)
 
+    def paint_bounds(self) -> Tuple[float, float, float, float]:
+        """绘制边界：不裁剪时并入可见子组件的外溢绘制（AGENTS §18）。"""
+        if self.clip_content:
+            return super().paint_bounds()
+        return children_paint_bounds(self._children, self.width, self.height)
+
     def render(self, context: IGraphicsContext):
-        for child in self._children:
-            child.paint(context)
+        paint_children(self, context)
 
 
 class Expanded(Flexible):
@@ -84,12 +101,13 @@ class Expanded(Flexible):
     子组件会被强制拉伸以填满分配的空间。
     """
 
-    def __init__(self, child: Optional[Component] = None, flex: int = 1, key=None):
+    def __init__(self, child: Optional[Component] = None, flex: int = 1, clip_content: bool = False, key=None):
         """初始化 Expanded。
 
         Args:
             child: 子组件。
             flex: 弹性比例系数。
+            clip_content: 是否裁剪超出自身布局矩形的子组件绘制，默认 False 不裁剪。
             key: 组件标识键。
         """
-        super().__init__(key=key, child=child, flex=flex, fit=FlexFit.TIGHT)
+        super().__init__(key=key, child=child, flex=flex, fit=FlexFit.TIGHT, clip_content=clip_content)

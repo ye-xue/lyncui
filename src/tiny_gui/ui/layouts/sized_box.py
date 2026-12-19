@@ -5,7 +5,9 @@ SizedBox 布局组件
 from typing import Optional, Tuple
 
 from ...platform.rendering import IGraphicsContext
+from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
+from ._overflow import children_paint_bounds, paint_children
 
 
 class SizedBox(Component):
@@ -26,16 +28,28 @@ class SizedBox(Component):
         SizedBox(width=10)   # 水平间距
     """
 
-    def __init__(self, width: Optional[int] = None, height: Optional[int] = None, child: Optional[Component] = None, key=None):
+    # 默认不裁剪：子组件溢出固定盒子仍绘制；需要裁到盒子范围时显式传 True。
+    clip_content = reactive_attr(default=False, invalidates="repaint")
+
+    def __init__(
+        self,
+        width: Optional[int] = None,
+        height: Optional[int] = None,
+        child: Optional[Component] = None,
+        clip_content: bool = False,
+        key=None,
+    ):
         """
         Args:
             width: 固定宽度（None 表示自适应）
             height: 固定高度（None 表示自适应）
             child: 子组件
+            clip_content: 是否裁剪超出自身布局矩形的子组件绘制，默认 False 不裁剪
         """
         super().__init__(key=key)
         self.preferred_width = width
         self.preferred_height = height
+        self.clip_content = bool(clip_content)
         if child:
             self.add_child(child)
 
@@ -80,6 +94,11 @@ class SizedBox(Component):
         self.width, self.height = constraints.constrain(final_width, final_height)
         return (self.width, self.height)
 
+    def paint_bounds(self) -> Tuple[float, float, float, float]:
+        """绘制边界：不裁剪时并入可见子组件的外溢绘制（AGENTS §18）。"""
+        if self.clip_content:
+            return super().paint_bounds()
+        return children_paint_bounds(self._children, self.width, self.height)
+
     def render(self, context: IGraphicsContext):
-        for child in self._children:
-            child.paint(context)
+        paint_children(self, context)

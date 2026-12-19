@@ -296,6 +296,27 @@ ScrollView(scroll_direction="both", child=large_canvas)
 
 `Stack` 对所有子组件传入相同的约束（Stack 的自身尺寸）。每个子组件独立计算尺寸，`Positioned` 子组件通过 `top/left/right/bottom` 精确定位。
 
+### 裁剪策略：默认不裁，需要时再裁（`clip_content`）
+
+标准布局容器（`Row` / `Column` / `Flexible` / `Expanded` / `Wrap` / `Align` / `Center` / `Padding` / `SizedBox` / `Container` / `Stack`，以及 `Card` 内容区）默认 `clip_content=False`：
+
+- 子组件画到容器布局矩形之外的部分（Button 点击光晕 / 焦点环、Badge 角标、阴影等）原样可见，不会被父容器截断；
+- 容器的 `paint_bounds()` 会并入可见子组件的绘制边界，供视口剔除与分层脏区保守使用；
+- 命中仍由各子组件自身决定，视觉外溢不扩大命中。
+
+需要严格边界（叠放裁到容器矩形、圆角表面对齐等）时显式传 `clip_content=True`：
+
+```python
+Stack(children=[content, overlay], clip_content=True)   # 只裁子组件绘制到 (0, 0, w, h)
+Container(child=child, clip_content=True)                # 不裁自身背景 / 边框 / 阴影
+Card(child=body, clip_content=True)                      # 内容区 Stack 裁剪
+```
+
+- `clip_content` 是纯绘制期开关：运行期切换只请求重绘、不触发重排；裁剪只作用于子组件绘制，容器自身的装饰（阴影 / 边框）不受影响，`ClipRect` / `ClipPath` 效果器不在限制内。
+- `Stack` 的旧参数 / 属性名 `clip_behavior` 保留为等价别名（读写同一存储）；`Card` 也提供同名属性。
+- 滚动视口（`ScrollView` / `ListView` / `GridView` / `SplitterPanel`）与 `ClipRect` / `ClipPath` 始终按其自身语义裁剪，不受此开关影响。窗口客户区仍由系统裁剪。
+- 若希望内容永远不被外层容器裁掉，除设置 `clip_content=False` 外，还需把内容放进覆盖整窗的 `Overlay` / `AnchoredPanel` 浮层条目，或预留足够的内边距让装饰落在容器内。
+
 ### Wrap
 
 `Wrap` 对子组件进行流式布局，当一行放不下时自动换行。支持 `Flexible` / `Expanded` 子组件：行内剩余空间按 `flex` 比例分配，`flex` 子项不额外计入行内 `spacing`（见 `examples/layouts/demo_wrap.py` 的 1:2:1 演示）。

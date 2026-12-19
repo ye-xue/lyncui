@@ -42,6 +42,19 @@ _STATUS_LABELS = {
 }
 
 
+def _union_paint_bounds(
+    a: Tuple[float, float, float, float], b: Tuple[float, float, float, float]
+) -> Tuple[float, float, float, float]:
+    """两个 ``(x, y, w, h)`` 绘制边界的保守外包矩形。"""
+    ax0, ay0, aw, ah = a
+    bx0, by0, bw, bh = b
+    x0 = min(ax0, bx0)
+    y0 = min(ay0, by0)
+    x1 = max(ax0 + aw, bx0 + bw)
+    y1 = max(ay0 + ah, by0 + bh)
+    return (x0, y0, x1 - x0, y1 - y0)
+
+
 def _relative_luminance(color: Color) -> float:
     """WCAG 相对亮度（0..1），用于自定义底色下选择对比文字色。"""
 
@@ -459,43 +472,100 @@ class Badge(Component, Animatable):
         return (self.width, self.height)
 
     def paint_bounds(self) -> Tuple[float, float, float, float]:
-        """绘制边界：布局矩形 ∪ 数字角标矩形 ∪ processing 呼吸环外扩。
+        """绘制边界：布局矩形 ∪ 可见子组件绘制边界 ∪ 角标矩形 ∪ processing 呼吸环。
 
         角标宽高由文本测量决定；此处无法取得渲染上下文（视口剔除必须零渲染依赖），
         用共享估算器 ``estimate_text_width(cjk_ratio=1.0)`` 取保守上界
         （CJK 全角、其余按字号满宽，不小于常规字形实测宽度），并用最近一次 render
-        的实测宽度兜底。zoom 动画回弹峰值 / 呼吸环放大都按命名常量外扩，避免剔除截断。
+        的实测宽度兜底。zoom 回弹峰值 / 呼吸环放大都按命名常量外扩，避免剔除截断。
+
+        覆盖范围（AGENTS §18；只用于视口剔除 / 分层脏区，不扩大命中，也不解除父容器裁剪）：
+
+        - **数字 / 圆点角标**：按 ``render`` 的 zoom 变换（围绕 ``(width - 宽/2, inset)``
+          或圆点中心）取峰值 ``_BADGE_ZOOM_MAX_SCALE``。圆点圆心在布局右上角附近，
+          上半部分画到布局矩形之上，旧实现直接返回布局矩形会漏掉这部分。
+        - **离场 zoom**：``hidden=True`` / ``count=0`` 后到动画结束前仍按离场前记录的
+          旧形态绘制，边界继续按旧形态外扩；动画归零后才收回布局矩形。
+        - **包裹子组件**：可见子组件按自身 ``paint_bounds()`` 外溢（Button 点击光晕 /
+          焦点环、Transform 位移等）并入本组件并集；status 模式同样适用。
         """
+        width = float(self.width)
+        height = float(self.height)
+        bounds: Tuple[float, float, float, float] = (0.0, 0.0, width, height)
+        bounds = _union_paint_bounds(bounds, self._child_paint_bounds())
+
         if self._status is BadgeStatus.PROCESSING:
             # 呼吸环：以状态点圆心为心，最大半径 = dot_size * 2.4 / 2
             dot_size = float(badge_metrics()["dot_size"])
             ring_extent = dot_size * _PROCESSING_RING_MAX_SCALE
             cx = dot_size / 2.0
-            cy = self.height / 2.0
-            x0 = min(0.0, cx - ring_extent / 2.0)
-            y0 = min(0.0, cy - ring_extent / 2.0)
-            x1 = max(float(self.width), cx + ring_extent / 2.0)
-            y1 = max(float(self.height), cy + ring_extent / 2.0)
-            return (x0, y0, x1 - x0, y1 - y0)
+            cy = height / 2.0
+            ring = (
+                min(0.0, cx - ring_extent / 2.0),
+                min(0.0, cy - ring_extent / 2.0),
+                max(width, cx + ring_extent / 2.0),
+                max(height, cy + ring_extent / 2.0),
+            )
+            bounds = _union_paint_bounds(bounds, (ring[0], ring[1], ring[2] - ring[0], ring[3] - ring[1]))
+            return bounds
         if self._status is not None:
-            return super().paint_bounds()
-        if self.hidden or self.dot or self.count <= 0:
-            return super().paint_bounds()
-        text = self._get_display_text()
-        font_size = self.effective_font_size
-        pad = self._badge_padding
-        inset = self._badge_inset
-        base_h = max(float(font_size + pad * 2), float(badge_metrics()["count_size"]))
-        badge_h = base_h * _BADGE_ZOOM_MAX_SCALE
-        text_w = max(estimate_text_width(text, font_size, cjk_ratio=1.0), self._measured_text_width)
-        badge_w = float(max(text_w + pad * 2, base_h)) * _BADGE_ZOOM_MAX_SCALE
-        # 角标矩形：cx = w - badge_w/2 → [w - badge_w/2, w + badge_w/2]
-        #           cy = inset → [inset - badge_h/2, inset + badge_h/2]（dot / count 统一基准）
-        x0 = min(0.0, self.width - badge_w / 2)
-        y0 = min(0.0, inset - badge_h / 2)
-        x1 = max(float(self.width), self.width + badge_w / 2)
-        y1 = max(float(self.height), inset + badge_h / 2)
-        return (x0, y0, x1 - x0, y1 - y0)
+            return bounds
+
+        zoom = max(0.0, self._zoom_value)
+        visible_now = self._badge_content_visible()
+        if visible_now:
+            # 目标可见：当前形态生效（静态、入场 zoom 或已渲染的可见态）。
+            dots = bool(self.dot)
+            text = self._get_display_text()
+            drawn = True
+        elif self._zoom_visible or zoom > 0.0:
+            # 离场 zoom 期间（含 setter 后尚未 render 的过渡态）：render 仍按
+            # _last_visible_* 记录的旧形态绘制，边界必须继续按旧形态外扩。
+            dots = bool(self._last_visible_dot)
+            text = self._last_visible_text
+            drawn = True
+        else:
+            drawn = False
+        if not drawn:
+            return bounds
+
+        # zoom 回弹（easeOutBack, clamp=False）峰值；静态也取峰值做保守外扩。
+        # 离场 tween 从 1→0（负向过冲被 render 的 max(0, zoom) 钳掉），仍取同一
+        # 峰值保证整个离场期间边界不收缩（避免旧帧外溢像素变成脏区盲区）。
+        scale = _BADGE_ZOOM_MAX_SCALE
+        inset = float(self._badge_inset)
+        if dots:
+            dot_size = float(badge_metrics()["dot_size"])
+            cx = width - dot_size / 2.0
+            half = dot_size * scale / 2.0
+            badge_bounds = (cx - half, inset - half, half * 2.0, half * 2.0)
+        else:
+            font_size = self.effective_font_size
+            pad = self._badge_padding
+            base_h = max(float(font_size + pad * 2), float(badge_metrics()["count_size"]))
+            text_w = max(estimate_text_width(text, font_size, cjk_ratio=1.0), self._measured_text_width)
+            base_w = float(max(text_w + pad * 2, base_h))
+            # 与 ``_render_badge`` 同源：未缩放矩形 [cx, cx + base_w] × [inset - h/2, inset + h/2]，
+            # zoom 围绕 (cx, inset) 缩放 → 左= cx，右= cx + base_w*scale（保守取峰值）。
+            cx = width - base_w / 2.0
+            badge_bounds = (
+                cx,
+                inset - base_h * scale / 2.0,
+                base_w * scale,
+                base_h * scale,
+            )
+        return _union_paint_bounds(bounds, badge_bounds)
+
+    def _child_paint_bounds(self) -> Tuple[float, float, float, float]:
+        """可见子组件的绘制边界（换算到本组件局部坐标）；无子组件时为布局矩形占位。
+
+        返回布局矩形而不是空矩形，让调用方并集后至少保留布局范围。
+        """
+        child = self._child
+        if child is None or not child.visible:
+            return (0.0, 0.0, float(self.width), float(self.height))
+        bx, by, bw, bh = child.paint_bounds()
+        return (bx + child.offset_x, by + child.offset_y, bw, bh)
 
     def render(self, context: IGraphicsContext):
         if self._child:

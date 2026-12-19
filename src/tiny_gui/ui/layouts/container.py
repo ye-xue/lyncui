@@ -102,6 +102,9 @@ class Container(Component):
     border_radius: Optional[int] = reactive_attr(default=None, invalidates="repaint")
     constraints: Optional[BoxConstraints] = reactive_attr(default=None, invalidates="layout")
     gradient: Optional[Union[LinearGradient, RadialGradient]] = reactive_attr(default=None, invalidates="repaint")
+    # 默认不裁剪：子组件的光晕 / 焦点环 / 角标可越过容器布局矩形；需要严格裁到
+    # 容器表面内时显式传 ``clip_content=True``（只裁子组件绘制，不裁自身阴影/边框）。
+    clip_content = reactive_attr(default=False, invalidates="repaint")
 
     def __init__(
         self,
@@ -118,6 +121,7 @@ class Container(Component):
         constraints: Optional[BoxConstraints] = None,
         gradient: Optional[Union[LinearGradient, RadialGradient]] = None,
         shadow: Optional[str] = None,
+        clip_content: bool = False,
         key=None,
         **kwargs,
     ):
@@ -139,6 +143,8 @@ class Container(Component):
             gradient: 渐变背景，支持 LinearGradient 和 RadialGradient。
             shadow: 可选表面阴影档位 ``light`` / ``medium`` / ``secondary``；
                 默认 None 不绘制，非法档位抛 ValueError。
+            clip_content: 是否裁剪子组件超出容器布局矩形的绘制，默认 False 不裁剪。
+                只裁子组件（不裁容器自身的背景 / 边框 / 阴影）。
             key: 组件标识键。
             **kwargs: 其他基类参数。
         """
@@ -159,6 +165,7 @@ class Container(Component):
         self.constraints = constraints
         self.gradient = gradient
         self.shadow = shadow
+        self.clip_content = bool(clip_content)
 
         if child:
             self.add_child(child)
@@ -395,8 +402,15 @@ class Container(Component):
                 rect, fill_color=self.bg_color, border_color=None, radius=self.effective_border_radius
             )
 
-        for child in self._children:
-            child.paint(context)
+        if self.clip_content:
+            context.save_clip()
+            context.clip_rect(0, 0, self.width, self.height)
+        try:
+            for child in self._children:
+                child.paint(context)
+        finally:
+            if self.clip_content:
+                context.restore_clip()
 
         # 边框最后画：子组件背景不得覆盖边框（否则圆角处边线会被切断）
         if self.border_width > 0 and self.border_color:
@@ -409,13 +423,23 @@ class Container(Component):
             )
 
     def paint_bounds(self) -> Tuple[float, float, float, float]:
-        """绘制边界：可选阴影越过布局矩形（AGENTS §18，视觉外扩不扩大命中）。"""
+        """绘制边界：自身阴影外扩 ∪（不裁剪时）可见子组件绘制边界（AGENTS §18）。
+
+        ``clip_content=False``（默认）时子组件可溢出容器布局矩形，需要并入本容器的
+        脏区 / 剔除边界；``clip_content=True`` 时子组件绘制被裁到布局矩形内，只保留
+        布局矩形与自身阴影。视觉外扩不扩大命中（红线 3）。
+        """
+        bounds: Tuple[float, float, float, float] = super().paint_bounds()
+        if not self.clip_content:
+            from ._overflow import children_paint_bounds
+
+            bounds = children_paint_bounds(self._children, self.width, self.height)
         if self.shadow is None:
-            return super().paint_bounds()
+            return bounds
         render_width = self.width - self.margin_left - self.margin_right
         render_height = self.height - self.margin_top - self.margin_bottom
         if render_width <= 0 or render_height <= 0:
-            return super().paint_bounds()
+            return bounds
         # 延迟导入：feedback 包会反向依赖布局组件，模块级导入成环
         from ..feedback._shadow import shadow_group_bounds
 
@@ -423,7 +447,7 @@ class Container(Component):
         # 阴影围绕表面（含 margin 内缩）绘制，再与布局矩形并集取保守边界
         sx += self.margin_left
         sy += self.margin_top
-        bx, by, bw, bh = super().paint_bounds()
+        bx, by, bw, bh = bounds
         left = min(bx, sx)
         top = min(by, sy)
         right = max(bx + bw, sx + sw)

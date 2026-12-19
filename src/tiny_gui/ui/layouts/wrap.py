@@ -11,6 +11,7 @@ from ...platform.rendering import IGraphicsContext
 from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
 from ..enums import RunAlignment, WrapAlignment, WrapCrossAlignment, WrapDirection
+from ._overflow import children_paint_bounds, paint_children
 from .flexible import Flexible
 
 INF = float("inf")
@@ -39,6 +40,8 @@ class Wrap(Component):
         default=WrapCrossAlignment.START, invalidates="layout", enum=WrapCrossAlignment
     )
     spacing = reactive_attr(default=0, invalidates="layout")
+    # 默认不裁剪：子组件外溢绘制保留，需要裁到自身布局矩形时显式传 True。
+    clip_content = reactive_attr(default=False, invalidates="repaint")
 
     # run_spacing 保留手写 property：None = 跟随主轴 spacing（行距 ≥ 主轴间距，
     # GUIDE_design §4.9）；显式传 0 仍是「不要行距」的明确选择。
@@ -69,11 +72,14 @@ class Wrap(Component):
         run_alignment: Union[RunAlignment, str] = RunAlignment.START,
         cross_axis_align: Union[WrapCrossAlignment, str] = WrapCrossAlignment.START,
         child: Optional[Component] = None,
+        clip_content: bool = False,
         key=None,
     ):
+        """初始化 Wrap，``clip_content=True`` 时裁剪超出自身布局矩形的子组件绘制（默认不裁）。"""
         super().__init__(key=key)
         # run_spacing setter 相等守卫读取 _run_spacing：super 后、首次赋值前初始化
         self._run_spacing = None
+        self.clip_content = bool(clip_content)
         self.direction = self.convert_enum(direction, WrapDirection)
         self.spacing = spacing
         if run_spacing is not None:
@@ -431,6 +437,11 @@ class Wrap(Component):
             return run_cross - child_cross
         return 0  # START
 
+    def paint_bounds(self) -> Tuple[float, float, float, float]:
+        """绘制边界：不裁剪时并入可见子组件的外溢绘制（AGENTS §18）。"""
+        if self.clip_content:
+            return super().paint_bounds()
+        return children_paint_bounds(self._children, self.width, self.height)
+
     def render(self, context: IGraphicsContext):
-        for child in self._children:
-            child.paint(context)
+        paint_children(self, context)

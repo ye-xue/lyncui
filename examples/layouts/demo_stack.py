@@ -212,16 +212,16 @@ def create_demo_window():
                 ],
             ),
             SizedBox(height=30),
-            # ===== 6. clip_behavior 裁剪行为 =====
-            Text(text="6  clip_behavior 裁剪行为", font_size=18, strong=True),
+            # ===== 6. clip_content 裁剪行为 =====
+            Text(text="6  clip_content 裁剪行为（默认不裁，需要时再裁）", font_size=18, strong=True),
             SizedBox(height=10),
-            Text(text="clip_behavior=True 时裁剪超出 Stack 边界的子组件", color="info", font_size=12),
+            Text(text="clip_content=True 时裁剪超出 Stack 边界的子组件；默认 False 不裁剪", color="info", font_size=12),
             SizedBox(height=15),
             Row(
                 children=[
                     Column(
                         children=[
-                            Text(text="clip_behavior=False（默认）", font_size=12),
+                            Text(text="clip_content=False（默认）", font_size=12),
                             SizedBox(height=5),
                             Container(
                                 width=150,
@@ -238,7 +238,7 @@ def create_demo_window():
                                             left=100,
                                         ),
                                     ],
-                                    clip_behavior=False,
+                                    clip_content=False,
                                 ),
                             ),
                             SizedBox(height=5),
@@ -249,7 +249,7 @@ def create_demo_window():
                     SizedBox(width=20),
                     Column(
                         children=[
-                            Text(text="clip_behavior=True", font_size=12),
+                            Text(text="clip_content=True", font_size=12),
                             SizedBox(height=5),
                             Container(
                                 width=150,
@@ -266,7 +266,7 @@ def create_demo_window():
                                             left=100,
                                         ),
                                     ],
-                                    clip_behavior=True,
+                                    clip_content=True,
                                 ),
                             ),
                             SizedBox(height=5),
@@ -353,7 +353,7 @@ if __name__ == "__main__":
     print("  3. 9 种对齐方式")
     print("  4. 实际应用场景（徽标、Tooltip）")
     print("  5. fit 尺寸策略 (LOOSE / EXPAND)")
-    print("  6. clip_behavior 裁剪行为")
+    print("  6. clip_content 裁剪行为")
     print("  7. Positioned 固定尺寸 (width/height)")
     print()
     print("=" * 60)

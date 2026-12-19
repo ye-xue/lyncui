@@ -59,6 +59,13 @@ return constraints.constrain(total_w, total_h)      # 3. 出口闭合
 - 但若容器自身绘制超出布局矩形（阴影 / 分隔线外扩 / 吸附指示条），**必须**重写 `paint_bounds()`。
 - 对子树施加绘制期变换的容器置 `_allows_subtree_culling = False`。
 
+### 6.1 裁剪策略：默认不裁，需要时再裁（`clip_content`）
+
+- 标准布局容器（`Row` / `Column` / `Flexible` / `Expanded` / `Wrap` / `Align` / `Center` / `Padding` / `SizedBox` / `Container` / `Stack`，以及 `Card` 内容区）默认 `clip_content=False`：子组件的外溢绘制（点击光晕、焦点环、角标、阴影等）原样可见，容器 `paint_bounds()` 并入可见子组件边界（[`_overflow.py`](_overflow.py) 的 `children_paint_bounds` / `paint_children`）。
+- 需要严格边界时显式传 `clip_content=True`：仅把**子组件绘制**裁到容器局部矩形 `(0, 0, width, height)`（`save_clip` / `clip_rect` / `restore_clip` 成对），不裁容器自身的背景 / 边框 / 阴影；此时 `paint_bounds()` 只保留自身矩形（及自身装饰）。
+- `Stack` 的旧名 `clip_behavior` 仍作为参数与 property 别名可用（读写同一存储）；新代码统一用 `clip_content`。`Card` 的 `clip_content=True` 作用于内容区内部 Stack。
+- 命中不随视觉外溢或裁剪扩大；滚动视口（`ScrollView` / `ListView` / `GridView` / `SplitterPanel`）与 `ClipRect` / `ClipPath` 仍按其自身语义裁剪。
+
 ## 7. 效果器的透明代理（effects/ 共用）
 
 包装型组件（`effects/` 的 `_SingleChildEffectBase` 及 `AnimatedProps`）遵循同一条铁律：

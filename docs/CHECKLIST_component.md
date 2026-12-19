@@ -43,6 +43,7 @@
 | 多窗口归属 | 组件归属只走 mount 缓存 + 父链；禁止 active/current window 全局；跨窗口 reparent 报错 | §24 |
 | 导入源 | 值类型（`Rect`/`Color`/`Font`）必须从 `core` 导入；平台接口（`IGraphicsContext`）从 `platform.rendering` 导入 | §20 |
 | 视口剔除 | 布局矩形外绘制的组件（角标/阴影/光晕等）必须重写 `paint_bounds()` 声明溢出；对子树施加绘制期变换的组件置 `_allows_subtree_culling = False` | §18 |
+| 裁剪 vs 剔除 | `paint_bounds()` 只影响剔除与脏区，不解除父容器裁剪；标准布局容器默认不裁剪（`clip_content=False`），需要裁剪时显式 `clip_content=True`，且只裁子组件绘制、不裁自身装饰 | §18 |
 | 语义色纪律 | 语义色只表达状态与意图：主操作唯一（其余 default）、红色仅破坏性操作、同级指标统一字号颜色、禁止装饰性多色 | GUIDE_design §2.1 / AGENTS §6 禁则 |
 | 排版令牌 | 字号只用 5-6 档（禁 11px 等一次性字号）；多行文本行高用 `Text(line_height=...)` / `line_height_*` 令牌；深色表面用 `bg_code`（Console 默认跟随 `bg_container`，边框取 `theme.border`） | GUIDE_design §2.2 / AGENTS §6 禁则 |
 | 紧凑主题 | 尺寸/字号只走 `theme.height_*` / `font_size_*` / `_metrics.py`；`SeedTokens(compact=True)` 切换后组件自动收缩；禁硬编码尺寸 | GUIDE_design §2.7 / AGENTS §6 禁则 |

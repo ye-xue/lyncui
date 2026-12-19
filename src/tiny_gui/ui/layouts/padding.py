@@ -5,8 +5,10 @@ Padding 布局组件
 from typing import Optional, Tuple, Union
 
 from ...platform.rendering import IGraphicsContext
+from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
 from ._insets import deflate_constraints, inflate_size, normalize_insets
+from ._overflow import children_paint_bounds, paint_children
 
 
 class Padding(Component):
@@ -24,17 +26,27 @@ class Padding(Component):
     padding_top: float
     padding_right: float
     padding_bottom: float
+    # 默认不裁剪：子组件溢出 padding 外仍绘制；需要裁到自身布局矩形时显式传 True。
+    clip_content = reactive_attr(default=False, invalidates="repaint")
 
-    def __init__(self, padding: Union[int, Tuple[int, int, int, int]] = 0, child: Optional[Component] = None, key=None):
+    def __init__(
+        self,
+        padding: Union[int, Tuple[int, int, int, int]] = 0,
+        child: Optional[Component] = None,
+        clip_content: bool = False,
+        key=None,
+    ):
         """初始化 Padding。
 
         Args:
             padding: 内边距。传入 int 表示四边均匀，传入 tuple (left,top,right,bottom) 分别指定。
             child: 子组件。
+            clip_content: 是否裁剪超出自身布局矩形的子组件绘制，默认 False 不裁剪。
             key: 组件标识键。
         """
         super().__init__(key=key)
 
+        self.clip_content = bool(clip_content)
         self.padding = padding  # type: ignore[assignment]
 
         if child:
@@ -90,6 +102,11 @@ class Padding(Component):
 
         return constraints.constrain(self.width, self.height)
 
+    def paint_bounds(self) -> Tuple[float, float, float, float]:
+        """绘制边界：不裁剪时并入可见子组件的外溢绘制（AGENTS §18）。"""
+        if self.clip_content:
+            return super().paint_bounds()
+        return children_paint_bounds(self._children, self.width, self.height)
+
     def render(self, context: IGraphicsContext):
-        for child in self._children:
-            child.paint(context)
+        paint_children(self, context)

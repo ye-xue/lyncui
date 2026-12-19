@@ -28,7 +28,7 @@ def layout(self, constraints: Constraints) -> Size:
 - `offset_x/offset_y` 由 `set_bounds_internal()` 在 layout 中设；`x/y` 是绝对坐标惰性缓存，仅 hit-test / 弹层定位 / 事件换算消费。
 - 只覆写 `render()`，**不覆写 `paint()`**——框架的 `paint()` 负责可见性、视口剔除与 `save → translate(offset) → render → restore`。
 - 容器里直接 `child.paint(context)`；**禁止** `child.render(context)`、**禁止**自己 `save/translate/restore`。
-- **超出布局矩形绘制**（阴影 / 角标 / 光晕 / 值文本 / Transform）→ **必须**重写 `paint_bounds()` 返回保守边界；对子树施加绘制期变换的组件置 `_allows_subtree_culling = False`。
+- **超出布局矩形绘制**（阴影 / 角标 / 光晕 / 值文本 / Transform）→ **必须**重写 `paint_bounds()` 返回保守边界；对子树施加绘制期变换的组件置 `_allows_subtree_culling = False`。`paint_bounds()` 只管剔除 / 脏区，不改裁剪；裁剪需显式开关（见 layouts §6.1）。
 - **滚动偏移必须烤进子组件 offset**（layout 阶段），**禁止**新增绘制期平移或 `get_child_offset()`；效果组件同步覆写 `find_component_at()` 保证视觉与命中同源。
 - **树外绘制对象**：绘制前调用 `update_absolute_position(force=True)`，否则滚动后会沿用旧绝对坐标被视口剔除。
 

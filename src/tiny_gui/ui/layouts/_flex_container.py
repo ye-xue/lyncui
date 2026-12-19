@@ -11,6 +11,7 @@ from ...platform.rendering import IGraphicsContext
 from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
 from ..enums import CrossAxisAlignment, FlexFit, MainAxisAlignment, MainAxisSize
+from ._overflow import children_paint_bounds, paint_children
 from .flexible import Flexible
 
 INF = float("inf")
@@ -47,6 +48,9 @@ class _FlexContainer(Component):
     main_axis_align = reactive_attr(default=MainAxisAlignment.START, invalidates="layout", enum=MainAxisAlignment)
     cross_axis_align = reactive_attr(default=CrossAxisAlignment.CENTER, invalidates="layout", enum=CrossAxisAlignment)
     main_axis_size = reactive_attr(default=MainAxisSize.MAX, invalidates="layout", enum=MainAxisSize)
+    # 默认不裁剪：溢出（按钮点击光晕 / 焦点环 / 角标等）照常画到布局矩形外；
+    # 需要严格裁到自身范围时显式传 ``clip_content=True``。
+    clip_content = reactive_attr(default=False, invalidates="repaint")
 
     def __init__(
         self,
@@ -57,6 +61,7 @@ class _FlexContainer(Component):
         spacing: int = 0,
         padding: int = 0,
         child: Optional[Component] = None,
+        clip_content: bool = False,
         key=None,
     ):
         """初始化 _FlexContainer
@@ -69,6 +74,7 @@ class _FlexContainer(Component):
             spacing: 子组件间距
             padding: 内边距
             child: 单个子组件
+            clip_content: 是否裁剪超出自身布局矩形的子组件绘制，默认 False 不裁剪
             key: 组件的可选标识 key
         """
         super().__init__(key=key)
@@ -83,6 +89,7 @@ class _FlexContainer(Component):
         )
         self.spacing = spacing
         self.padding = padding
+        self.clip_content = bool(clip_content)
 
         if children:
             for c in children:
@@ -296,6 +303,14 @@ class _FlexContainer(Component):
             self.width, self.height = constraints.constrain(final_cross, final_main)
         return (self.width, self.height)
 
+    def paint_bounds(self) -> Tuple[float, float, float, float]:
+        """绘制边界：默认不裁剪时并入可见子组件的外溢绘制（AGENTS §18）。
+
+        ``clip_content=True`` 时子组件都被裁到自身布局矩形，直接返回布局矩形。
+        """
+        if self.clip_content:
+            return super().paint_bounds()
+        return children_paint_bounds(self._children, self.width, self.height)
+
     def render(self, context: IGraphicsContext):
-        for child in self._children:
-            child.paint(context)
+        paint_children(self, context)
