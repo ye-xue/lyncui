@@ -243,11 +243,53 @@ def test_fade_opposing_opacity_on_live_context_and_restores_graphics_state(headl
     assert state is not None
     op_old, op_new = state.old_presence.pose.opacity, state.new_presence.pose.opacity
     assert 0.0 < op_old < 1.0 and 0.0 < op_new < 1.0
-    assert 0.0 < op_new < op_old < 1.0  # 旧页作为底图淡出，新页在上盖入
+    assert 0.0 < op_new < op_old < 1.0  # 首段：旧页从 1.0 淡出，新页从 0 同步淡入（新页在上）
     assert old.paint_seen[-1] == pytest.approx(op_old)
     assert state.new_component.paint_seen[-1] == pytest.approx(op_new)
     assert ctx.state_stack_depth == 0
     assert [c["opacity"] for c in ctx.find_calls("set_opacity")] == pytest.approx([op_old, op_new])
+
+
+def test_fade_old_page_fades_out_while_new_page_fades_in_same_duration_overlay(headless_runner):
+    """文档契约：旧页淡出、新页淡入同时进行，叠加绘制（新页在上），两端同一时长。"""
+    router, view, win, runner = _setup(headless_runner, mode="fade")
+    old = view.current_component
+    assert router.push("/b")
+    runner.pump_frame()
+    state = view._transition_state
+    assert state is not None and state.started
+    new = state.new_component
+    old_opacities, new_opacities = [state.old_presence.pose.opacity], [state.new_presence.pose.opacity]
+    assert old_opacities == [1.0] and new_opacities == [0.0]
+    assert state.old_presence.animation_controller.duration == pytest.approx(
+        state.new_presence.animation_controller.duration
+    )
+    assert state.old_presence.animation_controller.duration == pytest.approx(motion_duration("base"))
+    painted_pairs = []
+    for _ in range(12):
+        ctx = _step(win, runner, 0.02)
+        current = view._transition_state
+        if current is None:
+            break
+        pair = [c["opacity"] for c in ctx.find_calls("set_opacity")]
+        assert len(pair) == 2  # 两端都在绘制：先旧页、后新页（新页在上）
+        painted_pairs.append((pair[0], pair[1]))
+        old_opacities.append(current.old_presence.pose.opacity)
+        new_opacities.append(current.new_presence.pose.opacity)
+        assert old.paint_seen[-1] == pytest.approx(pair[0])
+        assert new.paint_seen[-1] == pytest.approx(pair[1])
+    assert len(painted_pairs) >= 2
+    # 旧页严格递减向 0，新页严格递增向 1；不是旧页静止不透明垫底。
+    assert all(b <= a for a, b in zip(old_opacities, old_opacities[1:]))
+    assert all(b >= a for a, b in zip(new_opacities, new_opacities[1:]))
+    assert old_opacities[-1] < old_opacities[0] and new_opacities[-1] > new_opacities[0]
+    mid_old, mid_new = painted_pairs[len(painted_pairs) // 2]
+    assert 0.0 < mid_old < 1.0 and 0.0 < mid_new < 1.0
+    _settle(win, runner)
+    assert view._transition_state is None and view._children == [new]
+    assert not old._is_mounted and new._is_mounted
+    ctx = _step(win, runner)
+    assert ctx.find_calls("set_opacity") == [] and new.paint_seen[-1] == 1.0
 
 
 @pytest.mark.parametrize("mode,old_vec,new_vec", [
