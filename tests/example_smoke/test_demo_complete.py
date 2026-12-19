@@ -34,6 +34,7 @@ from tiny_gui.ui import (
     ListView,
     Menu,
     RouterView,
+    RouteTransition,
     Text,
     motion_tier,
     set_motion_tier,
@@ -117,6 +118,8 @@ def demo():
         window.demo_state.router.push(path)
         window.event_loop.process_events()
         runner.pump_frame()
+        # 路由切换带动画：推进到落位后，页面才回到最终绘制位置供后续交互。
+        _settle(window, runner)
         page = router_view.current_component
         assert page is not None, f"路由 {path} 未渲染页面"
         return page
@@ -243,10 +246,108 @@ def test_clicking_capability_card_navigates_to_its_page(demo):
     _click(runner, first_card)
     window.event_loop.process_events()
     runner.pump_frame()
+    _settle(window, runner)
 
     router_view = _find(window, RouterView)[0]
     assert isinstance(router_view.current_component, demo_complete.LayoutPage)
     assert any("[路由] 切换 → /layout" in line for line in _log_texts(window))
+
+
+# ============================================================================
+# 路由切换动画
+# ============================================================================
+
+
+def test_demo_route_view_enables_builtin_slide_transition(demo):
+    window, _, _ = demo
+    router_view = _find(window, RouterView)[0]
+    assert router_view.transition is RouteTransition.SLIDE_LEFT
+    # 首屏不播过渡：初始路由已静止落位，没有遗留动画。
+    assert isinstance(router_view.current_component, demo_complete.OverviewPage)
+    assert router_view._transition_state is None
+    assert window.animation_manager.get_active_count() == 0
+
+
+def test_demo_route_switch_slides_pages_then_unmounts_old_page(demo):
+    """真实导航：旧页向左退场、新页从右侧滑入；逐帧只重绘，收尾后只保留新页。"""
+    window, runner, _ = demo
+    router_view = _find(window, RouterView)[0]
+    old = router_view.current_component
+    assert isinstance(old, demo_complete.OverviewPage)
+    old_layout_calls = []
+    original_old_layout = old.layout
+
+    def counting_old_layout(constraints):
+        old_layout_calls.append(constraints)
+        return original_old_layout(constraints)
+
+    old.layout = counting_old_layout  # type: ignore[method-assign]
+
+    window.demo_state.router.push("/layout")
+    window.event_loop.process_events()
+    runner.pump_frame()
+
+    new = router_view.current_component
+    assert isinstance(new, demo_complete.LayoutPage)
+    state = router_view._transition_state
+    assert state is not None and state.started
+    assert state.old_component is old and state.new_component is new
+    assert old._is_mounted and old._inert and old in router_view._children
+    assert new._is_mounted and not new._inert
+    assert window.animation_manager.get_active_count() == 2
+    # 起点：旧页尚在静止位，新页位于视图右侧之外。
+    assert state.old_presence.pose.dx == pytest.approx(0.0)
+    assert state.new_presence.pose.dx == pytest.approx(router_view.width)
+    new_layout_calls = []
+    original_new_layout = new.layout
+
+    def counting_new_layout(constraints):
+        new_layout_calls.append(constraints)
+        return original_new_layout(constraints)
+
+    new.layout = counting_new_layout  # type: ignore[method-assign]
+
+    for _ in range(3):
+        window.animation_manager._process_frame(1.0 / 60.0)
+        runner.pump_frame()
+        state = router_view._transition_state
+        assert state is not None, "三帧后过渡应仍在进行"
+        old_dx = state.old_presence.pose.dx
+        new_dx = state.new_presence.pose.dx
+        assert -router_view.width < old_dx < 0.0, "旧页应向左退出"
+        assert 0.0 < new_dx < router_view.width, "新页应从右侧向静止位靠近"
+        # 动画帧只改绘制期位移：两端页面不重新布局。
+        assert old_layout_calls == [] and new_layout_calls == []
+
+    _settle(window, runner)
+    assert router_view._transition_state is None
+    assert router_view._children == [new]
+    assert isinstance(router_view.current_component, demo_complete.LayoutPage)
+    assert not old._is_mounted and new._is_mounted and not new._inert
+    assert window.animation_manager.get_active_count() == 0
+    assert old_layout_calls == [] and new_layout_calls == []
+    assert not window._needs_layout
+
+
+@pytest.mark.parametrize("tier", ["reduced", "off"])
+def test_demo_route_switch_without_motion_replaces_page_immediately(demo, tier):
+    """动效档位 reduced / off：不注册动画帧，直接替换到终态。"""
+    window, runner, _ = demo
+    router_view = _find(window, RouterView)[0]
+    old = router_view.current_component
+    set_motion_tier(tier)
+
+    window.demo_state.router.push("/layout")
+    window.event_loop.process_events()
+    runner.pump_frame()
+
+    new = router_view.current_component
+    assert isinstance(new, demo_complete.LayoutPage)
+    assert router_view._transition_state is None
+    assert router_view._children == [new]
+    assert not old._is_mounted and new._is_mounted
+    assert window.animation_manager.get_active_count() == 0
+    assert new.width > 0 and new.height > 0
 
 
 # ============================================================================

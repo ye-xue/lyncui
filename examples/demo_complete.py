@@ -32,7 +32,9 @@ Tiny GUI 大概支持什么。
 - 标题栏主题按钮在亮色 / 暗色之间实时切换；自绘表面通过读取主题令牌跟随变化。
 - 标题栏最大化 / 还原按钮随窗口状态在内置的方框 / 叠框图标之间切换。
 - 每个能力域一页，全部由真实组件构成；首页卡片、左侧菜单、路由视图均由本文件
-  统一组织。运行：``python examples/demo_complete.py``。
+  统一组织。路由切换使用 ``RouterView`` 内置的 ``slide_left`` 过渡：旧页向左退场、
+  新页从右侧进入，``router.back()`` 自动反向；时长与曲线读取主题动效令牌，动效档位
+  为 ``reduced`` / ``off`` 时同步替换。运行：``python examples/demo_complete.py``。
 """
 
 from dataclasses import replace
@@ -2836,7 +2838,9 @@ def _build_titlebar(state: DemoState) -> DragArea:
 def _build_main_window(state: DemoState, app: Optional[App] = None) -> Window:
     router = Router()
     state.router = router
-    router_view = RouterView()
+    # 页面切换过渡：旧页向左退场、新页从右侧进入（back 自动反向）；只影响路由视图，
+    # 标题栏与左侧菜单保持静止。动效档位 reduced / off 时由 RouterView 自动降级为同步替换。
+    router_view = RouterView(transition="slide_left")
 
     def on_navigate(record: Any) -> None:
         state.log(f"[路由] 切换 → {record.path}", bold=True, type="primary")
