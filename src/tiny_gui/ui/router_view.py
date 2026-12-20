@@ -11,8 +11,11 @@
 - ``"slide_right"`` / ``"slide_up"`` / ``"slide_down"``：同方向镜像 / 纵向。
 
 过渡由 ``Presence``（主题时长 / 曲线、收尾回调、动效降级）驱动，默认时长读
-``duration_base``。动画帧只修改绘制期 opacity / 位移并 ``request_repaint()``，
-绝不 ``request_layout()``；滑动裁剪在本视图矩形内，不依赖子页面的 clip。
+``duration_base``。两端共用启动时主题的 ``easing_default``：同一条曲线、同向
+进度，旧页已滑出的宽度始终等于新页尚未进入的宽度，避免分别缓动造成叠页 / 空洞。
+动画帧只修改绘制期 opacity / 位移并 ``request_repaint()``，绝不
+``request_layout()``；滑动裁剪在本视图矩形内，不依赖子页面的 clip；完全在视图
+之外的页面不进入绘制。
 旧页在退场期间仍挂载、仍绘制，但对鼠标 / 悬停 / 焦点 / 键盘交互不可见
 （inert）；页面名下的浮层在退场开始时即撤下，旧页本身在退场收尾后才卸载。
 新导航会先立即收尾仍在退场的旧页，再从当前页重新开始过渡。
@@ -29,7 +32,7 @@ from ..core.logger import logger
 from ._presence import Presence
 from .core import BoxConstraints, Component
 from .enums import RouteTransition
-from .motion import animation_manager_of, motion_direction, motion_duration, should_animate
+from .motion import animation_manager_of, motion_curve, motion_direction, motion_duration, should_animate
 from .overlay._motion import VISIBLE_POSE, OverlayPose
 
 __all__ = ["RouterView"]
@@ -45,6 +48,7 @@ class _PageTransitionState:
         "old_presence",
         "new_presence",
         "started",
+        "clip_bounds",
     )
 
     def __init__(
@@ -62,6 +66,9 @@ class _PageTransitionState:
         self.new_presence = new_presence
         # False = 已创建等待首次 layout 取得两端尺寸；True = Presence 已启动
         self.started = old_presence is not None and new_presence is not None
+        # 过渡开始时的裁剪框（RouterView 已分配矩形，局部坐标）。
+        # 页面内部重排可能回写 RouterView 的字段；动画期间位移 / 裁剪不能漂移。
+        self.clip_bounds: Optional[Tuple[float, float]] = None
 
 
 _SLIDE_VECTORS: Dict[RouteTransition, Tuple[float, float]] = {
@@ -343,9 +350,10 @@ class RouterView(Component):
         return (0.0, 0.0)
 
     def paint_bounds(self) -> Tuple[float, float, float, float]:
-        """过渡时页面被绘制期平移：返回两端姿态的保守并集（局部坐标）。"""
+        """过渡时返回两端姿态的保守并集（覆盖绘制期平移；裁外部分不参与绘制）。"""
         state = self._transition_state
         if state is not None and state.started and state.old_presence is not None and state.new_presence is not None:
+            clip_w, clip_h = state.clip_bounds if state.clip_bounds is not None else (self.width, self.height)
             boxes = []
             for page, pose in (
                 (state.old_component, state.old_presence.pose),
@@ -353,7 +361,14 @@ class RouterView(Component):
             ):
                 if page is None or pose.opacity <= 0.0:
                     continue
-                boxes.append((pose.dx, pose.dy, page.width, page.height))
+                # 与渲染同源：两端按视图矩形定位并在该矩形裁剪，与子页自报尺寸无关。
+                # 只保留裁剪框以内的覆盖，避免滑动首尾让脏区扩成视图宽的倍数。
+                left = max(0.0, pose.dx)
+                top = max(0.0, pose.dy)
+                right = min(clip_w, pose.dx + clip_w)
+                bottom = min(clip_h, pose.dy + clip_h)
+                if right > left and bottom > top:
+                    boxes.append((left, top, right - left, bottom - top))
             if boxes:
                 min_x = min(box[0] for box in boxes)
                 min_y = min(box[1] for box in boxes)
@@ -708,19 +723,27 @@ class RouterView(Component):
         if old is None or new is None:
             self._settle_transition()
             return
-        old_hidden, new_hidden = _transition_poses(
-            state.mode, (old.width, old.height), (new.width, new.height)
-        )
+        # 两端统一用 RouterView 本帧分配到的布局矩形。子页的自定义 layout 可能
+        # 只上报 preferred 尺寸，不应反过来决定剪切口的宽度 / 位移距离。
+        extent = state.clip_bounds if state.clip_bounds is not None else (self.width, self.height)
+        old_hidden, new_hidden = _transition_poses(state.mode, extent, extent)
+        # 对齐 Flutter 的 DualTransitionBuilder：两个子页只是同一条主进度的不同表现，
+        # 不各自套一套 enter / leave 缓动。两端同帧启动、同时长，同一条进度曲线使
+        # 滑动接缝严格相邻（等宽时无重叠 / 缝隙），也让淡出与淡入互补。
+        # 曲线只在启动期解析；过渡中切换主题不会把两端换到不同的曲线上。
+        curve = motion_curve("default")
         old_presence = Presence(
             self,
             hidden=old_hidden,
             duration=self.TRANSITION_DURATION,
+            leave_curve=curve,
             initial_present=True,
         )
         new_presence = Presence(
             self,
             hidden=new_hidden,
             duration=self.TRANSITION_DURATION,
+            enter_curve=curve,
             initial_present=False,
         )
         state.old_presence = old_presence
@@ -890,6 +913,7 @@ class RouterView(Component):
                 new_w, new_h = state.new_component.layout(constraints)
                 state.new_component.set_bounds_internal(0, 0, new_w, new_h)
                 self.width, self.height = constraints.constrain(new_w, new_h)
+                state.clip_bounds = (self.width, self.height)
             self._begin_transition(state)
             return (self.width, self.height)
 
@@ -921,8 +945,9 @@ class RouterView(Component):
             if old is None or new is None:
                 self._settle_transition()
             else:
+                clip = state.clip_bounds if state.clip_bounds is not None else (self.width, self.height)
                 context.save_clip()
-                context.clip_rect(0.0, 0.0, self.width, self.height)
+                context.clip_rect(0.0, 0.0, clip[0], clip[1])
                 try:
                     self._paint_page(context, old, old_pose)
                     self._paint_page(context, new, new_pose)
@@ -932,10 +957,22 @@ class RouterView(Component):
         if isinstance(self.current_component, Component):
             self.current_component.paint(context)
 
-    @staticmethod
-    def _paint_page(context, page: Component, pose: OverlayPose) -> None:
+    def _paint_page(self, context, page: Component, pose: OverlayPose) -> None:
         """在 RouterView 局部坐标中绘制单页（绘制期 opacity / 平移，不改布局）。"""
         if pose.opacity <= 0.0:
+            return
+        # 页面与视图矩形的交集为空：只跳过绘制，不卸载页面、不缩小 paint_bounds，
+        # 也不改变命中 / 生命周期。滑动起点的新页、终点已移出视口的旧页均属此类。
+        # 两页均按过渡开始时的 RouterView 矩形定位 / 裁剪，不读取子页或视图当前
+        # width/height，避免把已进入的窄页误剔除，或把画外的新页仍送去绘制。
+        state = self._transition_state
+        clip_w, clip_h = state.clip_bounds if state is not None and state.clip_bounds is not None else (self.width, self.height)
+        if (
+            pose.dx >= clip_w
+            or pose.dy >= clip_h
+            or pose.dx + clip_w <= 0.0
+            or pose.dy + clip_h <= 0.0
+        ):
             return
         owned_state = False
         if pose.opacity < 1.0:

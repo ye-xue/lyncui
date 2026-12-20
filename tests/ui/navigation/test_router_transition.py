@@ -23,7 +23,7 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.motion import motion_direction, motion_duration, reset_motion_state, set_motion_tier
+from tiny_gui.ui.motion import motion_curve, motion_direction, motion_duration, reset_motion_state, set_motion_tier
 
 
 @pytest.fixture(autouse=True)
@@ -292,6 +292,102 @@ def test_fade_old_page_fades_out_while_new_page_fades_in_same_duration_overlay(h
     assert ctx.find_calls("set_opacity") == [] and new.paint_seen[-1] == 1.0
 
 
+@pytest.mark.parametrize("mode", [RouteTransition.FADE, RouteTransition.SLIDE_LEFT, RouteTransition.SLIDE_UP])
+def test_route_transition_drives_both_pages_with_same_theme_curve_and_complementary_phase(headless_runner, mode):
+    """两端共享主题 easing_default，而不是旧的 leave / enter 两套缓动。"""
+    router, view, win, runner = _setup(headless_runner, mode=mode, width=240, height=180)
+    old = view.current_component
+    assert router.push("/b")
+    runner.pump_frame()
+    state = view._transition_state
+    assert state is not None and state.started
+    new = state.new_component
+    curve = motion_curve("default")
+    horizontal = mode is RouteTransition.SLIDE_LEFT
+    for seconds in (0.02, 0.03, 0.04):
+        _step(win, runner, seconds)
+        linear = state.new_presence.animation_controller.value
+        assert 0.0 < linear < 1.0
+        eased = curve.transform(linear)
+        assert eased != pytest.approx(linear, abs=1e-4)
+        assert state.new_presence.progress == pytest.approx(eased)
+        assert state.old_presence.progress == pytest.approx(1.0 - eased)
+        assert state.old_presence.animation_controller.value == pytest.approx(linear)
+        if mode is RouteTransition.FADE:
+            assert old.paint_seen[-1] + new.paint_seen[-1] == pytest.approx(1.0)
+            assert state.old_presence.pose.opacity == pytest.approx(1.0 - eased)
+            assert state.new_presence.pose.opacity == pytest.approx(eased)
+        elif horizontal:
+            # 前进滑动：旧页已离开的部分与新页尚空出的部分相等，两页在接缝处刚好相邻。
+            assert new.paint_bounds() == (0.0, 0.0, view.width, view.height)
+            assert old.width + state.old_presence.pose.dx == pytest.approx(state.new_presence.pose.dx)
+            assert 0.0 < state.new_presence.pose.dx < view.width
+            assert state.old_presence.pose.dx == pytest.approx(-view.width * eased)
+            assert state.new_presence.pose.dx == pytest.approx(view.width * (1.0 - eased))
+        else:
+            assert old.height + state.old_presence.pose.dy == pytest.approx(state.new_presence.pose.dy)
+            assert 0.0 < state.new_presence.pose.dy < view.height
+            assert state.old_presence.pose.dy == pytest.approx(-view.height * eased)
+            assert state.new_presence.pose.dy == pytest.approx(view.height * (1.0 - eased))
+    _settle(win, runner)
+    assert view._transition_state is None and view._children == [new] and not old._is_mounted
+
+
+def test_route_transition_reads_theme_easing_default_when_it_starts(headless_runner):
+    from tiny_gui.theme import SeedTokens, Theme, theme_manager
+
+    previous = theme_manager.current_theme.name
+    try:
+        theme_manager.register(Theme(SeedTokens(name="router-curve-check", overrides={
+            "duration_base": 0.4,
+            "easing_default": "cubic-bezier(0.1, 0.8, 0.2, 1)",
+        })))
+        theme_manager.set_theme("router-curve-check")
+        router, view, win, runner = _setup(headless_runner, mode="slide_left", width=240, height=160)
+        router.push("/b")
+        runner.pump_frame()
+        state = view._transition_state
+        assert state is not None and state.started
+        _step(win, runner, 0.1)
+        # AnimationManager 对单帧 delta 有 1/15 秒防跳帧钳制：0.1 秒只推进 0.0667 秒。
+        controller = state.new_presence.animation_controller
+        expected = motion_curve("default").transform(controller.value)
+        assert 0.0 < controller.value < 0.25 and expected > 0.5  # 快启动曲线，区别于默认的慢启动。
+        assert state.old_presence.progress == pytest.approx(1.0 - expected)
+        assert state.new_presence.progress == pytest.approx(expected)
+        assert state.new_presence.pose.dx == pytest.approx(view.width * (1.0 - expected))
+        _settle(win, runner, limit=60)
+        assert view._transition_state is None
+    finally:
+        theme_manager.set_theme(previous)
+
+
+@pytest.mark.parametrize("mode", [
+    RouteTransition.SLIDE_LEFT, RouteTransition.SLIDE_RIGHT,
+    RouteTransition.SLIDE_UP, RouteTransition.SLIDE_DOWN,
+])
+def test_slide_start_frame_skips_incoming_page_paint_while_it_is_fully_outside_view(headless_runner, mode):
+    router, view, win, runner = _setup(headless_runner, mode=mode, width=240, height=180)
+    old = view.current_component
+    old_renders = old.renders
+    assert router.push("/b")
+    runner.pump_frame()
+    state = view._transition_state
+    assert state is not None and state.started
+    new = state.new_component
+    # 新页已挂载、已布局、有有效 paint_bounds，但本帧完全在裁剪区之外，不绘制子树。
+    assert new._is_mounted and new.width == pytest.approx(view.width) and new.height == pytest.approx(view.height)
+    assert new.paint_bounds() == (0.0, 0.0, new.width, new.height)
+    assert new.renders == 0 and old.renders == old_renders + 1
+    assert state.old_presence.pose.opacity == 1.0 and state.new_presence.pose.opacity == 1.0
+    # 下一帧新页进入可见区域后正常绘制，而非被永久剔除。
+    _step(win, runner, 0.04)
+    assert new.renders == 1 and new.paint_seen[-1] == 1.0
+    assert state.started and view._children == [old, new]
+    _settle(win, runner)
+    assert view._transition_state is None and view._children == [new] and not old._is_mounted
+
+
 @pytest.mark.parametrize("mode,old_vec,new_vec", [
     (RouteTransition.SLIDE_RIGHT, (1, 0), (-1, 0)),
     (RouteTransition.SLIDE_UP, (0, -1), (0, 1)),
@@ -366,12 +462,21 @@ def test_paint_bounds_cover_both_sliding_pages_and_stop_claiming_subtree_culling
     router.push("/b")
     runner.pump_frame()
     bounds = view.paint_bounds()
-    # 滑动使用视图宽度（当页面窄于视图时仍为视图宽）。
+    # 启动帧：旧页占满视图，新页完全在裁剪外，不把脏区扩到视图之外。
     state = view._transition_state
     assert state is not None and state.started
-    assert bounds[0] == pytest.approx(0.0) and bounds[2] == pytest.approx(2 * view.width)
-    assert bounds[1] == 0.0 and bounds[3] == pytest.approx(view.height)
+    assert bounds == pytest.approx((0.0, 0.0, view.width, view.height))
     assert view._allows_subtree_culling is False
+    # 中途：两个位移后的可见区域都被覆盖，并集始终留在视图裁剪框内。
+    _step(win, runner, 0.05)
+    old_pose, new_pose = state.old_presence.pose, state.new_presence.pose
+    bx, by, bw, bh = view.paint_bounds()
+    assert bx == pytest.approx(max(0.0, old_pose.dx))
+    assert by == 0.0
+    assert bx + bw == pytest.approx(min(view.width, new_pose.dx + view.width))
+    assert bh == pytest.approx(view.height)
+    assert 0.0 <= bx < bx + bw <= view.width
+    # 落位后恢复布局边界。
     _settle(win, runner)
     assert view._allows_subtree_culling is True
     assert view.paint_bounds() == (0.0, 0.0, view.width, view.height)
@@ -679,9 +784,15 @@ def test_nested_child_only_routes_keep_shell_instance_and_animate_inner_only(hea
     assert view._transition_state is None and a._inert
     assert win.animation_manager.get_active_count() == 2
     # 内层过渡的退出 / 进入独立绘制，父工具栏不受影响。
+    # 内层页按外壳 240px 宽度平移；探针自身仅 100px，旧按 100px 平移或剔除会错位。
+    # 启动帧已推进极小的实际 delta，新页已进入视口少许，也会被绘制。
+    dx = state.new_presence.pose.dx
+    assert 0.0 < 240.0 - dx < 1.0
     ctx = _step(win, runner, 0.04)
-    assert ctx.state_stack_depth == 0 and ctx.clip_stack_depth == 0
     assert a.renders > 0 and b.renders > 0 and a._inert and not b._inert
+    assert ctx.state_stack_depth == 0 and ctx.clip_stack_depth == 0
+    clip = ctx.find_calls("clip_rect")[-1]
+    assert (clip["w"], clip["h"]) == (pytest.approx(240.0), pytest.approx(160.0))
     _settle(win, runner)
     assert inner._transition_state is None and inner.current_component is b and not a._is_mounted
     # 父级整体切换仍播放外层 fade，并把旧外壳连同内页一起真正卸载。
