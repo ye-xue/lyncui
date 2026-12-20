@@ -1,27 +1,12 @@
 # Tiny GUI
 
 > 基于 Ant Design v6 风格的现代化 Python GUI 框架<br>
-> **版本：** 0.22.2<br>
-> **最后校验：** 2026-12-17（tiny_gui 0.22.2；Form / FormItem `label_width="auto"` 自动最宽标签；左侧标签模式按 antd control-input 语义统一主控件垂直对齐；全量输入组件演示重写）
+> **版本：** 0.23.0<br>
+> **最后校验：** 2026-12-20（tiny_gui 0.23.0；`RouterView` 内置 fade / 四向滑动路由过渡、公共 `CloseButton` 统一关闭件、布局默认不裁子组件并提供 `clip_content` 按需裁剪；综合演示升级为单窗口锚定日志与自绘标题栏）
 
 ![Tiny GUI 综合演示效果：能力全景首页](https://raw.githubusercontent.com/ye-xue/tiny_gui/main/docs/images/demo_complete.png)
 
 > 上图来自 `examples/demo_complete.py` 的真实运行截图：自绘标题栏、能力地图、左侧导航、主题切换与实时日志浮层均可在同一窗口中交互体验。运行命令：`python examples/demo_complete.py`。
-
-> 🚨 **0.8 / 0.9 / 0.10 / 0.11 / 0.12 / 0.14 / 0.16 / 0.17 / 0.20 / 0.22 是破坏性版本**：
-> - **0.8**：旧浮层栈 / 管理器公开面已删除，Dialog 单组件化，`Message` / `Notification` 改为窗口服务。升级前请阅读 [MIGRATION_0.8.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.8.md)。
-> - **0.9**：默认视觉切换到 Ant Design v6，主题 token 改为四层模型（Seed → Map → Alias → Component）。升级前请阅读 [MIGRATION_0.9.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.9.md)。
-> - **0.10**：新增 `App` 多窗口运行时；`Window.close()` 不再停止进程循环；删除 `get_current_window()` / `set_current_window()`。升级前请阅读 [MIGRATION_0.10.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.10.md)。
-> - **0.11**：公共接口向 Ant Design 语义收敛（`disabled`、`medium`、领域枚举、原生 `Event` 回调、稳定 key、`Table` / `Modal` / `ModalMask` / `Spin` / `Empty` 命名）。升级前请阅读 [MIGRATION_0.11.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.11.md)。
-> - **0.12**：布局词汇向 Ant Design 收敛：`Row` / `Col` 改为 24 栅格，`Column` 删除（改用 `HBox` / `VBox`），新增 `gutter` / `span` / `offset` / 响应式断点。升级前请阅读 [MIGRATION_0.12.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.12.md)。
-> - **0.13**：AntD 6 公共 API 收口：Dropdown / Form / Table / Tabs / Modal / Select / Radio / Card / Collapse / Button 的命名与结构对齐，补齐 Upload / Sider / Drawer / Progress / Notification 等常用能力。升级前请阅读 [MIGRATION_0.13.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.13.md)。
-> - **0.14**：布局词汇恢复 Flutter 语义：删除 AntD 栅格 / 布局（`Row` / `Col` 24 栅格、`Flex`、`Space`、`Layout` / `Header` / `Sider` / `Content` / `Footer`），`HBox` / `VBox` 改回 `Row` / `Column`；Form 的 24 栅格改为 `label_width`。升级前请阅读 [MIGRATION_0.14.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.14.md)。
-> - **0.16**：`DateTimePicker` 删除，并入 `DatePicker(show_time=True)`；DatePicker / TimePicker 面板视觉对齐 antd（276 宽月历、24×24 方块格子、time 列 56×28、footer、阴影、8px 圆角）；TimePicker 新增 `need_confirm` / `show_now`。升级前请阅读 [MIGRATION_0.16.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.16.md)。
-> - **0.17**：移除顶层 `Match` 导出，控制流 `Switch` / `Match` 统一从 `tiny_gui.ui.control_flow` 成对导入（顶层 `Switch` 仍为表单开关）。升级前请阅读 [MIGRATION_0.17.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.17.md)。
-> - **0.20**：`Menu.on_click` 由原生 `Event` 回调改为 antd `onClick` 的 `info` 字典载荷；组件动效默认开启（尊重系统 reduced-motion，可用 `set_motion_tier("off")` 关闭）。升级前请阅读 [MIGRATION_0.20.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.20.md)。
-> - **0.22**：删除静态拖拽区 `Window.set_drag_region()` / `clear_drag_region()`（`WM_NCHITTEST` 返回 `HTCAPTION` 会吞掉盖在标题栏上的浮层事件），改用 `tiny_gui.ui.DragArea` 事件期拖拽；移除全部第三方品牌图标（71 个，含 17 个公开工厂函数），需要品牌标识改用 `Icon(svg=...)`。升级前请阅读 [MIGRATION_0.22.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.22.md)。
-
-> 📦 **0.21 非破坏性升级**：ComponentToken 全量铺开（全部 metrics / 颜色 schema 可经 `components` 覆盖）、raw style 颜色接受主题 token 名、与 `ant.design/design.md` 对账后的默认内边距 / 圆角 / 缓动曲线调整。无需改代码，行为与默认外观变化见 [MIGRATION_0.21.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.21.md)。
 
 > ⚠️ **平台支持：** 当前仅支持 **Windows 7+**（Windows 8.1+ 默认 DirectComposition 分层合成，Win7 回退 Direct2D 硬件加速）。平台抽象层（`ISystem` / `IWindow` / `IRenderer`）已就绪，但暂无 macOS / Linux 后端实现。详见 [平台支持现状](#-平台支持现状)。
 
@@ -351,8 +336,6 @@ if __name__ == "__main__":
 | Positioned | Stack 内绝对定位 | `Stack(children=[Positioned(left=10, top=10, child=Badge(...))])` |
 | LayoutBuilder | 按父约束构建子树（Flutter LayoutBuilder） | `LayoutBuilder(builder=lambda c: Row(...) if c.max_width >= 768 else Column(...))` |
 
-> 0.14 起布局词汇为 Flutter 语义（`Row` / `Column` / `Wrap` / `Stack` / `Align` …）；AntD 栅格与布局（`Col` / `Flex` / `Space` / `Layout` 族）已删除，见 [MIGRATION_0.14.md](docs/MIGRATION_0.14.md)。
-
 ### 反馈组件 (feedback/)
 
 | 组件 | 用途 | 示例 |
@@ -420,7 +403,7 @@ if __name__ == "__main__":
 
 > 💡 配合 `create_signal(list)` 使用：`set_todos(todos() + [item])` 构造新列表触发更新。For 自动响应信号变化。
 > 控制流 `Switch` 与 `Match` 从 `tiny_gui.ui.control_flow` 导入；顶层 `tiny_gui.Switch`
-> 与 `tiny_gui.ui.Switch` 都是表单开关（0.11 起）。
+> 与 `tiny_gui.ui.Switch` 都是表单开关。
 
 ### 浮层 / 系统组件
 
@@ -577,7 +560,7 @@ ThemeScope(theme=brand, child=lambda: Page())     # 只影响 Page 子树
 
 ### 组件领域枚举 ⭐
 
-0.11 起组件按语义使用领域枚举，不再共用一个 `ComponentType`：
+组件按语义使用领域枚举：
 
 ```python
 from tiny_gui.ui import Button, Tag, Text, ButtonType, ButtonColor, TextType
@@ -1286,16 +1269,6 @@ tiny_gui/
 ├── docs/                  # 文档
 │   ├── GUIDE_*.md         # 完整指南（详细教程）
 │   ├── CHEATSHEET_*.md    # 速查表（快速参考）
-│   ├── MIGRATION_0.8.md   # 0.7 → 0.8 迁移指南
-│   ├── MIGRATION_0.9.md   # 0.8 → 0.9 主题迁移指南
-│   ├── MIGRATION_0.10.md  # 0.9 → 0.10 App 多窗口迁移指南
-│   ├── MIGRATION_0.11.md  # 0.10 → 0.11 Ant Design 语义迁移指南
-│   ├── MIGRATION_0.12.md  # 0.11 → 0.12 布局词汇收敛（Row/Col 栅格）
-│   ├── MIGRATION_0.13.md  # 0.12 → 0.13 AntD 6 公共 API 收口
-│   ├── MIGRATION_0.14.md  # 0.13 → 0.14 布局词汇恢复 Flutter 语义
-│   ├── MIGRATION_0.20.md  # 0.19 → 0.20 动效体系与 Menu 交互对齐
-│   ├── MIGRATION_0.21.md  # 0.20 → 0.21 ComponentToken 全量铺开
-│   ├── MIGRATION_0.22.md  # 0.21 → 0.22 拖拽区改为事件期（DragArea）
 │   └── adr/README.md      # 架构决策记录索引
 └── tests/                 # 单元测试
 ```
@@ -1305,7 +1278,6 @@ tiny_gui/
 - 完整教程：`docs/GUIDE_*.md`（实时性能浮层见 [GUIDE_perf_overlay.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_perf_overlay.md)）
 - 设计规范：[视觉设计规范](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_design.md)（所有组件：全局规则 + 自研组件逐项规范，antd 对应组件按 antd 官方组件级细节）
 - 速查表：`docs/CHEATSHEET_*.md`
-- 迁移指南：[MIGRATION_0.8.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.8.md) / [MIGRATION_0.9.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.9.md) / [MIGRATION_0.10.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.10.md) / [MIGRATION_0.11.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.11.md) / [MIGRATION_0.12.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.12.md) / [MIGRATION_0.13.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.13.md) / [MIGRATION_0.20.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.20.md) / [MIGRATION_0.21.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.21.md) / [MIGRATION_0.22.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.22.md)
 - 架构决策：[docs/adr/](https://github.com/ye-xue/tiny_gui/blob/main/docs/adr/README.md)
 
 ---
@@ -1362,9 +1334,9 @@ TINY_GUI_RENDERER=d2d python app.py
 
 ### 多窗口运行时
 
-0.10 起由 `App` 持有唯一 `EventLoop` 与线程级平台消息循环；窗口只是注册项。组件归属由组件树解析（mount 缓存 + 父链），`active_window` 仅用于应用级命令。平台层通过 hwnd 路由表支持多 HWND，D2D 共享工厂按 renderer 引用计数、DComp 设备链进程级共享。
+`App` 持有唯一 `EventLoop` 与线程级平台消息循环；窗口只是注册项。组件归属由组件树解析（mount 缓存 + 父链），`active_window` 仅用于应用级命令。平台层通过 hwnd 路由表支持多 HWND，D2D 共享工厂按 renderer 引用计数、DComp 设备链进程级共享。
 
-单窗口兼容入口 `render()` / `Window.run()` 保留，内部委托隐式 `App`。`get_current_window()` / `set_current_window()` 已删除，迁移见 [docs/MIGRATION_0.10.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/MIGRATION_0.10.md)。
+单窗口兼容入口 `render()` / `Window.run()` 保留，内部委托隐式 `App`。
 
 ### 抽象层设计
 

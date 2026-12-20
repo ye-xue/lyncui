@@ -1,5 +1,120 @@
 # Changelog
 
+## 0.23.0 - 2026-12-20
+
+> 本版聚焦页面切换与组件交互：`RouterView` 内置淡入淡出 / 四向滑动路由过渡，
+> 公共 `CloseButton` 统一关闭件，布局容器以 `clip_content` 明确选择是否裁剪，
+> 综合演示重写为自绘标题栏 + 单窗口锚定日志浮层。**0.22.2 → 0.23.0 有破坏性 API 变化**：
+> `Drawer` / `PerformanceOverlay` 不再把自身注册为焦点目标，`Fullscreen.close_button`
+> 改为 `CloseButton`，`Card` 内容区默认不裁剪，关闭回调的原生 `event.target` 改为
+> `CloseButton`。迁移见 [docs/MIGRATION_0.23.md](docs/MIGRATION_0.23.md)。
+
+### 新增：`RouterView` 内置路由切换过渡
+
+- `RouterView(transition=...)` 新增 `"fade"`、`"slide_left"` / `"slide_right"` /
+  `"slide_up"` / `"slide_down"`，也接受新公开枚举 `RouteTransition`；默认 `"none"`
+  立即替换，保持旧行为。字符串忽略大小写与 `-` / `_` 写法，`RouterView.transition`
+  可在运行期切换且只影响后续导航；`None` 表示关闭视图过渡。
+- 路由级配置优先：`Router` 的声明式字典、`RouteConfig` / `Router.add_route(...)`
+  与嵌套子路由均可声明 `transition`（`None` 继承视图设置，显式 `"none"` 可关单条动画）。
+  `Router.last_action` 记录最近一次成功导航的 `"push"` / `"replace"` / `"back"` /
+  `"initial"`；`back` 自动反转方向性过渡，`push` / `replace` 保持声明方向，初始页不播放。
+  非法视图过渡值抛 `ValueError`，非法路由配置记录告警并回退视图设置。新增公开辅助
+  `motion_direction(mode, action)` 查询反转后的方向名。
+- 时长读主题 `duration_base`，进出场等时长；两端共用启动时读取的 `easing_default`
+  和同一进度，旧页滑出距离与新页尚未进入的距离互补，淡出与淡入同时叠加。
+  `reduced` / `off` 档位或零时长时立即落位，不注册动画帧；过渡中切到降级档位会立即收尾，
+  播放中切换主题不会让两端使用两条曲线。曲线作用于页面不透明度 / 位移，不把页面内
+  嵌套的半透明效果合并成一次离屏合成。
+- 过渡保持交互与生命周期正确：退场旧页仍绘制但不接收鼠标、悬停、焦点、键盘及待处理点击，
+  其名下浮层在离场开始时撤下、收尾后才真正卸载；新页滑动后的命中热区与局部坐标跟随
+  可视绘制位置，键盘焦点转入新页。再次导航先收尾仍在退场的旧页，过期回调不会误删新页；
+  嵌套路由只切换子页时外层实例保持，内层视图独立过渡。
+- 逐帧只重绘不重排：滑动按视图局部矩形统一位移与裁剪，完全在裁剪区外的页面跳过绘制，
+  脏边界只报告裁剪区内的保守覆盖。新增 `examples/core/demo_router_transition.py` 与
+  `tests/ui/navigation/test_router_transition.py`，`GUIDE_router.md` 补充配置、键盘焦点与
+  降级说明。
+
+### 新增：公共 `CloseButton` 统一关闭件
+
+- 新增并从 `tiny_gui` / `tiny_gui.ui` 导出 `CloseButton`：内置 `Close` 图标，支持
+  `size`（图标）、`box_size`（按钮盒）、`radius`、`color` / `hover_color` /
+  `active_color` / `disabled_color`、`background` / `hover_background` /
+  `active_background`、`owner`、`focusable`、`on_click`；样式参数有同名 property，
+  未显式指定时由对应的 `effective_xxx` 实时读取主题中性阶，默认无背景。
+- 视觉与命中分离：视觉盒不因热区放大而挤压布局，命中以盒中心外扩到至少 24×24；
+  `focusable=True` 时挂载注册 FocusManager、绘制统一焦点环、Enter / Space 经原生点击
+  链激活；自身或 `owner.disabled` 只阻断交互并保持语义色。`focusable=False` 仅供宿主
+  自管焦点 / 键盘的场合使用。
+- Alert / Message / Modal / Drawer / Notification / Fullscreen / PerformanceOverlay /
+  Picture preview / Tag / Tabs 全部接入公共实现；盒式关闭件保留 Modal 32×32、
+  Drawer 24×24、Notification 22×22 与 hover / active 底，行内关闭件保持无底色、仅图标色
+  过渡，Modal 关闭件统一提供焦点环与键盘激活。新增 `examples/display/demo_close_button.py`
+  与 `tests/ui/display/test_close_button.py`，并更新设计指南的关闭件规范。
+
+### 破坏性：关闭件重构的公开接口变化
+
+- **`Drawer` / `PerformanceOverlay` 不再混入 `FocusableMixin`**：`closable=True` 的
+  Drawer 与性能浮层不再把宿主自身注册为焦点目标，改由启用的关闭件子组件
+  （`CloseButton`）承担焦点注册、焦点环与 Enter / Space 关闭；`Drawer(..., closable=False)`
+  不再注册自身。两类上的 `is_focused()` / `is_focus_visible()` /
+  `paint_focus_ring()` 等继承方法不再存在，焦点查询改用 `window.focus_manager` 或
+  `CloseButton`；Drawer 遮罩 / ESC 关闭与浮层焦点归还协议保留。详见迁移指南 §1。
+- **`Fullscreen.close_button` 类型变更**：返回的退出件由 `Optional[Icon]` 改为
+  `Optional[CloseButton]`，仍是右上角可聚焦的退出入口，但不再提供 `Icon` 的 `.text` /
+  `.svg` / `.paths` 等图标接口，配色走 `CloseButton` 的常态 / hover / active 属性。
+  依赖原具体类型或直接改写图标属性的代码需迁移，见指南 §2。
+- **原生关闭回调的目标改为 `CloseButton`**：Alert / Tag / Modal / Drawer 等被迁移组件由
+  关闭件触发的 `on_close` / `on_cancel` 仍接收原生 `Event`、仍可 `prevent_default()`，
+  但 `event.target`（及派发时的 `current_target`）现在是 `CloseButton`，`local_x` / `local_y`
+  也相对关闭按钮，而不再是旧的内部实现。Esc / 遮罩触发的回调不受影响，见指南 §3。
+- **默认裁剪策略变更**：`Card` 内容区不再硬编码裁剪，默认 `clip_content=False`，原先依赖
+  卡片自动裁掉外溢内容的应用需显式传 `Card(..., clip_content=True)`；其他布局容器新增
+  `clip_content` 参数，旧的 `Stack(clip_behavior=...)` 仍等价于新开关。部分容器将新参数放在
+  `key` 之前，原来按位置传 `key` 的调用需改为关键字，见指南 §4。
+
+### 新增 / 变更：布局容器 `clip_content` 按需裁剪与 `Badge` 绘制边界
+
+- `Row` / `Column` / `Flexible` / `Expanded` / `Wrap` / `Align` / `Center` / `Padding` /
+  `SizedBox` / `Container` / `Stack` 与 `Card` 内容区统一提供 `clip_content`
+  （默认 `False`）：不裁剪时按钮光晕 / 焦点环、角标、阴影等子组件外溢绘制保持可见，
+  容器 `paint_bounds()` 并入可见子组件的绘制边界，供视口剔除与分层渲染脏区使用；
+  视觉外溢不扩大命中。显式 `clip_content=True` 只把子组件绘制裁到容器局部布局矩形，
+  不裁自身背景 / 边框 / 阴影，也不影响滚动视口与 `ClipRect` / `ClipPath` 效果器。
+- 标准布局容器的 `clip_content` 是纯绘制期开关：运行期切换只请求重绘、不重排；
+  `Stack.clip_behavior` 保留为读写同一存储的兼容别名，同时传入时 `clip_content` 优先。
+  `Card` 的开关经内部 `Stack` 作用于内容区，切换会重建内部子树并保留卡片自身阴影边界。
+  `GUIDE_layout.md`、演示 `examples/layouts/demo_stack.py` 与 `tests/ui/test_paint_culling.py`
+  同步覆盖。
+- `Badge.paint_bounds()` 补齐三类漏算：圆点 / 数字角标溢出的几何与 `render` 同源（含边框），
+  包裹子组件按其可见 `paint_bounds` 外溢（如 Button 光晕 / 焦点环、Transform 位移），
+  离场 zoom 全程沿用旧形态边界直到动画归零；空闲空角标保持布局矩形。
+
+### 修复 / 对齐：导航组件尺寸预留与演示日志语义色
+
+- `Steps` 水平模式按当前主题 / 组件 token 的字号与行高计算所需高度：带描述时预留
+  圆点、标题间距、标题行高、描述间距与描述行高，描述不再被组件自身高度截断；纯标题步骤
+  仍保持原基线高度。
+- `Tabs` 水平标题栏布局把栏下 `margin_below` 计入总高与内容区起点 / 高度，活动内容
+  底边不再越出 Tabs 自身高度而被父容器裁切，顶 / 底位置与现有外观对齐。
+- 综合演示日志按 `ConsoleType` 语义着色：主题 / 路由 / 启动用 `primary`，普通操作
+  `info`，成功 `success`，边界 / 取消 / 重置 `warning`，危险确认 `danger`；语义色随亮 / 暗
+  主题实时解析，表单回显等明细保持默认前景色。新增颜色、类型与主题切换回归。
+
+### 变更：综合演示 `examples/demo_complete.py` 与文档
+
+- 综合演示重写为无边框主窗口 + 自绘标题栏：`DragArea` 拖动 / 双击最大化，窗口最小化 /
+  最大化 / 关闭与主题切换按钮、最大化 / 还原图标随窗口状态同步；九大能力域集中到同一
+  窗口的左侧菜单与路由页，首页能力地图与侧栏 / 路由保持一致。
+- 日志改用主窗口内的非模态 `AnchoredPanel` 浮层卡片，不再创建第二个顶层窗口；标题栏
+  日志按钮切换显示，卡片头部握把可拖动、隐藏期间继续收集，拖拽结束恢复光标；主窗口
+  启用内置 `slide_left` 路由过渡并在动效降级时同步替换。README 新增综合演示真实截图，
+  演示冒烟测试补全单窗口、标题栏窗口控制、日志浮层拖拽 / 切换与路由过渡回归。
+- 新增 `demo_router_transition.py` 与 `demo_close_button.py`（窗口型演示 102 → 104），
+  `GUIDE_router.md`、`GUIDE_layout.md`、`GUIDE_design.md` 同步新能力；新增
+  `docs/RELEASE.md` 发布操作手册，根契约精简为跨目录底线并将细则归位到各目录契约，
+  常驻指南移除当前发布版本声明；README 去除逐版变更与迁移历史，版本说明由本日志和迁移指南维护。
+
 ## 0.22.2 - 2026-12-17
 
 > 本版聚焦表单体验：`Form` / `FormItem` 新增 `label_width="auto"`，按表单内可见自动项的
