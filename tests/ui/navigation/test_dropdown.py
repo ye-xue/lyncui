@@ -2,9 +2,10 @@
 
 import time
 
+from tiny_gui import Window
 from tiny_gui.core.events import EventType
 from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button, Dropdown, MenuItem, TriggerMode, Window
+from tiny_gui.ui import Button, Column, Dropdown, Input, Menu, MenuItem, TriggerMode
 
 
 def _settle_animation(win, runner, frames: int = 10):
@@ -39,6 +40,29 @@ def _items():
         MenuItem("delete", "删除", divided=True, danger=True),
         MenuItem("disabled", "不可用", disabled=True),
     ]
+
+
+def _nested_items():
+    return [
+        MenuItem("new", "新建"),
+        MenuItem(
+            "more",
+            "更多",
+            children=[
+                MenuItem("copy", "复制"),
+                MenuItem("deep", "深层", children=[MenuItem("deep-1", "深层项")]),
+            ],
+        ),
+        MenuItem("last", "最后"),
+    ]
+
+
+def _open_menu(win, runner, dropdown) -> Menu:
+    """打开 Dropdown 并等入场动画结束（命中测试与绘制期 pose 同源）。"""
+    _click_trigger(runner, dropdown)
+    _settle_animation(win, runner)
+    assert dropdown.open is True
+    return dropdown._panel.menu
 
 
 class TestDropdownClick:
@@ -297,6 +321,313 @@ class TestDropdownMultiTrigger:
             _click_trigger(runner, dropdown)
             runner.pump_frame()
             assert dropdown.open is False
+        finally:
+            runner.teardown()
+
+
+class TestDropdownSubmenu:
+    """子菜单 = Menu vertical 模式的右侧级联浮层（antd Dropdown 语义）。"""
+
+    def test_hover_opens_cascade_panel(self):
+        dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            x, y = menu.get_absolute_position()
+            runner.move_mouse(int(x + 10), int(y + 50))
+            runner.pump_frame()
+
+            assert menu.popup_open is True
+            controller = menu.menu_controller()
+            assert controller is not None
+            assert len(controller.panels) == 1
+            root = controller.root_panel
+            assert root is not None and root.parent_item is not None
+            assert root.parent_item.key == "more"
+        finally:
+            runner.teardown()
+
+    def test_hover_opens_nested_cascade(self):
+        dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            x, y = menu.get_absolute_position()
+            runner.move_mouse(int(x + 10), int(y + 50))
+            runner.pump_frame()
+
+            controller = menu.menu_controller()
+            root = controller.root_panel
+            rx, ry = root.get_absolute_position()
+            # 根面板第二行「深层」：margin(4) + 首行(40) + margin(4) → 行中心 y≈68
+            runner.move_mouse(int(rx + 10), int(ry + 68))
+            runner.pump_frame()
+            assert len(controller.panels) == 2
+            assert controller.panels[1].parent_item.key == "deep"
+        finally:
+            runner.teardown()
+
+    def test_nested_select_fires_callback_and_closes(self):
+        selected = []
+        dropdown = Dropdown(
+            child=Button(text="操作"),
+            menu=_nested_items(),
+            on_select=lambda key, item: selected.append((key, item.label)),
+        )
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            menu.menu_select_leaf("deep")
+            runner.pump_frame()
+
+            assert selected == [("deep", "深层")]
+            assert dropdown.open is False
+            assert menu.popup_open is False
+        finally:
+            runner.teardown()
+
+    def test_closing_dropdown_closes_cascade(self):
+        dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            x, y = menu.get_absolute_position()
+            runner.move_mouse(int(x + 10), int(y + 50))
+            runner.pump_frame()
+            assert menu.popup_open is True
+
+            dropdown.open = False
+            assert menu.popup_open is False
+            assert menu.menu_controller().panels == ()
+        finally:
+            runner.teardown()
+
+    def test_inside_panel_click_keeps_dropdown_open(self):
+        """面板内点击会沿 logical_parent 冒泡：不得被触发器开合逻辑误判。"""
+        dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            x, y = menu.get_absolute_position()
+            runner.move_mouse(int(x + 10), int(y + 50))
+            runner.pump_frame()
+            assert menu.popup_open is True
+
+            panel = dropdown._panel
+            px, py = panel.get_absolute_position()
+            runner.click(int(px + 2), int(py + panel.height / 2))
+            runner.pump_frame()
+
+            assert dropdown.open is True
+            assert menu.popup_open is False
+        finally:
+            runner.teardown()
+
+    def test_outside_click_closes_dropdown_and_cascade(self):
+        dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            x, y = menu.get_absolute_position()
+            runner.move_mouse(int(x + 10), int(y + 50))
+            runner.pump_frame()
+            assert menu.popup_open is True
+
+            runner.click(480, 300)
+            runner.pump_frame()
+            assert dropdown.open is False
+            assert menu.popup_open is False
+        finally:
+            runner.teardown()
+
+
+class TestDropdownScroll:
+    """长列表面板限高 + 内部滚动。"""
+
+    def test_long_menu_scrolls_inside_panel(self):
+        items = [MenuItem(f"i{index}", f"项 {index}") for index in range(30)]
+        dropdown = Dropdown(child=Button(text="操作"), menu=items)
+        win, runner = _mount(dropdown, height=320)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            panel = dropdown._panel
+            padding = panel.container.padding_top + panel.container.padding_bottom
+
+            assert panel.height < 320
+            assert panel.height == panel.scroll.height + padding
+            assert menu.height > panel.scroll.height
+            assert panel.scroll.max_scroll > 0
+
+            x, y = menu.get_absolute_position()
+            runner.dispatch_mouse(
+                EventType.MOUSE_WHEEL, int(x + 10), int(y + 10), wheel_delta=-120
+            )
+            runner.pump_frame()
+            assert panel.scroll.scroll_offset > 0
+        finally:
+            runner.teardown()
+
+    def test_short_menu_keeps_content_height(self):
+        dropdown = Dropdown(child=Button(text="操作"), menu=_items()[:3])
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            panel = dropdown._panel
+            padding = panel.container.padding_top + panel.container.padding_bottom
+
+            assert panel.height == menu.height + padding
+            assert panel.scroll.max_scroll == 0
+        finally:
+            runner.teardown()
+
+
+class TestDropdownKeyboard:
+    """打开后焦点进入菜单，方向键 / Enter / Esc 复用 Menu 既有键盘设施。"""
+
+    def test_open_moves_focus_into_menu(self):
+        dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            assert win.focus_manager.get_focused_component() is menu
+            assert menu._focus_key == "new"
+        finally:
+            runner.teardown()
+
+    def test_arrow_keys_move_focus_and_open_submenu(self):
+        dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            runner.dispatch_key(EventType.KEY_DOWN, 40)  # ArrowDown
+            assert menu._focus_key == "more"
+
+            runner.dispatch_key(EventType.KEY_DOWN, 39)  # ArrowRight
+            runner.pump_frame()
+            assert menu.popup_open is True
+            assert menu.menu_controller().root_panel.hovered_index == 0
+
+            runner.dispatch_key(EventType.KEY_DOWN, 40)  # 子面板内继续下移
+            assert menu.menu_controller().root_panel.hovered_index == 1
+        finally:
+            runner.teardown()
+
+    def test_enter_selects_focused_item(self):
+        selected = []
+        dropdown = Dropdown(
+            child=Button(text="操作"),
+            menu=_nested_items(),
+            on_select=lambda key, item: selected.append(key),
+        )
+        win, runner = _mount(dropdown)
+        try:
+            _open_menu(win, runner, dropdown)
+            runner.dispatch_key(EventType.KEY_DOWN, 13)  # Enter
+            assert selected == ["new"]
+            assert dropdown.open is False
+        finally:
+            runner.teardown()
+
+    def test_escape_closes_submenu_then_dropdown(self):
+        dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            runner.dispatch_key(EventType.KEY_DOWN, 40)  # ArrowDown → more
+            runner.dispatch_key(EventType.KEY_DOWN, 39)  # ArrowRight → 级联面板
+            runner.pump_frame()
+            assert menu.popup_open is True
+
+            runner.dispatch_key(EventType.KEY_DOWN, 27)  # Esc：只收级联
+            runner.pump_frame()
+            assert dropdown.open is True
+            assert menu.popup_open is False
+
+            runner.dispatch_key(EventType.KEY_DOWN, 27)  # Esc：关闭 Dropdown
+            runner.pump_frame()
+            assert dropdown.open is False
+        finally:
+            runner.teardown()
+
+    def test_hover_close_restores_previous_focus(self):
+        input_box = Input(placeholder="输入")
+        dropdown = Dropdown(child=Button(text="悬停"), menu=_items(), trigger="hover")
+        win = Window(
+            title="t",
+            width=500,
+            height=320,
+            children=[Column(children=[input_box, dropdown])],
+        )
+        runner = HeadlessRunner(win)
+        runner.setup()
+        runner.pump_frame()
+        try:
+            win.focus_manager.request_focus(input_box)
+            assert win.focus_manager.get_focused_component() is input_box
+
+            x, y = dropdown.child.get_absolute_position()
+            runner.move_mouse(int(x + 5), int(y + 5))
+            _settle_animation(win, runner)
+            assert dropdown.open is True
+            assert win.focus_manager.get_focused_component() is dropdown._panel.menu
+
+            runner.move_mouse(480, 300)
+            runner.pump_frame()
+            assert dropdown._close_timer_id is not None
+            dropdown._close_after_delay()
+            runner.pump_frame()
+            assert dropdown.open is False
+            assert win.focus_manager.get_focused_component() is input_box
+        finally:
+            runner.teardown()
+
+    def test_keyboard_focus_scrolls_long_list(self):
+        items = [MenuItem(f"i{index}", f"项 {index}") for index in range(30)]
+        dropdown = Dropdown(child=Button(text="操作"), menu=items)
+        win, runner = _mount(dropdown, height=320)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            for _ in range(12):
+                runner.dispatch_key(EventType.KEY_DOWN, 40)  # ArrowDown
+            runner.pump_frame()
+
+            assert menu._focus_key == "i12"
+            assert dropdown._panel.scroll.scroll_offset > 0
+            entry = menu._focus_entry()
+            assert entry is not None
+            _item, _x, row_y, _w, row_h = entry
+            offset = dropdown._panel.scroll.scroll_offset
+            assert row_y >= offset
+            assert row_y + row_h <= offset + dropdown._panel.scroll.height
+        finally:
+            runner.teardown()
+
+    def test_programmatic_focus_transfer_closes(self):
+        input_box = Input(placeholder="输入")
+        dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
+        win, runner = _mount(Column(children=[dropdown, input_box]), height=320)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            win.focus_manager.request_focus(input_box)
+            runner.pump_frame()
+
+            assert dropdown.open is False
+            assert win.focus_manager.get_focused_component() is input_box
+            assert menu.popup_open is False
+        finally:
+            runner.teardown()
+
+    def test_tab_focus_out_closes(self):
+        input_box = Input(placeholder="输入")
+        dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
+        win, runner = _mount(Column(children=[dropdown, input_box]), height=320)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            runner.dispatch_key(EventType.KEY_DOWN, 9)  # Tab
+            runner.pump_frame()
+
+            assert dropdown.open is False
+            assert win.focus_manager.get_focused_component() is not menu
         finally:
             runner.teardown()
 
