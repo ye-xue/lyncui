@@ -2112,6 +2112,41 @@ class TestMenuCallbacksAndIndent:
         assert title_clicks and title_clicks[0]["key"] == "p"
         assert menu.open_keys == ["p"]
 
+    def test_on_title_click_fires_for_nested_popup_parent(self, headless_runner):
+        title_clicks = []
+        menu = Menu(
+            items=[
+                MenuItem(
+                    key="p",
+                    label="P",
+                    children=[
+                        MenuItem(key="c", label="C"),
+                        MenuItem(key="n", label="N", children=[MenuItem(key="d", label="D")]),
+                    ],
+                )
+            ],
+            mode=MenuMode.VERTICAL,
+            on_title_click=title_clicks.append,
+        )
+        win = Window(title="T", width=500, height=300, child=menu)
+        runner = headless_runner(win)
+        runner.pump_frame()
+        mx, my = menu.get_absolute_position()
+        item_h = menu_metrics()["item_height"]
+
+        runner.click(int(mx + 10), int(my + item_h / 2))
+        runner.pump_frame()
+        assert [info["key"] for info in title_clicks] == ["p"]
+
+        root = menu._overlay.root_panel
+        rx, ry = root.get_absolute_position()
+        # 级联根面板第二行「N」：margin(4) + 首行(40) + margin(4) → 行中心 y≈68
+        runner.click(int(rx + 10), int(ry + 68))
+        runner.pump_frame()
+        assert [info["key"] for info in title_clicks] == ["p", "n"]
+        assert title_clicks[1]["key_path"] == ["p", "n"]
+        assert title_clicks[1]["event"] is not None
+
     def test_inline_indent_overrides_per_level_indent(self, headless_runner):
         def child_label_x(menu, runner):
             ctx = runner.pump_frame()

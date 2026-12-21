@@ -15,13 +15,25 @@ ITEMS = [
 ]
 
 
-def _show(window, runner, *, x=40, y=50, items=None, on_select=None, owner=None, take_focus=True):
+def _show(
+    window,
+    runner,
+    *,
+    x=40,
+    y=50,
+    items=None,
+    on_select=None,
+    on_title_click=None,
+    owner=None,
+    take_focus=True,
+):
     callback = (lambda info: on_select(info["key"])) if on_select is not None else None
     handle = window.context_menu.show(
         items if items is not None else ITEMS,
         x=x,
         y=y,
         on_select=callback,
+        on_title_click=on_title_click,
         owner=owner,
         take_focus=take_focus,
     )
@@ -564,6 +576,176 @@ class TestContextMenuLifecycle:
         assert selected == ["child"]
         _settle_close(window, runner)
         assert menu.visible is False
+
+
+class TestContextMenuTitleClick:
+    """子菜单标题点击回调（antd SubMenu.onTitleClick）；载荷同 Menu 的 info 字典。"""
+
+    @staticmethod
+    def _click_row(runner, panel, index: int) -> None:
+        px, py = panel.get_absolute_position()
+        runner.click(
+            int(px + 10),
+            int(py + panel.row_top(index) + panel.item_height / 2),
+        )
+        runner.pump_frame()
+
+    def test_click_parent_fires_and_keeps_menu_open(self, headless_runner):
+        clicks = []
+        parent = MenuItem("parent", "Parent", children=[MenuItem("child", "Child")])
+        window = Window(title="T", width=400, height=300)
+        runner = headless_runner(window)
+        _handle, menu = _show(
+            window,
+            runner,
+            items=[parent, MenuItem("other", "Other")],
+            on_title_click=clicks.append,
+        )
+        px, py = menu.get_absolute_position()
+
+        # 悬停只展开子菜单，不触发 on_title_click
+        runner.move_mouse(int(px + 10), int(py + 16))
+        runner.pump_frame()
+        assert clicks == []
+        assert menu._overlay.deepest_panel is not menu
+
+        self._click_row(runner, menu, 0)
+
+        assert len(clicks) == 1
+        info = clicks[0]
+        assert isinstance(info, dict)
+        assert info["key"] == "parent"
+        assert info["item"] is parent
+        assert info["key_path"] == ["parent"]
+        assert info["event"] is not None
+        assert info["domEvent"] is info["event"]
+        # 标题点击只展开子菜单，不关闭整个菜单
+        assert menu.visible is True
+        assert menu._overlay.deepest_panel is not menu
+
+    def test_nested_cascade_title_click_fires(self, headless_runner):
+        clicks = []
+        nested = MenuItem("nested", "Nested", children=[MenuItem("deep", "Deep")])
+        parent = MenuItem(
+            "parent",
+            "Parent",
+            children=[MenuItem("child", "Child"), nested],
+        )
+        window = Window(title="T", width=400, height=300)
+        runner = headless_runner(window)
+        _handle, menu = _show(
+            window,
+            runner,
+            items=[parent, MenuItem("other", "Other")],
+            on_title_click=clicks.append,
+        )
+
+        self._click_row(runner, menu, 0)
+        assert [info["key"] for info in clicks] == ["parent"]
+        sub = menu._overlay.deepest_panel
+        assert sub is not None and sub is not menu
+
+        # 级联面板第二行「Nested」（row index 1）
+        self._click_row(runner, sub, 1)
+
+        assert [info["key"] for info in clicks] == ["parent", "nested"]
+        nested_info = clicks[1]
+        assert nested_info["item"] is nested
+        assert nested_info["key_path"] == ["parent", "nested"]
+        assert nested_info["event"] is not None
+        assert len(menu._overlay.panels) == 3
+        assert menu.visible is True
+
+    def test_keyboard_expand_fires_with_event_none(self, headless_runner):
+        clicks = []
+        parent = MenuItem(
+            "parent",
+            "Parent",
+            children=[
+                MenuItem("child", "Child"),
+                MenuItem("nested", "Nested", children=[MenuItem("deep", "Deep")]),
+            ],
+        )
+        window = Window(title="T", width=400, height=300)
+        runner = headless_runner(window)
+        _handle, menu = _show(
+            window,
+            runner,
+            items=[parent, MenuItem("other", "Other")],
+            on_title_click=clicks.append,
+        )
+
+        runner.press_key(40)  # ArrowDown -> parent
+        runner.press_key(39)  # ArrowRight -> 展开并触发
+        assert [info["key"] for info in clicks] == ["parent"]
+        assert clicks[0]["key_path"] == ["parent"]
+        assert clicks[0]["event"] is None
+        assert clicks[0]["domEvent"] is None
+        assert menu.visible is True
+        assert menu._overlay.deepest_panel is not menu
+
+        runner.press_key(40)  # 子面板 ArrowDown -> nested
+        runner.press_key(39)  # ArrowRight -> 展开 nested 并触发
+        assert [info["key"] for info in clicks] == ["parent", "nested"]
+        assert clicks[1]["key_path"] == ["parent", "nested"]
+        assert clicks[1]["event"] is None
+        assert len(menu._overlay.panels) == 3
+
+    def test_disabled_parent_and_leaf_do_not_fire(self, headless_runner):
+        clicks = []
+        selected = []
+        items = [
+            MenuItem("a", "A"),
+            MenuItem("off", "Off", disabled=True, children=[MenuItem("c", "Child")]),
+        ]
+        window = Window(title="T", width=400, height=300)
+        runner = headless_runner(window)
+        _handle, menu = _show(
+            window,
+            runner,
+            items=items,
+            on_select=selected.append,
+            on_title_click=clicks.append,
+        )
+
+        # 禁用父项：不触发回调、不展开子菜单
+        self._click_row(runner, menu, 1)
+        assert clicks == []
+        assert menu._overlay.deepest_panel is menu
+        assert menu.visible is True
+
+        # 叶子项：走 on_select，不触发 on_title_click
+        self._click_row(runner, menu, 0)
+        assert clicks == []
+        assert selected == ["a"]
+
+    def test_callback_can_be_replaced_or_cleared_at_runtime(self, headless_runner):
+        first = []
+        second = []
+        parent = MenuItem("parent", "Parent", children=[MenuItem("child", "Child")])
+        window = Window(title="T", width=400, height=300)
+        runner = headless_runner(window)
+        _handle, menu = _show(
+            window,
+            runner,
+            items=[parent, MenuItem("other", "Other")],
+        )
+        assert menu.on_title_click is None
+
+        menu.on_title_click = first.append
+        assert menu.on_title_click == first.append
+        self._click_row(runner, menu, 0)
+        assert [info["key"] for info in first] == ["parent"]
+
+        menu.on_title_click = second.append
+        self._click_row(runner, menu, 0)
+        assert [info["key"] for info in second] == ["parent"]
+        assert len(first) == 1
+
+        menu.on_title_click = None
+        self._click_row(runner, menu, 0)
+        assert len(first) == 1 and len(second) == 1
+        assert menu.visible is True
 
 
 class TestContextMenuScroll:

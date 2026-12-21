@@ -213,7 +213,9 @@ Shortcuts(
 
 | 组件 | 回调 | 载荷 |
 |:---|:---|:---|
-| `Menu` / `ContextMenu` | `on_select` / `on_deselect` / `on_click` / `on_title_click` | `info` 字典：`key` / `item` / `key_path` / `event` / `domEvent`（选中类另带 `selected_keys`） |
+| `Menu` | `on_select` / `on_deselect` / `on_click` / `on_title_click` | `info` 字典：`key` / `item` / `key_path` / `event` / `domEvent`（选中类另带 `selected_keys`） |
+| `ContextMenu` | `on_select` / `on_title_click` | 同上；`on_title_click` 含级联层子菜单标题，只展开子菜单不关闭菜单 |
+| `Dropdown` | `on_select` / `on_title_click` | `on_select` 收 `(key, MenuItem)`；`on_title_click` 载荷同 `Menu` 的 `info` 字典（含级联层子菜单标题） |
 | `Tabs` | `on_change` | 激活 key（值） |
 | 表单类 | `on_change` | 新值 |
 

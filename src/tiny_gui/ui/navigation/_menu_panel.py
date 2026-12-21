@@ -113,6 +113,8 @@ class MenuPanelHost(Protocol):
 
     def menu_on_panel_leave(self, panel: "MenuPanel", x: float, y: float) -> None: ...
 
+    def menu_on_title_click(self, item: MenuItem, event=None) -> None: ...
+
     def menu_select_leaf(self, key: str, event=None) -> None: ...
 
     def menu_close_panels(self) -> None: ...
@@ -433,6 +435,7 @@ class MenuPanel(OverlayComponent):
         if item is None or item.disabled:
             return
         if item.children:
+            host.menu_on_title_click(item, event)
             controller = host.menu_controller()
             if controller is not None:
                 controller.sync_subpanels(self, item)
@@ -954,6 +957,7 @@ class MenuPanelController:
         item = panel.items[index]
         if item.disabled or not item.children:
             return False
+        self._host.menu_on_title_click(item)
         self.sync_subpanels(panel, item)
         subpanel = self.deepest_panel
         if subpanel is not None and subpanel is not panel:

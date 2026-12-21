@@ -135,6 +135,7 @@ def create_demo_window():
                 menu_width=180,
                 placement="bottomLeft",
                 on_select=lambda key, item: report(key),
+                on_title_click=lambda info: set_selected(f"点击的子菜单标题：{info['key']}"),
             ),
             SizedBox(height=30),
             Text(text="5  长列表面板内滚动（25 项）", font_size=18, strong=True),
@@ -172,7 +173,8 @@ if __name__ == "__main__":
     print("  3. 受控 open + placement")
     print("  4. 级联子菜单：悬停父项向右展开，可多级嵌套")
     print("  5. 长列表：面板高度收敛到锚点可用空间，内部滚动")
-    print("  6. 键盘：打开后焦点进入菜单，↑↓ 移动、→ 展开、← 收起、")
+    print("  6. 子菜单标题点击：on_title_click 回调（含级联层）")
+    print("  7. 键盘：打开后焦点进入菜单，↑↓ 移动、→ 展开、← 收起、")
     print("     Enter 选中、Esc 先收级联再关面板")
     print("=" * 70)
     create_demo_window().run()

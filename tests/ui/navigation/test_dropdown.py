@@ -441,6 +441,173 @@ class TestDropdownSubmenu:
             runner.teardown()
 
 
+class TestDropdownTitleClick:
+    """子菜单标题点击回调（antd onTitleClick）；载荷同 Menu 的 info 字典。"""
+
+    @staticmethod
+    def _click_parent_row(runner, menu) -> None:
+        x, y = menu.get_absolute_position()
+        # vertical 主菜单行紧凑堆叠：首行「new」0..40，「more」40..80
+        runner.click(int(x + 10), int(y + 50))
+        runner.pump_frame()
+
+    def test_mouse_click_parent_fires_with_menu_info(self):
+        clicks = []
+        dropdown = Dropdown(
+            child=Button(text="操作"),
+            menu=_nested_items(),
+            on_title_click=clicks.append,
+        )
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            self._click_parent_row(runner, menu)
+
+            assert len(clicks) == 1
+            info = clicks[0]
+            assert isinstance(info, dict)
+            assert info["key"] == "more"
+            assert info["item"] is dropdown.menu[1]
+            assert info["key_path"] == ["more"]
+            assert info["event"] is not None
+            assert info["domEvent"] is info["event"]
+            # 标题点击只展开子菜单，不关闭 Dropdown
+            assert dropdown.open is True
+            assert menu.popup_open is True
+        finally:
+            runner.teardown()
+
+    def test_leaf_click_and_disabled_parent_do_not_fire(self):
+        clicks = []
+        dropdown = Dropdown(
+            child=Button(text="操作"),
+            menu=[
+                MenuItem("new", "新建"),
+                MenuItem("off", "禁用", disabled=True, children=[MenuItem("c", "子项")]),
+            ],
+            on_title_click=clicks.append,
+        )
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            x, y = menu.get_absolute_position()
+            # 禁用父项：不触发回调
+            runner.click(int(x + 10), int(y + 50))
+            runner.pump_frame()
+            assert clicks == []
+            # 叶子项：走 on_select，不触发 on_title_click
+            runner.click(int(x + 10), int(y + 20))
+            runner.pump_frame()
+            assert clicks == []
+        finally:
+            runner.teardown()
+
+    def test_keyboard_expand_fires_with_event_none(self):
+        clicks = []
+        dropdown = Dropdown(
+            child=Button(text="操作"),
+            menu=_nested_items(),
+            on_title_click=clicks.append,
+        )
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            runner.dispatch_key(EventType.KEY_DOWN, 40)  # ArrowDown → more
+            runner.dispatch_key(EventType.KEY_DOWN, 39)  # ArrowRight → 展开子菜单
+            runner.pump_frame()
+
+            assert len(clicks) == 1
+            info = clicks[0]
+            assert info["key"] == "more"
+            assert info["key_path"] == ["more"]
+            assert info["event"] is None
+            assert info["domEvent"] is None
+            assert menu.popup_open is True
+        finally:
+            runner.teardown()
+
+    def test_nested_cascade_title_click_fires(self):
+        clicks = []
+        dropdown = Dropdown(
+            child=Button(text="操作"),
+            menu=_nested_items(),
+            on_title_click=clicks.append,
+        )
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            self._click_parent_row(runner, menu)  # 点击「更多」展开级联
+            assert [info["key"] for info in clicks] == ["more"]
+
+            controller = menu.menu_controller()
+            root = controller.root_panel
+            rx, ry = root.get_absolute_position()
+            # 级联根面板第二行「深层」：margin(4) + 首行(40) + margin(4) → 行中心 y≈68
+            runner.click(int(rx + 10), int(ry + 68))
+            runner.pump_frame()
+
+            assert [info["key"] for info in clicks] == ["more", "deep"]
+            assert clicks[1]["key_path"] == ["more", "deep"]
+            assert clicks[1]["item"].key == "deep"
+            assert clicks[1]["event"] is not None
+            assert len(controller.panels) == 2
+            assert dropdown.open is True
+        finally:
+            runner.teardown()
+
+    def test_nested_keyboard_expand_fires_with_event_none(self):
+        clicks = []
+        dropdown = Dropdown(
+            child=Button(text="操作"),
+            menu=_nested_items(),
+            on_title_click=clicks.append,
+        )
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            runner.dispatch_key(EventType.KEY_DOWN, 40)  # ArrowDown → more
+            runner.dispatch_key(EventType.KEY_DOWN, 39)  # ArrowRight → 展开 more
+            runner.pump_frame()
+            assert [info["key"] for info in clicks] == ["more"]
+
+            runner.dispatch_key(EventType.KEY_DOWN, 40)  # 级联面板 → deep
+            runner.dispatch_key(EventType.KEY_DOWN, 39)  # ArrowRight → 展开 deep
+            runner.pump_frame()
+
+            assert [info["key"] for info in clicks] == ["more", "deep"]
+            assert clicks[1]["key_path"] == ["more", "deep"]
+            assert clicks[1]["event"] is None
+            assert len(menu.menu_controller().panels) == 2
+        finally:
+            runner.teardown()
+
+    def test_callback_can_be_replaced_or_cleared_at_runtime(self):
+        first = []
+        second = []
+        dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
+        assert dropdown.on_title_click is None
+        win, runner = _mount(dropdown)
+        try:
+            menu = _open_menu(win, runner, dropdown)
+            dropdown.on_title_click = first.append
+            assert dropdown.on_title_click == first.append
+            self._click_parent_row(runner, menu)
+            assert [info["key"] for info in first] == ["more"]
+
+            menu._close_popup(animate=False)
+            dropdown.on_title_click = second.append
+            self._click_parent_row(runner, menu)
+            assert [info["key"] for info in second] == ["more"]
+            assert len(first) == 1
+
+            menu._close_popup(animate=False)
+            dropdown.on_title_click = None
+            self._click_parent_row(runner, menu)
+            assert len(first) == 1 and len(second) == 1
+        finally:
+            runner.teardown()
+
+
 class TestDropdownScroll:
     """长列表面板限高 + 内部滚动。"""
 

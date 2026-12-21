@@ -1672,6 +1672,9 @@ class Menu(FocusableMixin, Component):
     def menu_on_panel_leave(self, panel: "MenuPanel", x: float, y: float) -> None:
         self._on_panel_leave(panel, x, y)
 
+    def menu_on_title_click(self, item: MenuItem, event=None) -> None:
+        self._fire_on_title_click(item, event)
+
     def menu_select_leaf(self, key: str, event=None) -> None:
         self._select_key(key, event)
 

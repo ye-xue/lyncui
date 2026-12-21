@@ -7,6 +7,8 @@
   级联、延迟关闭、面板内滚动复用 ``MenuPanelController``
 - 菜单项超出可用高度时面板内滚动（``ScrollView``），面板高度按锚点上下
   较大一侧收敛，不溢出窗口
+- 回调：``on_select`` / ``on_title_click`` / ``on_open_change``；点击子菜单标题
+  （含 ``children`` 的父项）触发 ``on_title_click``，载荷同 Menu（antd onTitleClick）
 - 受控 open（``open=True/False`` + ``on_open_change``），placement 支持
   bottomLeft / bottom / bottomRight / topLeft / top / topRight
 """
@@ -126,6 +128,7 @@ class _DropdownPanel(AnchoredPanel):
             items=list(dropdown._menu_items),
             mode="vertical",
             on_select=dropdown._on_menu_select,
+            on_title_click=dropdown._on_menu_title_click,
         )
         self.scroll = ScrollView(child=self.menu)
         self.container = Container(
@@ -259,6 +262,7 @@ class Dropdown(Component):
         open: Optional[bool] = None,
         on_open_change: Optional[Callable[[bool], None]] = None,
         on_select: Optional[Callable[[str, MenuItem], None]] = None,
+        on_title_click: Optional[Callable] = None,
         menu_width: int = 160,
         disabled: bool = False,
         **kwargs,
@@ -273,6 +277,8 @@ class Dropdown(Component):
             open: 受控开关（None 非受控；True/False 受控）
             on_open_change: 开合请求回调（受控模式必须自行更新 open）
             on_select: 菜单项选中回调 ``(key, MenuItem)``（含级联子项）
+            on_title_click: 子菜单标题点击回调（antd onTitleClick），接收 info 字典
+                （key / item / key_path / event / domEvent），载荷同 Menu
             menu_width: 菜单浮层宽度
             disabled: 是否禁用
         """
@@ -293,6 +299,7 @@ class Dropdown(Component):
         self._open_state = False
         self._on_open_change = on_open_change
         self._on_select = on_select
+        self._on_title_click = on_title_click
         self._menu_width = max(80, int(menu_width))
         self._disabled = bool(disabled)
         self._panel: Optional[_DropdownPanel] = None
@@ -453,6 +460,15 @@ class Dropdown(Component):
         self._on_select = value
 
     @property
+    def on_title_click(self) -> Optional[Callable]:
+        """子菜单标题点击回调（antd onTitleClick），载荷同 Menu 的 info 字典。"""
+        return self._on_title_click
+
+    @on_title_click.setter
+    def on_title_click(self, value: Optional[Callable]):
+        self._on_title_click = value
+
+    @property
     def disabled(self) -> bool:
         return self._disabled
 
@@ -575,6 +591,11 @@ class Dropdown(Component):
         self._request_open(False)
         if item is not None and self._on_select is not None:
             self._on_select(item.key, item)
+
+    def _on_menu_title_click(self, info: Any) -> None:
+        """内嵌菜单的子菜单标题点击转发（读当前回调，支持运行期替换）。"""
+        if self._on_title_click is not None:
+            self._on_title_click(info)
 
     def _find_menu_item(self, key: str) -> Optional[MenuItem]:
         """按键查找菜单项（含级联子项）。"""

@@ -9,7 +9,9 @@
   ``take_focus=False`` 时保持调用方焦点（文本菜单保留选区），键盘走宿主捕获阶段；
 - 支持 ``MenuItem.children`` 级联子菜单（鼠标悬停 / 点击 / → 展开，← 收起）；
   面板 hover / leave 协调与 ``Menu`` 一致：移入子面板保留父行高亮，鼠标移出
-  全部面板后延迟关闭整个菜单（antd Dropdown 语义）。
+  全部面板后延迟关闭整个菜单（antd Dropdown 语义）；
+- 子菜单标题（含级联层）被点击或键盘展开时触发 ``on_title_click``，载荷同
+  ``Menu`` 的 info 字典；点击标题只展开子菜单，不关闭菜单。
 
 组件本身即根菜单面板；创建 / 销毁 / 替换由 ``ContextMenuService`` 统一管理。
 """
@@ -40,6 +42,7 @@ class ContextMenu(MenuPanel):
         on_select: Optional[Callable] = None,
         on_close: Optional[Callable[[], None]] = None,
         take_focus: bool = True,
+        on_title_click: Optional[Callable] = None,
         **kwargs,
     ) -> None:
         """
@@ -49,12 +52,16 @@ class ContextMenu(MenuPanel):
             on_close: 菜单关闭回调（外点 / Esc / 选中项 / 主动 close 均触发一次）。
             take_focus: 打开时是否接管焦点。文本编辑类菜单传 False，避免
                 FOCUS_OUT 清空选择；键盘导航改由 OverlayHost 捕获阶段处理。
+            on_title_click: 子菜单标题点击回调（antd onTitleClick），接收同 ``Menu``
+                的 info 字典（key / item / key_path / event / domEvent）；点击标题
+                只展开子菜单，不关闭菜单。
         """
         if not items:
             raise ValueError("ContextMenu requires at least one item")
 
         # 宿主状态必须先于 MenuPanel.__init__ 就绪（host=self）
         self._on_select = on_select
+        self._on_title_click = on_title_click
         self._on_close = on_close
         self._take_focus = take_focus
         self._closed = False
@@ -90,6 +97,15 @@ class ContextMenu(MenuPanel):
     @on_select.setter
     def on_select(self, value: Optional[Callable]):
         self._on_select = value
+
+    @property
+    def on_title_click(self) -> Optional[Callable]:
+        """子菜单标题点击回调（antd onTitleClick），载荷同 Menu 的 info 字典。"""
+        return self._on_title_click
+
+    @on_title_click.setter
+    def on_title_click(self, value: Optional[Callable]):
+        self._on_title_click = value
 
     @property
     def on_close(self) -> Optional[Callable[[], None]]:
@@ -185,6 +201,22 @@ class ContextMenu(MenuPanel):
         for entry in controller.panels:
             self._clear_panel_hover(entry)
         controller.schedule_auto_close()
+
+    def menu_on_title_click(self, item: MenuItem, event=None) -> None:
+        """子菜单标题点击（鼠标点击 / 键盘展开）：载荷同 Menu 的 info 字典。"""
+        callback = self._on_title_click
+        if callback is None:
+            return
+        callback(self._item_info(item, event))
+
+    def _item_info(self, item: MenuItem, event=None) -> dict:
+        return {
+            "key": item.key,
+            "item": item,
+            "key_path": self._key_path(item.key),
+            "event": event,
+            "domEvent": event,
+        }
 
     @staticmethod
     def _clear_panel_hover(panel: MenuPanel) -> None:

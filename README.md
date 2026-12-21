@@ -363,7 +363,7 @@ if __name__ == "__main__":
 |------|------|------|
 | Tabs | 选项卡（line / card / editable-card / 竖向 / 附加内容 / icon） | `Tabs(items=[TabItem(key="t1", label="标签1", children=..., icon=Search(size=14), closable=True)], active_key="t1", type="card", tab_position="left", tab_bar_extra_content=Row(...), on_edit=lambda key, action: ...)` |
 | Menu | 菜单（水平 / 纵向 / 内联 / 收起图标栏；浮层级联、长列表面板内滚动、水平栏 `…` 溢出折叠、弹层宽度上限 + 长标签省略、danger / disabled、单选 / 多选、hover \| click 触发、延迟、键盘导航） | `Menu(items=[MenuItem("home", "首页"), MenuItem("user", "用户管理", children=[MenuItem("list", "列表")]), MenuItem("delete", "删除", danger=True)], mode="horizontal", multiple=False, trigger_submenu_action="hover", on_select=lambda info: print(info["key"], info["key_path"]))` |
-| Dropdown | 下拉菜单（click/hover 或多触发 / danger / disabled / divided / 受控 open） | `Dropdown(child=Button(text="操作"), menu=[MenuItem("edit", "编辑"), MenuItem("delete", "删除", danger=True)], trigger="click", on_select=func)`；`Dropdown(child=..., menu={...}, trigger=["click", "hover"])` |
+| Dropdown | 下拉菜单（click/hover 或多触发 / 级联子菜单 / 面板内滚动 / 受控 open / `on_title_click`） | `Dropdown(child=Button(text="操作"), menu=[MenuItem("edit", "编辑"), MenuItem("delete", "删除", danger=True)], trigger="click", on_select=func, on_title_click=lambda info: print(info["key"]))`；`Dropdown(child=..., menu={...}, trigger=["click", "hover"])` |
 | Breadcrumb | 面包屑 | `Breadcrumb(items=[BreadcrumbItem(title="首页", path="/")])` |
 | Pagination | 分页 | `Pagination(total=100, page_size=10, current=1, on_change=lambda page, size: ...)` |
 | Steps | 步骤条 | `Steps(items=[StepItem(title="第一步", content="说明")], current=0)` |
