@@ -4,6 +4,9 @@
 延迟关闭由 ``MenuPanelController`` 统一管理。宿主（Menu / ContextMenu）通过
 ``MenuPanelHost`` 协议提供行高、宽度、选中态与生命周期钩子；Dropdown 根面板与
 级联子面板同样由这套面板/控制器绘制与协调。
+
+溢出滚动由面板组合的真实 ``Scrollbar`` 子组件负责绘制与指针交互：宽度、
+最小滑块、颜色与悬停态统一复用布局组件的主题规范，不再在面板里自绘指示条。
 """
 
 from typing import TYPE_CHECKING, Any, Callable, List, Mapping, Optional, Protocol, Tuple
@@ -20,6 +23,7 @@ from .._presence import Presence
 from ..core import BoxConstraints, Component
 from ..feedback._shadow import paint_shadow_group, shadow_group_bounds
 from ..layouts._wheel import resolve_wheel_deltas
+from ..layouts.scrollbar import Scrollbar
 from ..overlay._motion import OverlayPose
 from ..overlay.component import OverlayComponent
 from ..overlay.placement import OverlayPlacement, OverlaySide
@@ -41,12 +45,6 @@ _AUTO_CLOSE_DELAY_MS = 250
 
 #: 滚轮每档（120）对应的面板滚动距离（逻辑像素），与 ListView 一致
 _WHEEL_STEP = 40
-
-#: 滚动条最小拇指高度（逻辑像素）
-_SCROLLBAR_MIN_THUMB = 24
-#: 滚动条宽度（逻辑像素）
-_SCROLLBAR_WIDTH = 3
-
 
 def menu_panel_content_height(host: "MenuPanelHost", items: List[MenuItem]) -> float:
     """菜单项列表的完整内容高度（含上下留白与行间距，未按可用高度裁剪）。"""
@@ -185,6 +183,10 @@ class MenuPanel(OverlayComponent):
     子菜单都由本类绘制和命中。宿主通过 ``menu_panel_tokens()``（可选）提供最终
     视觉 token；未提供时读 ``Menu`` 组件 token，因此默认菜单浮层保持同色、同字、
     同圆角、同 hover / selected / danger / disabled 表现。
+
+    溢出时由内部子组件 ``scrollbar``（真实 ``Scrollbar``，默认 ``THUMB_ONLY``）
+    负责绘制与指针交互。``scroll_offset`` 是面板唯一的滚动事实，由布局烤进行
+    坐标，视觉与命中同源；滚动条宽度、滑块下限、配色只走 ``Scrollbar`` token。
     """
 
     # 由 MenuPanelController 显式 adopt/release，不使用默认层
@@ -226,12 +228,22 @@ class MenuPanel(OverlayComponent):
         self._max_height_provider = max_height_provider
         # 固定首选宽度（Dropdown.menu_width）；None = 由宿主按 items 估算
         self._preferred_width = None if width is None else max(0.0, float(width))
-        self.scroll_offset = 0.0
+        # 面板自己持有滚动偏移（钳制在 max_scroll）；Scrollbar 子组件只同步显示。
+        self._scroll_offset = 0.0
         # 由 adopt(show=True) 的可见性切换驱动显示（与 ContextMenu 一致）
         self._visible = False
         # 键盘宿主适配器（Dropdown 根面板用 roving focus 的标签）；
         # None 时面板本身就是键盘控制器宿主（Menu / ContextMenu）。
         self.keyboard_host: Optional[Any] = None
+
+        # 真实 Scrollbar 子组件：贴右缘悬浮，不占内容宽度；未溢出时禁用且
+        # 滑块尺寸为 0（不绘制、不参与命中），溢出状态由布局期同步。
+        self.scrollbar = Scrollbar(
+            orientation="vertical",
+            mode="thumb_only",
+            on_scroll=self._on_scrollbar_scroll,
+        )
+        self.add_child(self.scrollbar)
 
         # 显隐动效（antd zoom-big-fast）：Presence 封装 OverlayMotion —— 时长 / 曲线
         # 启动期读 token，可中断反向，退场收尾回调里由控制器摘层；动画帧只重绘、
@@ -249,6 +261,99 @@ class MenuPanel(OverlayComponent):
         self.on(EventType.MOUSE_DOWN, self._handle_mouse_down)
         self.on(EventType.MOUSE_LEAVE, self._handle_mouse_leave)
         self.on(EventType.MOUSE_WHEEL, self._handle_mouse_wheel)
+
+    # ==================== 溢出滚动（真实 Scrollbar） ====================
+
+    @property
+    def scroll_offset(self) -> float:
+        """内容纵向滚动偏移（逻辑像素，0 = 顶部；写入时按 ``max_scroll`` 钳制）。"""
+        return self._scroll_offset
+
+    @scroll_offset.setter
+    def scroll_offset(self, value: float):
+        new_value = min(max(0.0, float(value)), self.max_scroll)
+        if new_value == self._scroll_offset:
+            return
+        self._scroll_offset = new_value
+        self._sync_scrollbar()
+        self.request_repaint()
+
+    def _scrollbar_y_inset(self) -> float:
+        """滚动条上下缩进：至少让出面板圆角，轨道端点落在面板直边上。
+
+        面板圆角取实时 ``menu`` token（默认 8）；缩进后滚动条不压圆角，也不写死
+        像素。面板比圆角还矮时不绘制滚动条（见 ``_place_scrollbar``）。
+        """
+        return max(0.0, float(self._tokens()["panel_border_radius"]))
+
+    def _scrollbar_height(self) -> float:
+        """滚动条可用轨道高度（面板高减去上下圆角缩进，不小于 0）。"""
+        return max(0.0, float(self.height) - 2.0 * self._scrollbar_y_inset())
+
+    def _scrollbar_right_inset(self) -> float:
+        """滚动条贴右缘的右缩进（主题 spacing token，不挤占内容的内边距区）。"""
+        return max(0.0, float(theme_manager.current_theme.spacing_xxs))
+
+    def _scrollbar_x(self, bar_w: float) -> float:
+        """滚动条贴右缘的 x（不超过面板右缘）。"""
+        return max(0.0, float(self.width) - bar_w - self._scrollbar_right_inset())
+
+    @property
+    def logical_children(self) -> List[Component]:
+        """声明子组件只读投影：内部 Scrollbar 不是宿主声明的菜单内容。
+
+        Scrollbar 仍是真实子组件（``children`` / ``_children`` 有它，参与布局、
+        绘制、命中与冒泡）；它只是面板的实现细节，不污染声明关系查询。
+        """
+        return [child for child in super().logical_children if child is not self.scrollbar]
+
+    def _sync_scrollbar(self) -> None:
+        """把面板滚动状态同步给 Scrollbar（包括未溢出时的清零/禁用）。"""
+        content_h = self.content_height
+        max_scroll = self.max_scroll
+        rail_h = max(0.0, float(self.scrollbar.height))
+        rail_w = max(0.0, float(self.scrollbar.width))
+        viewport_h = max(0.0, float(self.height))
+        self._clamp_scroll()
+        self.scrollbar.update_scroll_state(
+            self._scroll_offset,
+            max_scroll if self.can_scroll() else 0.0,
+            viewport_h,
+            content_h,
+            track_length=rail_h,
+        )
+        # disabled 只禁交互（不再绘制/命中由零尺寸滑块保证）；不修改 visible，
+        # 避免在 layout 中触发子组件的 request_layout。
+        self.scrollbar.disabled = not self.can_scroll() or rail_h <= 0.0 or rail_w <= 0.0
+
+    def _place_scrollbar(self) -> None:
+        """滚动条走完整布局（layout → set_bounds_internal），贴右缘悬浮不挤内容。"""
+        bar_w = float(self.scrollbar.fixed_size)
+        want_h = self._scrollbar_height()
+        y = self._scrollbar_y_inset()
+        # 极窄面板不允许滚动条越出布局矩形：可用宽度不足时收窄交叉轴。
+        inset_x = self._scrollbar_right_inset()
+        available_w = min(bar_w, max(0.0, float(self.width) - inset_x))
+        laid_w, laid_h = self.scrollbar.layout(BoxConstraints.tight(available_w, want_h))
+        x = self._scrollbar_x(float(laid_w))
+        self.scrollbar.set_bounds_internal(x, y, float(laid_w), float(laid_h))
+
+    def _set_scroll_offset(self, offset: float) -> bool:
+        """面板唯一滚动写入：钳制、重绘并同步 Scrollbar 滑块几何。"""
+        old = self._scroll_offset
+        self.scroll_offset = offset
+        return self._scroll_offset != old
+
+    def _on_scrollbar_scroll(self, offset: int) -> None:
+        """Scrollbar 拖动 / 轨道点击 / 滚轮回调：落到面板统一滚动入口。"""
+        if self._set_scroll_offset(offset):
+            self._sync_cascade_after_scroll()
+
+    def _sync_cascade_after_scroll(self) -> None:
+        """行位置随滚动变化：截断更深的级联面板，避免子面板与 hover 行脱节。"""
+        controller = self._host.menu_controller()
+        if controller is not None:
+            controller.sync_subpanels(self, None)
 
     # ==================== 显隐动画 ====================
 
@@ -268,6 +373,7 @@ class MenuPanel(OverlayComponent):
         return _ProgressView(self._presence)
 
     def _on_show(self):
+        self._reset_scrollbar_interaction()
         self._presence.show()
 
     def show(self):
@@ -286,6 +392,8 @@ class MenuPanel(OverlayComponent):
             True 表示收尾回调已接管（异步退场中，或已同步收尾并触发回调）；
             False 表示面板从未显示、无可动画，调用方应立即摘层。
         """
+        # 关闭一开始就终止滚动条拖动 / 悬停：退场动画期间面板已不可交互。
+        self._reset_scrollbar_interaction()
         if not self._presence.is_present:
             return False
         # Presence.hide 幂等：退场途中重复调用保留首个完成回调（首个为 None 时
@@ -305,8 +413,30 @@ class MenuPanel(OverlayComponent):
         super().on_mount()
 
     def on_unmount(self):
+        self._reset_scrollbar_interaction()
         self._presence.dispose()
         super().on_unmount()
+
+    def _on_hide(self):
+        """隐藏 / 退场收尾时复位滚动条指针状态（保留根实例下次复用）。"""
+        self._reset_scrollbar_interaction()
+        super()._on_hide()
+
+    def _reset_scrollbar_interaction(self) -> None:
+        """终止拖动并清理悬停：面板关闭 / 隐藏后，滚动条不得继续吞指针事件。"""
+        scrollbar = getattr(self, "scrollbar", None)
+        if scrollbar is None:
+            return
+        was_dragging = bool(scrollbar.is_dragging)
+        scrollbar.is_dragging = False
+        scrollbar.hovered = False
+        scrollbar.track_hovered = False
+        if was_dragging:
+            root = self.get_root_window()
+            focus_manager = getattr(root, "focus_manager", None) if root is not None else None
+            if focus_manager is not None and focus_manager.get_mouse_capture() is scrollbar:
+                focus_manager.release_mouse_capture(scrollbar)
+        scrollbar.request_repaint()
 
     # ==================== 几何 ====================
 
@@ -407,16 +537,15 @@ class MenuPanel(OverlayComponent):
         return self.max_scroll > 0.5
 
     def _clamp_scroll(self) -> None:
-        self.scroll_offset = min(max(0.0, self.scroll_offset), self.max_scroll)
+        self._scroll_offset = min(max(0.0, self._scroll_offset), self.max_scroll)
 
     def scroll_by(self, delta: float) -> bool:
-        """按逻辑像素滚动面板内容；返回是否发生变化。"""
+        """按逻辑像素滚动面板内容；返回是否发生变化（滚轮 / 外部程序滚动）。"""
         old = self.scroll_offset
-        self.scroll_offset = min(max(0.0, old + delta), self.max_scroll)
-        if self.scroll_offset != old:
-            self.request_repaint()
-            return True
-        return False
+        if not self._set_scroll_offset(old + delta):
+            return False
+        self._sync_cascade_after_scroll()
+        return True
 
     def ensure_visible(self, index: int) -> bool:
         """把第 index 行滚动到可视区内（键盘导航 / 级联定位用）。"""
@@ -429,12 +558,7 @@ class MenuPanel(OverlayComponent):
             target = top
         elif bottom > target + self.height:
             target = bottom - self.height
-        target = min(max(0.0, target), self.max_scroll)
-        if target == self.scroll_offset:
-            return False
-        self.scroll_offset = target
-        self.request_repaint()
-        return True
+        return self._set_scroll_offset(target)
 
     def get_preferred_size(self) -> Tuple[float, float]:
         return (
@@ -457,6 +581,9 @@ class MenuPanel(OverlayComponent):
         limit_h = self._height_limit(constraints)
         self.width, self.height = constraints.constrain(pref_w, min(pref_h, limit_h))
         self._clamp_scroll()
+        # 先让子组件得到本帧轨道尺寸，再按最新滑块状态同步（顺序不可反）。
+        self._place_scrollbar()
+        self._sync_scrollbar()
         return (self.width, self.height)
 
     def contains(self, mx: float, my: float) -> bool:
@@ -505,6 +632,14 @@ class MenuPanel(OverlayComponent):
         if not host.menu_is_open():
             return
         if not hasattr(event, "mouse") or not event.mouse:
+            return
+        if event.target is self.scrollbar:
+            # 指针在滚动条上：清除行高亮与级联，避免滚动中仍显示旧悬停行。
+            if self.hovered_index != -1:
+                self.hovered_index = -1
+                self.request_repaint()
+            self.set_cursor(CursorType.ARROW)
+            host.menu_on_panel_hover(self, None)
             return
         # 级联子面板的 logical_parent 是宿主（Menu / ContextMenu），子面板内的
         # MOUSE_MOVE 会沿声明链冒泡回父面板。父面板若照常处理，局部坐标落在自身
@@ -565,10 +700,6 @@ class MenuPanel(OverlayComponent):
             if delta:
                 # 到达滚动边界仍消费本次滚轮（不理解为"关闭菜单"）
                 self.scroll_by(-delta)
-                # 滚动后行位置变化：截断更深的级联面板，避免子面板与 hover 行脱节
-                controller = self._host.menu_controller()
-                if controller is not None:
-                    controller.sync_subpanels(self, None)
                 event.stop_propagation()
                 return
         self._host.menu_close_panels()
@@ -840,7 +971,7 @@ class MenuPanel(OverlayComponent):
             context.restore_clip()
 
         if self.can_scroll():
-            self._paint_scrollbar(context, tokens["panel_border"])
+            self._paint_scrollbar(context)
 
     def _is_keyboard_focus_visible(self, item_index: Optional[int] = None) -> bool:
         """面板自身持有真实焦点、处于键盘模态，且高亮行是实际的键盘焦点行。
@@ -859,22 +990,18 @@ class MenuPanel(OverlayComponent):
         checker = getattr(manager, "is_focus_visible", None)
         return True if checker is None else bool(checker())
 
-    def _paint_scrollbar(self, context: IGraphicsContext, thumb_color) -> None:
-        """内容溢出时绘制细滚动条指示（antd 弹层为原生滚动条的可视等价物）。"""
-        content_h = self.content_height
-        if content_h <= 0:
+    def _paint_scrollbar(self, context: IGraphicsContext) -> None:
+        """通过真实 Scrollbar 子组件绘制滑块（宽度/颜色/悬停态复用 Scrollbar token）。
+
+        滚动条在布局期已按面板圆角内缩到右侧直边带内，滑块胶囊不会压到圆角之外；
+        这里只绘制子组件，不再自绘指示条，也不改变行内容与阴影的绘制。
+        """
+        scrollbar = self.scrollbar
+        if not scrollbar.visible or scrollbar.disabled:
             return
-        thumb_h = max(_SCROLLBAR_MIN_THUMB, self.height * self.height / content_h)
-        thumb_h = min(thumb_h, self.height)
-        travel = max(0.0, self.height - thumb_h)
-        max_scroll = self.max_scroll
-        progress = self.scroll_offset / max_scroll if max_scroll > 0 else 0.0
-        thumb_y = travel * min(max(progress, 0.0), 1.0)
-        context.draw_rectangle(
-            Rect(self.width - _SCROLLBAR_WIDTH - 1, thumb_y, _SCROLLBAR_WIDTH, thumb_h),
-            fill_color=thumb_color,
-            radius=_SCROLLBAR_WIDTH / 2,
-        )
+        if scrollbar.thumb_rect.width <= 0 or scrollbar.thumb_rect.height <= 0:
+            return
+        scrollbar.paint(context)
 
 
 class _ProgressView:
@@ -1347,6 +1474,7 @@ class MenuPanelController:
         try:
             if root is not None:
                 root.overlay_host.release(panel)
+            panel._reset_scrollbar_interaction()
             panel._visible = False
         finally:
             panel._presence.snap_present(False)

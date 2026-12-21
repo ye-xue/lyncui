@@ -12,7 +12,7 @@ from tiny_gui.ui import (
     SizedBox,
     Window,
 )
-from tiny_gui.ui._metrics import menu_metrics
+from tiny_gui.ui._metrics import menu_metrics, resolve_component_tokens, scrollbar_metrics
 from tiny_gui.ui.display.icon import Icon
 from tiny_gui.ui.enums import MenuMode
 from tiny_gui.ui.navigation._menu_items import POPUP_GAP as _POPUP_GAP
@@ -1153,15 +1153,23 @@ class TestMenuLongPopupList:
     def test_panel_scrollbar_indicator_drawn(self, headless_runner):
         _menu, _win, runner, panel = self._make(headless_runner)
         ctx = runner.pump_frame()
+        scrollbar = panel.scrollbar
         thumbs = [
             c
             for c in ctx.calls
             if c["method"] == "draw_rectangle"
-            and abs(c["rect"].width - 3) < 0.01
-            and abs(c.get("radius", 0) - 1.5) < 0.01
+            and abs(c["rect"].width - scrollbar.fixed_size) < 0.01
+            and abs(c.get("radius", 0) - scrollbar.radius) < 0.01
+            and c.get("fill") == scrollbar._get_thumb_color()
         ]
-        assert thumbs, "内容溢出时应绘制滚动条指示"
-        assert 0 <= thumbs[0]["rect"].y <= panel.height
+        assert thumbs, "内容溢出时由真实 Scrollbar 子组件绘制滑块"
+        assert scrollbar.fixed_size == scrollbar_metrics()["size"] == 8
+        assert scrollbar.radius == 4
+        assert scrollbar._get_thumb_color() == resolve_component_tokens("Scrollbar")["thumb"]
+        thumb_y = scrollbar.offset_y + thumbs[0]["rect"].y
+        assert 0 <= thumb_y < panel.height
+        assert panel.scrollbar.parent is panel
+        assert panel.scrollbar in panel.children
 
     def test_long_panel_uses_elevated_surface_with_shadow(self, headless_runner):
         """弹层改用次级软阴影 + bg_elevated + 表面圆角表达层级（不再用 1px 描边）。"""

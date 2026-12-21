@@ -415,6 +415,7 @@ class ContextMenu(MenuPanel):
             self._take_over_focus()
 
     def _on_hide(self):
+        super()._on_hide()
         if self._closed:
             return
         self._closed = True
