@@ -1,8 +1,6 @@
 # Tiny GUI
 
-> 基于 Ant Design v6 风格的现代化 Python GUI 框架<br>
-> **版本：** 0.23.0<br>
-> **最后校验：** 2026-12-20（tiny_gui 0.23.0；`RouterView` 内置 fade / 四向滑动路由过渡、公共 `CloseButton` 统一关闭件、布局默认不裁子组件并提供 `clip_content` 按需裁剪；综合演示升级为单窗口锚定日志与自绘标题栏）
+> 基于 Ant Design v6 风格的现代化 Python GUI 框架
 
 ![Tiny GUI 综合演示效果：能力全景首页](https://raw.githubusercontent.com/ye-xue/tiny_gui/main/docs/images/demo_complete.png)
 

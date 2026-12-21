@@ -16,8 +16,8 @@
 - 发布的是 `origin` 上本仓库的 GitHub Release。现有工作流只构建 wheel / sdist 并创建
   GitHub Release，不发布到 PyPI；不要额外执行上传 PyPI 或手工 `gh release create`。
 - 下文 `X.Y.Z` 均指目标版本，`PREV` 指发布前 `pyproject.toml` 中的当前版本（例如 `0.22.2`）。
-- **变更记录与迁移说明不放在 README**：README 只负责项目介绍、安装、快速上手、主要能力与
-  当前版本字段，不维护逐版变更记录、破坏性版本名单、当前版本的升级提示或迁移清单。
+- **变更记录与迁移说明不放在 README**：README 只负责项目介绍、安装、快速上手与主要能力，
+  不声明当前版本、不维护逐版变更记录、破坏性版本名单、升级提示或迁移清单。
   `CHANGELOG.md` 是包含破坏性变动的完整变更记录；破坏点与迁移方法放在独立的
   `docs/MIGRATION_<版本>.md`（发布后由变更日志链接），GitHub Release 则展示该标签的
   自动生成说明。历史版本只回看这些位置，不在 README 加兼容性或升级提醒。
@@ -62,7 +62,6 @@ tiny_gui 的现行版本只落在下列位置，发布时逐项同步；不要�
 |:---|:---|:---|
 | [pyproject.toml](../pyproject.toml) | `[project]` 的 `version = "X.Y.Z"` | **唯一规范版本源**。`setup.py` 不再重复声明版本，源码也没有独立的 `__version__` 副本 |
 | [uv.lock](../uv.lock) | `[[package]]` 中 `name = "tiny-gui"` 的 `version = "X.Y.Z"` | 只同步可编辑本地包的版本字段；不要顺手重排或重写其他依赖。发布后 `uv.lock` 的差异应只有这一行版本变化 |
-| [README.md](../README.md) | 顶部 `**版本：** X.Y.Z` 与 `**最后校验：** YYYY-MM-DD（tiny_gui X.Y.Z；<本版摘要>）` | 日期取发布当日，摘要用本版最重要的用户可见能力；不要在 README 新增或扩写破坏性历史清单、版本升级提示或迁移说明，它们只进 CHANGELOG 与迁移指南 |
 | [CHANGELOG.md](../CHANGELOG.md) | 在 `# Changelog` 下、旧版本小节之前新增 `## X.Y.Z - YYYY-MM-DD` | 记录自上一发布 tag 以来的全部用户可见变化，见 §4；只追加新小节，不改写旧记录 |
 | `docs/MIGRATION_<版本>.md`（如 [MIGRATION_0.23.md](../docs/MIGRATION_0.23.md)） | 仅当本版有破坏性 API 变更时新增 | 说明破坏点、旧 → 新对照、替代写法与验收方式，见 §4；由 CHANGELOG 链接，不写进 README，不为非破坏性版本预建 |
 
@@ -70,12 +69,11 @@ tiny_gui 的现行版本只落在下列位置，发布时逐项同步；不要�
 
 - `docs/MIGRATION_*.md`、`docs/AUDIT_*`、`docs/adr/*`、旧版指南里的「最后校验」以及测试 / 夹具中的
   历史版本号：它们是历史记录，保持原值。
-- 当前现行版本声明已收口到上表四处（`docs/GUIDE_*` 与手动验证清单不再声明现行版本号）。
-  发布后可用 `git grep -n "PREV" -- pyproject.toml uv.lock README.md CHANGELOG.md docs` 复核：
+- 当前现行版本声明已收口到上表三处（README、`docs/GUIDE_*` 与手动验证清单均不声明现行版本号）。
+  发布后可用 `git grep -n "PREV" -- pyproject.toml uv.lock CHANGELOG.md docs` 复核：
   `pyproject.toml` 与 `uv.lock` 不应再有 `PREV`，其余命中只能是历史条目或变更说明。
 - 若本版包含破坏性 API 变更：在 `CHANGELOG.md` 醒目标注破坏点与迁移入口，并新增对应的
   `docs/MIGRATION_<版本>.md`（如 `MIGRATION_0.23.md`，不是 `MIGRATION_0.23.0.md`）；
-  README 的版本摘要只介绍本版用户可见能力，不列破坏点、不写「升级前请读迁移指南」或类似提示。
   历史迁移指南只保留为对应版本的历史记录，不重写；需要查历史变更时从 CHANGELOG 进入。
 
 ## 4. 编写 CHANGELOG
@@ -111,8 +109,8 @@ tiny_gui 的现行版本只落在下列位置，发布时逐项同步；不要�
   行为、默认外观、文档与演示变化按实际主题写入对应小节，不混入 README。
 - `docs/MIGRATION_<版本>.md`：给出可直接照做的迁移步骤、旧写法与新写法对照，区分兼容保留与
   真正移除的 API。仅对实际破坏性变化写迁移内容，不复制整份 CHANGELOG；不修改已有旧指南。
-- `README.md`：不追加本版破坏性说明、不保留早期版本升级清单、不链接当前版本的迁移提示。
-  常见用法变化可在对应的教程 / 指南中更新，这是现行文档，不是 README 的版本升级历史。
+- `README.md`：不声明当前版本与最后校验日期，不追加本版破坏性说明、不保留早期版本升级清单、
+  不链接当前版本的迁移提示；发布流程不修改 README。常见用法变化可在对应的教程 / 指南中更新。
 - GitHub Release：由标签触发的 `--generate-notes` 呈现该标签的发布说明；不把 README 当作
   Release Notes，也不要把历史迁移提示补回 README。
 
@@ -133,7 +131,7 @@ tiny_gui 的现行版本只落在下列位置，发布时逐项同步；不要�
 2. 只暂存本次发布文件，并在提交前确认暂存内容（有破坏性变更时在命令中显式加上迁移指南）：
 
    ```bash
-   git add pyproject.toml uv.lock README.md CHANGELOG.md
+   git add pyproject.toml uv.lock CHANGELOG.md
    git diff --cached --name-only
    git diff --cached --stat
    ```
@@ -147,7 +145,6 @@ tiny_gui 的现行版本只落在下列位置，发布时逐项同步；不要�
 
    - version: pyproject / uv.lock PREV -> X.Y.Z
    - CHANGELOG: 新增 X.Y.Z - YYYY-MM-DD 小节，汇总 vPREV 之后的改动（<主题摘要>）
-   - README: 同步版本、最后校验日期与摘要
    - 如有迁移指南 / 破坏性说明，在此列出
 
    门禁：ruff 0 / mypy 0；pytest <passed / skipped / deselected 等真实结果>
