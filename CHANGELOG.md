@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.23.1 - 2026-12-21
+
+> 本版聚焦 `Dropdown` 的菜单交互：`MenuItem.children` 级联子菜单、长列表面板内滚动与
+> 打开后的键盘焦点导航，同时修复 `Color.lerp` 在单侧透明端点处的插值除零。
+> **0.23.0 → 0.23.1 无破坏性 API 变化**。
+
+### 新增：`Dropdown` 级联子菜单、面板内滚动与键盘焦点
+
+- `Dropdown` 内嵌菜单改为 `Menu` 的 `vertical` 模式，`MenuItem.children` 直接形成级联
+  子菜单：悬停父项向右弹出子面板，支持多级嵌套；级联展开、延迟关闭与面板内滚动复用
+  既有 `MenuPanelController`。`on_select` 覆盖级联子项（按键递归查找），运行期替换
+  `menu` 会先收起已打开的级联面板，避免悬停行列与面板内容错位。
+- 长列表在面板内滚动：面板高度按锚点上下较大一侧收敛，内容不足时收缩到内容高度，
+  超出时以 `ScrollView` 在面板内滚动，`menu_width` 语义不变；重新打开从列表顶部开始
+  （面板实例复用但滚动偏移不继承）。
+- 打开后焦点交给内嵌菜单：↑↓ 移动、→ 展开子菜单、← 收起、Enter 选中，Esc 先收级联
+  面板再关 Dropdown；键盘移动时焦点项自动滚入面板视口。菜单失焦（Tab / 程序化转移）
+  会收起 Dropdown；关闭时把焦点归还打开前的组件，若焦点已被用户移出面板则不抢回，
+  原组件已卸载时回退到 `Dropdown` 自身。
+- 指针语义与外点判定细化：移入级联面板视为仍在 Dropdown 内，取消悬停触发的延迟关闭；
+  外点落在面板或触发器内时只收起级联（同一次点击不再先关后开），落在全部面板之外才
+  连同 Dropdown 一起关闭；触发器点击处理器只响应触发器子树，不再误收菜单面板冒泡的点击。
+- `examples/navigation/demo_dropdown.py` 增加级联子菜单（含三级嵌套）、25 项长列表滚动
+  与键盘操作说明；`tests/ui/navigation/test_dropdown.py` 覆盖级联、滚动与焦点关闭路径。
+
+### 修复：`Color.lerp` 单侧透明端点除零
+
+- `Color.lerp(begin, end, t)` 在 `t=0` / `t=1` 时直接返回 `begin` / `end`，与文档契约
+  一致：此前单侧 alpha=0 时端点插值后的 alpha 为 0，预乘还原的 `premultiplied / alpha`
+  抛 `ZeroDivisionError`。用户可观察到的场景是文字按钮 hover 起步（背景 alpha=0）后
+  立即按下、以该状态为起点续播的过渡，不再触发
+  `[AnimationController] Listener error: float division by zero`；中间进度仍走预乘插值，
+  端点之间不得因端点短路整体退化。
+- 补充 `Color.lerp` 单侧透明端点与 Button normal → hover(t=0) → active 续播的回归用例。
+
 ## 0.23.0 - 2026-12-20
 
 > 本版聚焦页面切换与组件交互：`RouterView` 内置淡入淡出 / 四向滑动路由过渡，
