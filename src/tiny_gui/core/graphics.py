@@ -249,6 +249,12 @@ class Color:
             插值后的新 ``Color``（不可变，不修改入参）。
         """
         ratio = max(0.0, min(1.0, float(t)))
+        # 端点直接返回：单侧 alpha=0 时端点处插值后的 alpha 也是 0，
+        # 预乘还原的 premultiplied / alpha 会触发 ZeroDivisionError
+        if ratio <= 0.0:
+            return begin
+        if ratio >= 1.0:
+            return end
         begin_alpha = float(begin.a)
         end_alpha = float(end.a)
         alpha = begin_alpha + (end_alpha - begin_alpha) * ratio

@@ -84,6 +84,18 @@ class TestColorLerp:
                 )
                 assert Color.lerp(begin, end, t) == expected
 
+    def test_single_transparent_endpoint_does_not_divide_by_zero(self):
+        """回归：单侧 alpha=0 时端点插值后的 alpha 为 0，预乘还原不得除零。"""
+        transparent, opaque = Color(10, 20, 30, 0), Color(200, 100, 50, 255)
+        assert Color.lerp(transparent, opaque, 0.0) == transparent
+        assert Color.lerp(transparent, opaque, 1.0) == opaque
+        assert Color.lerp(opaque, transparent, 0.0) == opaque
+        assert Color.lerp(opaque, transparent, 1.0) == transparent
+        # 端点之间的进度仍走预乘插值（不得因端点短路整体退化）
+        mid = Color.lerp(transparent, opaque, 0.5)
+        assert (mid.r, mid.g, mid.b) == (200, 100, 50)
+        assert mid.a == 127
+
     def test_transparent_endpoint_is_monotonic_after_compositing(self):
         """回归：不透明 → 半透明不得产生比两端更深的中间色。
 

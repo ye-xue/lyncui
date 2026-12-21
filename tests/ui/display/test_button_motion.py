@@ -7,6 +7,7 @@
 - 动画帧只 request_repaint，绝不 request_layout。
 """
 
+import logging
 from unittest.mock import MagicMock
 
 import pytest
@@ -116,6 +117,26 @@ class TestStateColorTransition:
         assert bg is not None
         theme = theme_manager.current_theme
         assert 0 < bg.a <= theme.primary_bg_hover.a
+
+    def test_transparent_begin_continues_into_next_transition(self, caplog):
+        """回归：文字按钮 hover 起步（bg a=0）后立即按下，续播不得触发插值除零。"""
+        button, _root = _mounted_button(type="primary", variant="text")
+        _render(button)
+
+        with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+            button._hovered = True
+            _render(button)
+            bg, _, _ = button._color_transition._current
+            assert bg is not None and bg.a == 0
+
+            button._pressed = True
+            _render(button)  # 以 a=0 为 begin 从进度 0 续播到 active
+
+        assert [r for r in caplog.records if r.levelno >= logging.ERROR] == []
+
+        button._color_transition._ctrl.on_animation_frame(AnimationFrame(0.0, 0.1))
+        bg, _, _ = button._color_transition._current
+        assert bg is not None and bg.a > 0
 
 
 class TestLoadingIconTransition:
