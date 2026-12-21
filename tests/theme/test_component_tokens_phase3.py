@@ -584,15 +584,33 @@ def test_breadcrumb_reads_tokens(theme_scope):
 
 
 def test_dropdown_reads_tokens(theme_scope):
-    from tiny_gui.ui.navigation.dropdown import _PLACEMENTS, _DropdownPanel
+    from tiny_gui.ui._metrics import menu_metrics
+    from tiny_gui.ui.navigation._menu_panel import MenuPanel, resolve_component_tokens
 
-    theme_scope({"Dropdown": {"panel_bg": "#010101", "border_radius": 12}})
+    theme_scope(
+        {
+            "Dropdown": {
+                "panel_bg": "#010101",
+                "panel_border_radius": 12,
+                "item_selected_bg": "#020202",
+                "item_selected_color": "#030303",
+            },
+            "Menu": {"panel_bg": "#050505"},  # 独立组件名：Dropdown 调优不串改 Menu
+        }
+    )
     dropdown = Dropdown(child=Text("触发"), menu=[])
-    side, align = _PLACEMENTS[dropdown.placement]
-    panel = _DropdownPanel(dropdown, side=side, cross_axis_align=align)
-    panel._sync_surface()
-    assert panel.container.bg_color == Color.from_hex("#010101")
-    assert panel.container.border_radius == 12
+    panel = dropdown._build_root_panel()
+    assert isinstance(panel, MenuPanel)
+    dropdown._panel = panel
+    assert panel._tokens()["panel_bg"] == Color.from_hex("#010101")
+    assert panel._tokens()["panel_border_radius"] == 12
+    assert panel._tokens()["item_selected_bg"] == Color.from_hex("#020202")
+    assert panel._tokens()["item_selected_color"] == Color.from_hex("#030303")
+    assert resolve_component_tokens("Menu")["panel_bg"] == Color.from_hex("#050505")
+    # 除显式覆盖的面板圆角外，其余几何 / 排版 token 与 Menu 同源。
+    for key, value in menu_metrics().items():
+        expected = 12 if key == "panel_border_radius" else value
+        assert panel._tokens()[key] == expected, key
 
 
 def test_tooltip_reads_tokens(theme_scope):

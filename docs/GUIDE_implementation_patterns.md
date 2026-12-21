@@ -589,8 +589,8 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 | 层 | Phase 3 落地 |
 |:---|:---|
 | 元数据 | `TOKEN_META` 全量覆盖：显式登记 + `_fill_missing_meta()` 自动补缺（`*_font_size` → font，`*_weight` → internal size，其余 → size）；新增 schema key 不需要两处维护 |
-| 颜色 schema | Checkbox / Radio / Switch / Slider / Rate / Progress / Segmented / Avatar / Badge / Collapse / Divider / Carousel / Empty / Icon / Scrollbar / Skeleton / Breadcrumb / Dropdown / Tooltip / Popover / Splitter（+ `Svg` / `Spin` / `SimpleLoading` / `DotLoading` / `ModalMask`） |
-| 尺寸 / 字号 | 上列组件补圆角 / 描边 / 字号 / 字重 / 内边距；默认值全部在 `_build(theme)` 中由 Alias 派生（零视觉迁移） |
+| 颜色 schema | Checkbox / Radio / Switch / Slider / Rate / Progress / Segmented / Avatar / Badge / Collapse / Divider / Carousel / Empty / Icon / Scrollbar / Skeleton / Breadcrumb / Tooltip / Popover / Splitter（+ `Svg` / `Spin` / `SimpleLoading` / `DotLoading` / `ModalMask`）；Dropdown 复用 MenuPanel 的统一色板，保留独立 `components["Dropdown"]` 覆盖入口 |
+| 尺寸 / 字号 | 上列组件补圆角 / 描边 / 字号 / 字重 / 内边距；默认值全部在 `_build(theme)` 中由 Alias 派生（Dropdown 无独立的 `dropdown` 表，统一消费 `menu` schema） |
 | 组件读取 | 上列组件改为读 `resolve_component_tokens()`；剩余直读 Alias 只限共享语义（派生字号 / 焦点环 / 圆角几何），由静态预算锁住 |
 | 测试 | [tests/theme/test_component_tokens_phase3.py](../tests/theme/test_component_tokens_phase3.py)：meta 全覆盖 × 覆盖解析 × 读取层 × 主题 / compact / 快照 × raw style × 直读预算 |
 
@@ -615,7 +615,7 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 | Scrollbar | `thumb` `thumb_hover` `track` | `size` `min_thumb_size` | — |
 | Skeleton | `bg` `row_bg` `control_bg` `highlight` | `title_height` `row_height` `row_gap` `avatar_size` `block_radius` + control schema | — |
 | Breadcrumb | `link` `link_hover` `separator` `last` | `font_size` `line_height` `separator_margin_x` `border_radius` | — |
-| Dropdown | `panel_bg` | `padding` `border_radius` | — |
+| Dropdown | 复用 Menu 色板（与 Menu 同名；支持 `components["Dropdown"]` 独立覆盖，旧 `panel_bg` / `border_radius` 兼容） | 复用 `menu` schema（默认与 Menu 相同；如 `item_pad_x` / `item_height` / `panel_border_radius`，旧的 `border_radius` 映射到 `panel_border_radius`） | — |
 | Tooltip | `bg` `text` | `font_size` `padding_h` `padding_v` `min_width` `border_radius` | `font_weight` |
 | Popover | `bg` `text` `divider` | `title_font_size` `content_font_size` `arrow_size` `border_radius` + padding / gap | `title_weight` `content_weight` |
 | Splitter | `bar` `bar_active` `handle` `handle_active` `collapse_bg` `collapse_bg_hover` `collapse_icon` `collapse_icon_hover` | `bar_size` `handle_size` `handle_thickness` `icon_size` `button_size` `border_radius` | — |

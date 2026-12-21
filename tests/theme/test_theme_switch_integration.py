@@ -174,12 +174,12 @@ class TestOverlayOpenThemeSwitch:
             light = theme_manager.current_theme
             panel = dropdown._panel
             assert panel is not None
-            assert panel.container.bg_color == light.bg_elevated
+            assert panel._tokens()["panel_bg"] == light.bg_elevated
 
             theme_manager.set_theme("dark")
             runner.pump_frame()
             dark = theme_manager.current_theme
-            assert panel.container.bg_color == dark.bg_elevated
+            assert panel._tokens()["panel_bg"] == dark.bg_elevated
         finally:
             runner.teardown()
 

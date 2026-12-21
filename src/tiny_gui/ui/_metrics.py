@@ -337,7 +337,6 @@ _SCHEMA_KEYS: Dict[str, Tuple[str, ...]] = {
         "label_trailing",
         "shortcut_gap",
     ),
-    "dropdown": ("padding", "border_radius"),
     "breadcrumb": ("line_height", "separator_margin_x", "font_size", "border_radius"),
     "tree": (
         "indent",
@@ -894,7 +893,7 @@ COMPONENT_METRICS_SCHEMA: Dict[str, str] = {
     "Tabs": "tabs",
     "Menu": "menu",
     "ContextMenu": "context_menu",
-    "Dropdown": "dropdown",
+    "Dropdown": "menu",
     "Breadcrumb": "breadcrumb",
     "Tree": "tree",
     "Badge": "badge",
@@ -957,6 +956,9 @@ COMPONENT_METRICS_SCHEMAS.update(
         "TreeSelect": ("tree_select", "control"),
         "Console": ("console", "control"),
         "Skeleton": ("skeleton", "control"),
+        # Dropdown 根 / 级联菜单统一由 MenuPanel 绘制：组件覆盖直接消费 menu schema，
+        # 保留自己的公开入口，与 Menu 同名同义（独立调优，默认完全同源）。
+        "Dropdown": ("menu",),
     }
 )
 
@@ -985,6 +987,8 @@ COMPONENT_OVERRIDE_ALIASES: Dict[str, Dict[str, str]] = {
     "Notification": {"padding_right": "group_right"},
     # antd ``contentPadding`` 拆成竖直 / 水平两档；旧的均匀 padding 视作竖直档。
     "Modal": {"padding": "padding_v"},
+    # Dropdown 旧 Container 圆角 → 共享 MenuPanel 的面板圆角（旧配置仍生效）。
+    "Dropdown": {"border_radius": "panel_border_radius"},
 }
 
 # 组件名 → size → {key: 类型}（T9 覆盖校验读取；同时包含内部 schema 名与组件别名）
@@ -1694,7 +1698,6 @@ def _build(theme: Theme) -> Dict[str, _Metrics]:
                 "shortcut_gap": 16,
             }
         },
-        "dropdown": {medium: {"padding": 4, "border_radius": theme.border_radius_lg}},
         # Breadcrumb：行高走 line_height_sm 令牌（原 ``font_size_base + 4`` 字面量 18，
         # F-NAV-22）；分隔符左右留白对齐 antd ``margin: 0 8px``
         "breadcrumb": {
@@ -2929,7 +2932,6 @@ def _apply_compact_tables(tables: Dict[str, _Metrics], theme: Theme) -> None:
             "separator_margin_x": 4,
         }
     }
-    tables["dropdown"] = {medium: {**tables["dropdown"][medium], "padding": 2}}
 
 
 def _theme_tables(theme: Theme) -> Dict[str, _Metrics]:
@@ -3353,8 +3355,8 @@ def context_menu_metrics() -> Dict[str, int]:
 
 
 def dropdown_metrics() -> Dict[str, int]:
-    """Dropdown 默认：浮层容器 ``padding``（无 size 档位；compact 收缩到 2）。"""
-    return _table("dropdown", "Dropdown")[_MEDIUM]
+    """Dropdown 菜单面板的最终几何 = MenuPanel 的 ``menu`` schema（含 Dropdown 覆盖 / compact）。"""
+    return _table("menu", "Dropdown")[_MEDIUM]
 
 
 def breadcrumb_metrics() -> Dict[str, int]:

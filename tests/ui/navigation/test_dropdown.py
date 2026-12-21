@@ -62,7 +62,7 @@ def _open_menu(win, runner, dropdown) -> Menu:
     _click_trigger(runner, dropdown)
     _settle_animation(win, runner)
     assert dropdown.open is True
-    return dropdown._panel.menu
+    return dropdown._panel
 
 
 class TestDropdownClick:
@@ -119,7 +119,7 @@ class TestDropdownClick:
             _click_trigger(runner, dropdown)
             runner.pump_frame()
             dropdown.menu = [MenuItem("new", "新项")]
-            assert [item.key for item in dropdown._panel.menu.items] == ["new"]
+            assert [item.key for item in dropdown._panel.items] == ["new"]
         finally:
             runner.teardown()
 
@@ -332,18 +332,17 @@ class TestDropdownSubmenu:
         dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
-            x, y = menu.get_absolute_position()
+            panel = _open_menu(win, runner, dropdown)
+            x, y = panel.get_absolute_position()
             runner.move_mouse(int(x + 10), int(y + 50))
             runner.pump_frame()
 
-            assert menu.popup_open is True
-            controller = menu.menu_controller()
-            assert controller is not None
-            assert len(controller.panels) == 1
-            root = controller.root_panel
-            assert root is not None and root.parent_item is not None
-            assert root.parent_item.key == "more"
+            assert dropdown.open is True
+            controller = dropdown._controller
+            assert len(controller.panels) == 2
+            sub = controller.deepest_panel
+            assert sub is not None and sub.parent_item is not None
+            assert sub.parent_item.key == "more"
         finally:
             runner.teardown()
 
@@ -351,19 +350,18 @@ class TestDropdownSubmenu:
         dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
-            x, y = menu.get_absolute_position()
+            panel = _open_menu(win, runner, dropdown)
+            x, y = panel.get_absolute_position()
             runner.move_mouse(int(x + 10), int(y + 50))
             runner.pump_frame()
 
-            controller = menu.menu_controller()
-            root = controller.root_panel
-            rx, ry = root.get_absolute_position()
-            # 根面板第二行「深层」：margin(4) + 首行(40) + margin(4) → 行中心 y≈68
-            runner.move_mouse(int(rx + 10), int(ry + 68))
+            controller = dropdown._controller
+            sub = controller.deepest_panel
+            sx, sy = sub.get_absolute_position()
+            runner.move_mouse(int(sx + 10), int(sy + 68))
             runner.pump_frame()
-            assert len(controller.panels) == 2
-            assert controller.panels[1].parent_item.key == "deep"
+            assert len(controller.panels) == 3
+            assert controller.panels[2].parent_item.key == "deep"
         finally:
             runner.teardown()
 
@@ -376,13 +374,16 @@ class TestDropdownSubmenu:
         )
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
-            menu.menu_select_leaf("deep")
+            panel = _open_menu(win, runner, dropdown)
+            controller = dropdown._controller
+            panel._host.menu_select_leaf("deep")
+            _settle_animation(win, runner)
             runner.pump_frame()
 
             assert selected == [("deep", "深层")]
             assert dropdown.open is False
-            assert menu.popup_open is False
+            assert controller.panels == ()
+            assert panel.visible is False
         finally:
             runner.teardown()
 
@@ -390,15 +391,14 @@ class TestDropdownSubmenu:
         dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
-            x, y = menu.get_absolute_position()
+            panel = _open_menu(win, runner, dropdown)
+            x, y = panel.get_absolute_position()
             runner.move_mouse(int(x + 10), int(y + 50))
             runner.pump_frame()
-            assert menu.popup_open is True
+            assert len(dropdown._controller.panels) == 2
 
             dropdown.open = False
-            assert menu.popup_open is False
-            assert menu.menu_controller().panels == ()
+            assert dropdown._controller.panels == ()
         finally:
             runner.teardown()
 
@@ -407,19 +407,18 @@ class TestDropdownSubmenu:
         dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
-            x, y = menu.get_absolute_position()
+            panel = _open_menu(win, runner, dropdown)
+            x, y = panel.get_absolute_position()
             runner.move_mouse(int(x + 10), int(y + 50))
             runner.pump_frame()
-            assert menu.popup_open is True
+            assert len(dropdown._controller.panels) == 2
 
-            panel = dropdown._panel
             px, py = panel.get_absolute_position()
-            runner.click(int(px + 2), int(py + panel.height / 2))
+            runner.click(int(px + panel.width - 2), int(py + 2))
             runner.pump_frame()
 
             assert dropdown.open is True
-            assert menu.popup_open is False
+            assert len(dropdown._controller.panels) == 1
         finally:
             runner.teardown()
 
@@ -427,16 +426,16 @@ class TestDropdownSubmenu:
         dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
-            x, y = menu.get_absolute_position()
+            panel = _open_menu(win, runner, dropdown)
+            x, y = panel.get_absolute_position()
             runner.move_mouse(int(x + 10), int(y + 50))
             runner.pump_frame()
-            assert menu.popup_open is True
+            assert len(dropdown._controller.panels) == 2
 
             runner.click(480, 300)
             runner.pump_frame()
             assert dropdown.open is False
-            assert menu.popup_open is False
+            assert dropdown._controller.panels == ()
         finally:
             runner.teardown()
 
@@ -445,10 +444,11 @@ class TestDropdownTitleClick:
     """子菜单标题点击回调（antd onTitleClick）；载荷同 Menu 的 info 字典。"""
 
     @staticmethod
-    def _click_parent_row(runner, menu) -> None:
-        x, y = menu.get_absolute_position()
-        # vertical 主菜单行紧凑堆叠：首行「new」0..40，「more」40..80
-        runner.click(int(x + 10), int(y + 50))
+    def _click_parent_row(runner, panel) -> None:
+        _x, _y = panel.get_absolute_position()
+        item = next(it for it in panel.items if it.key == "more")
+        row = panel.items.index(item)
+        runner.click(int(_x + 10), int(_y + panel.row_top(row) + panel.item_height / 2))
         runner.pump_frame()
 
     def test_mouse_click_parent_fires_with_menu_info(self):
@@ -460,8 +460,8 @@ class TestDropdownTitleClick:
         )
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
-            self._click_parent_row(runner, menu)
+            panel = _open_menu(win, runner, dropdown)
+            self._click_parent_row(runner, panel)
 
             assert len(clicks) == 1
             info = clicks[0]
@@ -473,7 +473,7 @@ class TestDropdownTitleClick:
             assert info["domEvent"] is info["event"]
             # 标题点击只展开子菜单，不关闭 Dropdown
             assert dropdown.open is True
-            assert menu.popup_open is True
+            assert len(dropdown._controller.panels) == 2
         finally:
             runner.teardown()
 
@@ -489,8 +489,8 @@ class TestDropdownTitleClick:
         )
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
-            x, y = menu.get_absolute_position()
+            panel = _open_menu(win, runner, dropdown)
+            x, y = panel.get_absolute_position()
             # 禁用父项：不触发回调
             runner.click(int(x + 10), int(y + 50))
             runner.pump_frame()
@@ -511,7 +511,7 @@ class TestDropdownTitleClick:
         )
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
+            _open_menu(win, runner, dropdown)
             runner.dispatch_key(EventType.KEY_DOWN, 40)  # ArrowDown → more
             runner.dispatch_key(EventType.KEY_DOWN, 39)  # ArrowRight → 展开子菜单
             runner.pump_frame()
@@ -522,7 +522,7 @@ class TestDropdownTitleClick:
             assert info["key_path"] == ["more"]
             assert info["event"] is None
             assert info["domEvent"] is None
-            assert menu.popup_open is True
+            assert len(dropdown._controller.panels) == 2
         finally:
             runner.teardown()
 
@@ -535,13 +535,13 @@ class TestDropdownTitleClick:
         )
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
-            self._click_parent_row(runner, menu)  # 点击「更多」展开级联
+            panel = _open_menu(win, runner, dropdown)
+            self._click_parent_row(runner, panel)  # 点击「更多」展开级联
             assert [info["key"] for info in clicks] == ["more"]
 
-            controller = menu.menu_controller()
-            root = controller.root_panel
-            rx, ry = root.get_absolute_position()
+            controller = dropdown._controller
+            sub = controller.deepest_panel
+            rx, ry = sub.get_absolute_position()
             # 级联根面板第二行「深层」：margin(4) + 首行(40) + margin(4) → 行中心 y≈68
             runner.click(int(rx + 10), int(ry + 68))
             runner.pump_frame()
@@ -550,7 +550,7 @@ class TestDropdownTitleClick:
             assert clicks[1]["key_path"] == ["more", "deep"]
             assert clicks[1]["item"].key == "deep"
             assert clicks[1]["event"] is not None
-            assert len(controller.panels) == 2
+            assert len(controller.panels) == 3
             assert dropdown.open is True
         finally:
             runner.teardown()
@@ -564,7 +564,7 @@ class TestDropdownTitleClick:
         )
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
+            _open_menu(win, runner, dropdown)
             runner.dispatch_key(EventType.KEY_DOWN, 40)  # ArrowDown → more
             runner.dispatch_key(EventType.KEY_DOWN, 39)  # ArrowRight → 展开 more
             runner.pump_frame()
@@ -577,7 +577,7 @@ class TestDropdownTitleClick:
             assert [info["key"] for info in clicks] == ["more", "deep"]
             assert clicks[1]["key_path"] == ["more", "deep"]
             assert clicks[1]["event"] is None
-            assert len(menu.menu_controller().panels) == 2
+            assert len(dropdown._controller.panels) == 3
         finally:
             runner.teardown()
 
@@ -588,21 +588,21 @@ class TestDropdownTitleClick:
         assert dropdown.on_title_click is None
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
+            panel = _open_menu(win, runner, dropdown)
             dropdown.on_title_click = first.append
             assert dropdown.on_title_click == first.append
-            self._click_parent_row(runner, menu)
+            self._click_parent_row(runner, panel)
             assert [info["key"] for info in first] == ["more"]
 
-            menu._close_popup(animate=False)
+            dropdown._close_cascade()
             dropdown.on_title_click = second.append
-            self._click_parent_row(runner, menu)
+            self._click_parent_row(runner, panel)
             assert [info["key"] for info in second] == ["more"]
             assert len(first) == 1
 
-            menu._close_popup(animate=False)
+            dropdown._close_cascade()
             dropdown.on_title_click = None
-            self._click_parent_row(runner, menu)
+            self._click_parent_row(runner, panel)
             assert len(first) == 1 and len(second) == 1
         finally:
             runner.teardown()
@@ -616,21 +616,17 @@ class TestDropdownScroll:
         dropdown = Dropdown(child=Button(text="操作"), menu=items)
         win, runner = _mount(dropdown, height=320)
         try:
-            menu = _open_menu(win, runner, dropdown)
-            panel = dropdown._panel
-            padding = panel.container.padding_top + panel.container.padding_bottom
-
+            panel = _open_menu(win, runner, dropdown)
             assert panel.height < 320
-            assert panel.height == panel.scroll.height + padding
-            assert menu.height > panel.scroll.height
-            assert panel.scroll.max_scroll > 0
+            assert panel.content_height > panel.height
+            assert panel.max_scroll > 0
 
-            x, y = menu.get_absolute_position()
+            x, y = panel.get_absolute_position()
             runner.dispatch_mouse(
                 EventType.MOUSE_WHEEL, int(x + 10), int(y + 10), wheel_delta=-120
             )
             runner.pump_frame()
-            assert panel.scroll.scroll_offset > 0
+            assert panel.scroll_offset > 0
         finally:
             runner.teardown()
 
@@ -638,12 +634,9 @@ class TestDropdownScroll:
         dropdown = Dropdown(child=Button(text="操作"), menu=_items()[:3])
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
-            panel = dropdown._panel
-            padding = panel.container.padding_top + panel.container.padding_bottom
-
-            assert panel.height == menu.height + padding
-            assert panel.scroll.max_scroll == 0
+            panel = _open_menu(win, runner, dropdown)
+            assert panel.height == panel.content_height
+            assert panel.max_scroll == 0
         finally:
             runner.teardown()
 
@@ -655,9 +648,9 @@ class TestDropdownKeyboard:
         dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
-            assert win.focus_manager.get_focused_component() is menu
-            assert menu._focus_key == "new"
+            root = _open_menu(win, runner, dropdown)
+            assert win.focus_manager.get_focused_component() is root
+            assert dropdown._focus_key == "new"
         finally:
             runner.teardown()
 
@@ -665,17 +658,17 @@ class TestDropdownKeyboard:
         dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
+            _open_menu(win, runner, dropdown)
             runner.dispatch_key(EventType.KEY_DOWN, 40)  # ArrowDown
-            assert menu._focus_key == "more"
+            assert dropdown._focus_key == "more"
 
             runner.dispatch_key(EventType.KEY_DOWN, 39)  # ArrowRight
             runner.pump_frame()
-            assert menu.popup_open is True
-            assert menu.menu_controller().root_panel.hovered_index == 0
+            assert len(dropdown._controller.panels) == 2
+            assert dropdown._controller.deepest_panel.hovered_index == 0
 
             runner.dispatch_key(EventType.KEY_DOWN, 40)  # 子面板内继续下移
-            assert menu.menu_controller().root_panel.hovered_index == 1
+            assert dropdown._controller.deepest_panel.hovered_index == 1
         finally:
             runner.teardown()
 
@@ -699,16 +692,16 @@ class TestDropdownKeyboard:
         dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
         win, runner = _mount(dropdown)
         try:
-            menu = _open_menu(win, runner, dropdown)
+            _open_menu(win, runner, dropdown)
             runner.dispatch_key(EventType.KEY_DOWN, 40)  # ArrowDown → more
             runner.dispatch_key(EventType.KEY_DOWN, 39)  # ArrowRight → 级联面板
             runner.pump_frame()
-            assert menu.popup_open is True
+            assert len(dropdown._controller.panels) == 2
 
             runner.dispatch_key(EventType.KEY_DOWN, 27)  # Esc：只收级联
             runner.pump_frame()
             assert dropdown.open is True
-            assert menu.popup_open is False
+            assert len(dropdown._controller.panels) == 1
 
             runner.dispatch_key(EventType.KEY_DOWN, 27)  # Esc：关闭 Dropdown
             runner.pump_frame()
@@ -736,7 +729,7 @@ class TestDropdownKeyboard:
             runner.move_mouse(int(x + 5), int(y + 5))
             _settle_animation(win, runner)
             assert dropdown.open is True
-            assert win.focus_manager.get_focused_component() is dropdown._panel.menu
+            assert win.focus_manager.get_focused_component() is dropdown._panel
 
             runner.move_mouse(480, 300)
             runner.pump_frame()
@@ -753,19 +746,19 @@ class TestDropdownKeyboard:
         dropdown = Dropdown(child=Button(text="操作"), menu=items)
         win, runner = _mount(dropdown, height=320)
         try:
-            menu = _open_menu(win, runner, dropdown)
+            panel = _open_menu(win, runner, dropdown)
             for _ in range(12):
                 runner.dispatch_key(EventType.KEY_DOWN, 40)  # ArrowDown
             runner.pump_frame()
 
-            assert menu._focus_key == "i12"
-            assert dropdown._panel.scroll.scroll_offset > 0
-            entry = menu._focus_entry()
+            assert dropdown._focus_key == "i12"
+            assert panel.scroll_offset > 0
+            entry = dropdown._focus_entry()
             assert entry is not None
             _item, _x, row_y, _w, row_h = entry
-            offset = dropdown._panel.scroll.scroll_offset
+            offset = panel.scroll_offset
             assert row_y >= offset
-            assert row_y + row_h <= offset + dropdown._panel.scroll.height
+            assert row_y + row_h <= offset + panel.height
         finally:
             runner.teardown()
 
@@ -774,13 +767,13 @@ class TestDropdownKeyboard:
         dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
         win, runner = _mount(Column(children=[dropdown, input_box]), height=320)
         try:
-            menu = _open_menu(win, runner, dropdown)
+            _open_menu(win, runner, dropdown)
             win.focus_manager.request_focus(input_box)
             runner.pump_frame()
 
             assert dropdown.open is False
             assert win.focus_manager.get_focused_component() is input_box
-            assert menu.popup_open is False
+            assert dropdown._controller.panels == ()
         finally:
             runner.teardown()
 
@@ -789,12 +782,11 @@ class TestDropdownKeyboard:
         dropdown = Dropdown(child=Button(text="操作"), menu=_nested_items())
         win, runner = _mount(Column(children=[dropdown, input_box]), height=320)
         try:
-            menu = _open_menu(win, runner, dropdown)
+            panel = _open_menu(win, runner, dropdown)
             runner.dispatch_key(EventType.KEY_DOWN, 9)  # Tab
             runner.pump_frame()
 
             assert dropdown.open is False
-            assert win.focus_manager.get_focused_component() is not menu
+            assert win.focus_manager.get_focused_component() is not panel
         finally:
             runner.teardown()
-

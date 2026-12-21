@@ -145,7 +145,13 @@ class TestNonCompactBaseline:
         assert metrics["separator_margin_x"] == _BREADCRUMB_BASELINE["separator_margin_x"]
 
     def test_dropdown_baseline_unchanged(self, default_theme):
-        assert dropdown_metrics() == {"padding": 4, "border_radius": 8}
+        # Dropdown 根 / 级联统一由 MenuPanel 绘制：几何默认与 Menu 的 menu schema 同源。
+        metrics = dropdown_metrics()
+        from tiny_gui.ui._metrics import menu_metrics
+
+        assert metrics == menu_metrics()
+        assert metrics["panel_border_radius"] == default_theme.border_radius_lg == 8
+        assert metrics["item_margin_y"] == 4
 
 
 # ==================== compact 收缩 ====================
@@ -273,10 +279,12 @@ class TestCompactBreadcrumb:
 class TestCompactDropdown:
     def test_compact_dropdown_shrinks(self, compact_theme):
         metrics = dropdown_metrics()
-        assert set(metrics) == set(_SCHEMA_KEYS["dropdown"])
-        assert metrics["padding"] == 2
-        assert metrics["padding"] < 4
-        assert _is_2px_grid(metrics["padding"])
+        assert set(metrics) == set(_SCHEMA_KEYS["menu"])
+        # Dropdown 直接复用 Menu 的面板几何（compact 通过字号 / 行高收敛，不另造 padding）。
+        assert metrics["item_height"] == 32
+        assert metrics["item_height"] < 40
+        assert metrics["font_size"] == 12
+        assert metrics["item_margin_y"] == 4
 
 
 # ==================== key 集合稳定性 ====================
@@ -287,8 +295,11 @@ def test_nav_metrics_keys_stable_across_themes(default_theme, compact_theme):
     for schema, getter in (
         ("steps", steps_metrics),
         ("breadcrumb", breadcrumb_metrics),
-        ("dropdown", dropdown_metrics),
     ):
         assert set(getter()) == set(_SCHEMA_KEYS[schema]), schema
+    # Dropdown 不再维护第二套几何：值随共享 Menu 几何（含 compact）。
+    from tiny_gui.ui._metrics import menu_metrics
+
+    assert dropdown_metrics() == menu_metrics()
     for size in _SIZES:
         assert set(pagination_metrics(size)) == set(_SCHEMA_KEYS["pagination"])

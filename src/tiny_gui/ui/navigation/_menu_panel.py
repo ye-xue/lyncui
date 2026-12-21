@@ -1,17 +1,20 @@
-"""共享菜单面板与级联控制器（Menu 弹层 / ContextMenu）。
+"""共享菜单面板与级联控制器（Menu 弹层 / ContextMenu / Dropdown）。
 
 ``MenuPanel`` 只负责一个面板的布局、绘制与行交互；跨面板的级联、hover 同步、
 延迟关闭由 ``MenuPanelController`` 统一管理。宿主（Menu / ContextMenu）通过
-``MenuPanelHost`` 协议提供行高、宽度、选中态与生命周期钩子。
+``MenuPanelHost`` 协议提供行高、宽度、选中态与生命周期钩子；Dropdown 根面板与
+级联子面板同样由这套面板/控制器绘制与协调。
 """
 
-from typing import TYPE_CHECKING, Callable, List, Optional, Protocol, Tuple
+from typing import TYPE_CHECKING, Any, Callable, List, Mapping, Optional, Protocol, Tuple
 
 from ...core import Font, Rect
 from ...core.animation import AnimationController, Curves
 from ...core.events import EventType
 from ...platform.rendering import IGraphicsContext
 from ...platform.window import CursorType
+from ...theme import theme_manager
+from .._focus_ring import paint_focus_ring
 from .._metrics import menu_metrics, resolve_component_tokens
 from .._presence import Presence
 from ..core import BoxConstraints, Component
@@ -55,6 +58,47 @@ def menu_panel_content_height(host: "MenuPanelHost", items: List[MenuItem]) -> f
     rows_h = sum(divider_h if is_divider_item(item) else item_h for item in items)
     # antd itemMarginBlock：首行 / 末行到面板边缘留白 = 相邻行间距（margin 合并）
     return 2 * margin_y + rows_h + margin_y * (len(items) - 1)
+
+
+def menu_panel_width(
+    items: List[MenuItem],
+    *,
+    show_icon: bool = True,
+    tokens: Optional[Mapping[str, Any]] = None,
+) -> float:
+    """菜单浮层的自然宽度（Menu 弹层与 Dropdown 级联子面板共用）。
+
+    容纳最长标签、图标列、快捷键列与级联箭头列，并收敛到
+    ``menu_metrics()["popup_min_width" .. "popup_max_width"]``。Dropdown 根面板
+    的固定 ``menu_width`` 由 ``MenuPanel.preferred_width`` 单独覆盖，不走此估算。
+    """
+    resolved = resolve_component_tokens("Menu") if tokens is None else tokens
+    metrics = menu_metrics()
+    has_icon = any(item.checked is not None for item in items) or (
+        show_icon and any(item.icon for item in items)
+    )
+    has_arrow = any(item.children for item in items)
+    label_w = max(
+        (menu_text_width(item.label, int(resolved["font_size"])) for item in items),
+        default=0.0,
+    )
+    width = metrics["item_pad_x"] * 2 + label_w
+    if has_icon:
+        width += float(metrics["icon_slot"]) + float(metrics["icon_gap"])
+    shortcut_w = max(
+        (
+            menu_text_width(item.shortcut, int(resolved["shortcut_font_size"]))
+            for item in items
+            if item.shortcut
+        ),
+        default=0.0,
+    )
+    if shortcut_w:
+        width += shortcut_w + float(metrics["shortcut_gap"])
+    if has_arrow:
+        width += float(metrics["arrow_size"]) + 8
+    width = max(width, float(metrics["popup_min_width"]))
+    return min(width, float(metrics["popup_max_width"]))
 
 
 def vertical_fit(
@@ -135,7 +179,13 @@ class MenuPanelHost(Protocol):
 
 
 class MenuPanel(OverlayComponent):
-    """一层菜单面板（独立锚定浮层条目）。"""
+    """一层菜单面板（独立锚定浮层条目）。
+
+    视觉与行交互只有这一份实现：Menu / ContextMenu / Dropdown 的根面板与各级
+    子菜单都由本类绘制和命中。宿主通过 ``menu_panel_tokens()``（可选）提供最终
+    视觉 token；未提供时读 ``Menu`` 组件 token，因此默认菜单浮层保持同色、同字、
+    同圆角、同 hover / selected / danger / disabled 表现。
+    """
 
     # 由 MenuPanelController 显式 adopt/release，不使用默认层
     default_layer: Optional[str] = None
@@ -159,6 +209,7 @@ class MenuPanel(OverlayComponent):
         dismiss_on_outside_click: bool = False,
         max_height: Optional[float] = None,
         max_height_provider: Optional[Callable[[], Optional[float]]] = None,
+        width: Optional[float] = None,
         **kwargs,
     ):
         super().__init__(**kwargs)
@@ -173,9 +224,14 @@ class MenuPanel(OverlayComponent):
         self._max_height = max_height
         # 动态上限（窗口 resize / 锚点移动后每次布局重算；优先于静态值）
         self._max_height_provider = max_height_provider
+        # 固定首选宽度（Dropdown.menu_width）；None = 由宿主按 items 估算
+        self._preferred_width = None if width is None else max(0.0, float(width))
         self.scroll_offset = 0.0
         # 由 adopt(show=True) 的可见性切换驱动显示（与 ContextMenu 一致）
         self._visible = False
+        # 键盘宿主适配器（Dropdown 根面板用 roving focus 的标签）；
+        # None 时面板本身就是键盘控制器宿主（Menu / ContextMenu）。
+        self.keyboard_host: Optional[Any] = None
 
         # 显隐动效（antd zoom-big-fast）：Presence 封装 OverlayMotion —— 时长 / 曲线
         # 启动期读 token，可中断反向，退场收尾回调里由控制器摘层；动画帧只重绘、
@@ -214,6 +270,15 @@ class MenuPanel(OverlayComponent):
     def _on_show(self):
         self._presence.show()
 
+    def show(self):
+        """显示面板；退场途中再次 show 则从当前 pose 反向续播（复用根实例）。"""
+        if self.visible and self._presence.is_leaving:
+            self._on_show()
+            self._visible = True
+            self.request_repaint()
+            return
+        super().show()
+
     def animate_close(self, on_done: Callable[[], None]) -> bool:
         """收起动画结束后回调 ``on_done``（通常由回调从宿主摘层）。
 
@@ -249,8 +314,37 @@ class MenuPanel(OverlayComponent):
     def item_height(self) -> float:
         return self._host.menu_item_height()
 
+    @property
+    def preferred_width(self) -> Optional[float]:
+        """固定首选宽度（None = 按菜单内容估算）。"""
+        return self._preferred_width
+
+    @preferred_width.setter
+    def preferred_width(self, value: Optional[float]):
+        new_value = None if value is None else max(0.0, float(value))
+        if self._preferred_width == new_value:
+            return
+        self._preferred_width = new_value
+        self.request_layout()
+
+    def _tokens(self) -> Mapping[str, Any]:
+        """本次绘制的最终视觉 token（宿主可覆盖；默认 Menu 组件 token）。"""
+        resolver = getattr(self._host, "menu_panel_tokens", None)
+        if callable(resolver):
+            resolved: Mapping[str, Any] = resolver()
+            return resolved
+        return resolve_component_tokens("Menu")
+
+    def _owner_component(self, host: "MenuPanelHost") -> Component:
+        """浮层层条目的生命周期 owner（ContextMenu 继承 MenuPanel 时 self 即 owner）。"""
+        if self is host:
+            return self
+        return host.menu_panel_owner()
+
     def _row_height(self, item: MenuItem) -> float:
-        return float(menu_metrics()["divider_height"]) if is_divider_item(item) else self.item_height
+        tokens = self._tokens()
+        divider_h = float(tokens.get("divider_height", menu_metrics()["divider_height"]))
+        return divider_h if is_divider_item(item) else self.item_height
 
     def _item_margin_y(self) -> float:
         """弹层行上下留白 / 相邻行间距（antd ``itemMarginBlock`` = 4）。
@@ -259,12 +353,16 @@ class MenuPanel(OverlayComponent):
         首行背景到面板上边框的距离与到左右边框的距离一致（此前行贴面板顶边、
         hover 背景只留 1px，视觉上「上小下大」）。
         """
-        return float(menu_metrics()["item_margin_y"])
+        metrics = menu_metrics()
+        return float(self._tokens().get("item_margin_y", metrics["item_margin_y"]))
 
     def row_top(self, index: int) -> float:
         """第 index 行的顶部 y（含上下留白与行间距，分割线行更矮）。"""
         margin_y = self._item_margin_y()
         return margin_y + sum(self._row_height(it) for it in self.items[:index]) + margin_y * index
+
+    def _item_margin_x(self) -> float:
+        return float(self._tokens().get("hover_inset", menu_metrics()["hover_inset"]))
 
     @property
     def max_height(self) -> Optional[float]:
@@ -286,7 +384,7 @@ class MenuPanel(OverlayComponent):
         if provider is not None:
             try:
                 value = provider()
-            except (RuntimeError, ValueError):  # 窗口销毁等瞬态：回退静态值
+            except (AttributeError, RuntimeError, ValueError):  # 窗口销毁等瞬态：回退静态值
                 value = self._max_height
             return None if value is None else max(0.0, float(value))
         return self._max_height
@@ -340,12 +438,15 @@ class MenuPanel(OverlayComponent):
 
     def get_preferred_size(self) -> Tuple[float, float]:
         return (
-            self._host.menu_panel_width(self.items),
+            self._preferred_width
+            if self._preferred_width is not None
+            else self._host.menu_panel_width(self.items),
             self.content_height,
         )
 
     def _height_limit(self, constraints: BoxConstraints) -> float:
         limit = constraints.max_height
+        # 浮层条目约束先扣掉窗口四周 margin，内容限高不能再扣第二次
         effective = self._effective_max_height()
         if effective is not None:
             limit = min(limit, effective)
@@ -445,6 +546,8 @@ class MenuPanel(OverlayComponent):
     def _handle_mouse_leave(self, event):
         if not self._host.menu_is_open():
             return
+        if event.target is not self:
+            return
         mouse = getattr(event, "mouse", None)
         x = float(getattr(mouse, "x", -1.0))
         y = float(getattr(mouse, "y", -1.0))
@@ -470,6 +573,21 @@ class MenuPanel(OverlayComponent):
                 return
         self._host.menu_close_panels()
         event.stop_propagation()
+
+    def _handle_key_down(self, event):
+        """Dropdown 根面板持有真实焦点时的键盘入口（共享控制器 / roving focus）。"""
+        if getattr(event, "target", None) is not self:
+            return
+        adapter = self.keyboard_host
+        if adapter is not None:
+            adapter._handle_menu_key_event(event)
+
+    def bind_roving_keyboard(self, host: Any) -> None:
+        """由宿主 roving focus 管理此 Dropdown 面板的键盘输入（根 / 级联一致）。"""
+        if self.keyboard_host is host:
+            return
+        self.keyboard_host = host
+        self.on(EventType.KEY_DOWN, self._handle_key_down)
 
     def _on_overlay_outside_press(self, x: float, y: float):
         self._host.menu_outside_press(x, y)
@@ -512,7 +630,7 @@ class MenuPanel(OverlayComponent):
 
     def _paint_panel(self, context: IGraphicsContext):
         host = self._host
-        tokens = resolve_component_tokens("Menu")
+        tokens = self._tokens()
         font_size = int(tokens["font_size"])
         font = Font(size=font_size, weight=int(tokens["font_weight"]))
         active_font = Font(size=font_size, weight=int(tokens["selected_font_weight"]))
@@ -522,9 +640,11 @@ class MenuPanel(OverlayComponent):
         active_key = host.menu_active_key()
         show_icon = host.menu_show_icon()
         metrics = menu_metrics()
-        hover_inset = float(metrics["hover_inset"])
-        arrow_size = float(metrics["arrow_size"])
+        hover_inset = self._item_margin_x()
+        arrow_size = float(tokens.get("arrow_size", metrics["arrow_size"]))
+        item_radius = float(tokens["item_border_radius"])
         margin_y = self._item_margin_y()
+        focus_rect: Optional[Rect] = None
 
         # 弹层表面 = colorBgElevated + 次级阴影 + 表面圆角（浮层语言统一：阴影表达
         # 层级，不再用 1px 描边）。阴影走 ``_shadow`` 位图缓存，长面板稳定帧只 blit。
@@ -585,20 +705,23 @@ class MenuPanel(OverlayComponent):
                 if is_active or is_hovered:
                     # divided 项顶部的分割线不参与高亮（行内 1px 让位给分割线）
                     bg_top = divider_width if (item.divided and i > 0) else 0.0
+                    highlight = Rect(
+                        hover_inset,
+                        row_y + bg_top,
+                        self.width - 2 * hover_inset,
+                        row_h - bg_top,
+                    )
                     context.draw_rectangle(
-                        Rect(
-                            hover_inset,
-                            row_y + bg_top,
-                            self.width - 2 * hover_inset,
-                            row_h - bg_top,
-                        ),
+                        highlight,
                         fill_color=(
                             tokens["item_selected_bg"]
                             if is_active
                             else (tokens["item_danger_hover_bg"] if danger else tokens["item_hover_bg"])
                         ),
-                        radius=panel_radius,
+                        radius=item_radius,
                     )
+                    if is_hovered:
+                        focus_rect = highlight
 
                 # antd Menu token：itemHoverColor = colorText（hover 不改字色），
                 # itemSelectedColor = colorPrimary（仅选中/激活项）；
@@ -647,7 +770,11 @@ class MenuPanel(OverlayComponent):
                     label_right -= shortcut_w + host.menu_icon_gap()
                 label_max_w = max(8.0, label_right - content_x)
                 label_text = ellipsize_text(item.label, font_size, label_max_w)
-                label_w = min(host.menu_label_width(label_text) + host.menu_icon_gap(), label_max_w)
+                label_w = min(
+                    float(tokens.get("label_width", menu_text_width(label_text, font_size)))
+                    + host.menu_icon_gap(),
+                    label_max_w,
+                )
                 context.draw_text(
                     label_text,
                     Rect(
@@ -681,9 +808,14 @@ class MenuPanel(OverlayComponent):
                 if item.children:
                     from ..display.icons import Right
 
+                    arrow_color = tokens["item_color"]
+                    if item.disabled:
+                        arrow_color = tokens["item_disabled_color"]
+                    elif danger:
+                        arrow_color = tokens["item_danger_color"]
                     arrow = Right(
                         size=arrow_size,
-                        color=tokens["shortcut_disabled"] if item.disabled else tokens["item_color"],
+                        color=arrow_color,
                     )
                     arrow.parent = self
                     arrow.layout(BoxConstraints.tight(arrow_size, arrow_size))
@@ -697,11 +829,35 @@ class MenuPanel(OverlayComponent):
                     arrow.paint(context)
 
                 row_y += row_h + margin_y
+            if focus_rect is not None and self._is_keyboard_focus_visible(self.hovered_index):
+                paint_focus_ring(
+                    context,
+                    focus_rect,
+                    item_radius,
+                    border_width=float(theme_manager.current_theme.line_width),
+                )
         finally:
             context.restore_clip()
 
         if self.can_scroll():
             self._paint_scrollbar(context, tokens["panel_border"])
+
+    def _is_keyboard_focus_visible(self, item_index: Optional[int] = None) -> bool:
+        """面板自身持有真实焦点、处于键盘模态，且高亮行是实际的键盘焦点行。
+
+        Dropdown 的 roving focus 每次按键会同步 ``hovered_index``；鼠标移动到
+        另一行而不按方向键时，焦点环不能追着指针跑（仅保留 hover 命令语义）。
+        """
+        window = self.get_root_window()
+        manager = getattr(window, "focus_manager", None) if window is not None else None
+        if manager is None or not manager.has_focus(self):
+            return False
+        if item_index is not None and self.keyboard_host is not None:
+            focused_index = getattr(self.keyboard_host, "_focused_row", lambda: -1)()
+            if focused_index != item_index:
+                return False
+        checker = getattr(manager, "is_focus_visible", None)
+        return True if checker is None else bool(checker())
 
     def _paint_scrollbar(self, context: IGraphicsContext, thumb_color) -> None:
         """内容溢出时绘制细滚动条指示（antd 弹层为原生滚动条的可视等价物）。"""
@@ -739,11 +895,22 @@ class _ProgressView:
 
 
 class MenuPanelController:
-    """多级菜单面板协调器（入栈/出栈、hover 级联、延迟关闭）。"""
+    """多级菜单面板协调器（入栈/出栈、hover 级联、延迟关闭）。
 
-    def __init__(self, host: MenuPanelHost, *, dispose_root: bool = True):
+    ``retain_root=True`` 供 Dropdown 这类「面板实例由触发器复用」的宿主使用：
+    整体关闭时根面板仍播退场，但收尾只出层不销毁；子面板照常销毁。
+    """
+
+    def __init__(
+        self,
+        host: MenuPanelHost,
+        *,
+        dispose_root: bool = True,
+        retain_root: bool = False,
+    ):
         self._host = host
         self._dispose_root = dispose_root
+        self._retain_root = retain_root
         self._panels: List[MenuPanel] = []
         self._root: Optional[MenuPanel] = None
         self._auto_close_timer_id: Optional[int] = None
@@ -965,38 +1132,87 @@ class MenuPanelController:
             return True
         return False
 
+    def _root_host(self) -> "MenuPanelHost":
+        """根面板的键盘宿主：Dropdown 用 roving focus，其余仍是原宿主。"""
+        if self._root is not None and self._root.keyboard_host is not None:
+            host: MenuPanelHost = self._root.keyboard_host
+            return host
+        return self._host
+
     def handle_key(self, event) -> bool:
-        """处理菜单键盘事件；返回是否已消费。"""
-        if not self._host.menu_is_open():
+        """处理菜单键盘事件（↑↓ / →← / Enter / Esc）；返回是否已消费。"""
+        host = self._root_host()
+        if not host.menu_is_open():
             return False
         key_name = getattr(getattr(event, "key", None), "key_name", "")
         if key_name in ("ArrowDown", "ArrowUp"):
-            self.move_hover(1 if key_name == "ArrowDown" else -1)
+            step = 1 if key_name == "ArrowDown" else -1
+            move = getattr(host, "_move_focused_row", None)
+            if callable(move):
+                move(step)
+            else:
+                self.move_hover(step)
             return True
         if key_name == "ArrowRight":
+            self._before_arrow_command(host)
             self.open_hovered_submenu()
+            self._after_arrow_command(host)
             return True
         if key_name == "ArrowLeft":
-            self.close_deepest()
+            closed = self.close_deepest()
+            if closed is not None:
+                self._sync_host_focus(host)
             return True
         if key_name == "Enter":
+            self._before_arrow_command(host)
             self.activate_hovered(event)
+            self._after_arrow_command(host)
             return True
         if key_name == "Escape":
-            self._host.menu_close_panels()
+            if len(self._panels) > 1:
+                # Esc 逐层退出，与 Menu / ContextMenu / Dropdown 共用本分支。
+                close = getattr(host, "_close_focused_panel", None)
+                if callable(close):
+                    close()
+                else:
+                    self.close_deepest()
+                self._sync_host_focus(host)
+                return True
+            host.menu_close_panels()
             return True
         return False
 
-    def _push(self, panel: MenuPanel):
+    @staticmethod
+    def _sync_host_focus(host: MenuPanelHost) -> None:
+        sync = getattr(host, "_sync_focus_to_deepest", None)
+        if callable(sync):
+            sync()
+
+    def _before_arrow_command(self, host: MenuPanelHost) -> None:
+        """宿主 roving focus 持久化的是最新焦点行；展开 / 激活前对齐到活动面板。"""
+        sync = getattr(host, "_before_menu_arrow_command", None)
+        if callable(sync):
+            sync()
+
+    def _after_arrow_command(self, host: MenuPanelHost) -> None:
+        sync = getattr(host, "_after_menu_arrow_command", None)
+        if callable(sync):
+            sync()
+
+    def _push(self, panel: MenuPanel, *, adopt: bool = True):
         root = self._host.get_root_window()
         if root is None:
             return
+        if not adopt:
+            return
+        tokens = panel._tokens()
         root.overlay_host.adopt(
             panel,
             layer="popover",
-            owner=self._host.menu_panel_owner(),
+            owner=panel._owner_component(self._host),
             placement=panel.overlay_placement,
             dismiss_on_outside_click=panel.overlay_dismiss_on_outside_click,
+            consume_outside_press=bool(tokens.get("consume_outside_press", False)),
         )
 
     def _dispose_panel(
@@ -1034,6 +1250,19 @@ class MenuPanelController:
         if on_settled is not None:
             on_settled()
 
+    def dispose_all(self) -> None:
+        """宿主卸载 / 重建：立即销毁全部面板（取消挂起退场，实例进入终态）。"""
+        self.cancel_auto_close()
+        panels = list(self._panels)
+        if self._root is not None and self._root not in panels:
+            panels.append(self._root)
+        self._panels.clear()
+        self._root = None
+        for panel in panels:
+            host = panel.get_root_window()
+            if host is not None:
+                host.overlay_host.dispose(panel)
+
     # ==================== 查询 / 关闭 ====================
 
     def level_of(self, panel: MenuPanel) -> int:
@@ -1067,7 +1296,8 @@ class MenuPanelController:
         同步失效（视觉在退场动画里继续）；每个面板独立收尾——
         ``dispose_root=True``（Menu）出层销毁，``dispose_root=False``
         （ContextMenu 自身即根面板）只播退场、不摘层，由宿主在 ``on_closed``
-        里收尾（如 ``hide()`` 触发关闭回调 / 焦点归还）。
+        里收尾（如 ``hide()`` 触发关闭回调 / 焦点归还）。``retain_root=True``
+        （Dropdown）根面板退场后只出层保留实例，下次打开复用同一个 ``MenuPanel``。
 
         Args:
             animate: True 时各面板播放退场动画（antd zoom-big-fast 语义）；
@@ -1098,8 +1328,29 @@ class MenuPanelController:
                 if animate and panel.animate_close(_settle):
                     continue
                 _settle()
+            elif panel is root and self._retain_root:
+                # Dropdown：退场后只出层保留实例（不置终态），重新打开复用同一对象。
+                retained = panel
+
+                def _release() -> None:
+                    self._release_retained_root(retained, _settle)
+
+                if animate and panel.animate_close(_release):
+                    continue
+                self._release_retained_root(retained, _settle)
             else:
                 self._dispose_panel(panel, animate=animate, on_settled=_settle)
+
+    @staticmethod
+    def _release_retained_root(panel: MenuPanel, on_settled: Callable[[], None]) -> None:
+        root = panel.get_root_window()
+        try:
+            if root is not None:
+                root.overlay_host.release(panel)
+            panel._visible = False
+        finally:
+            panel._presence.snap_present(False)
+            on_settled()
 
     # ==================== 延迟关闭 ====================
 

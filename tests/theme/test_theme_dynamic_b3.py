@@ -80,25 +80,24 @@ class TestDropdownSurface:
             panel = dropdown._panel
             assert panel is not None and panel.visible
             light = theme_manager.current_theme
-            assert panel.container.bg_color == light.bg_elevated
-            assert panel.container.border_radius == light.border_radius_lg
+            assert panel._tokens()["panel_bg"] == light.bg_elevated
+            assert panel._tokens()["panel_border_radius"] == light.border_radius_lg
 
             name = _register("_b3_dd_dark", is_dark=True)
             theme_manager.set_theme(name)
             runner.pump_frame()
             dark = theme_manager.current_theme
-            assert panel.container.bg_color == dark.bg_elevated
-            assert panel.container.border_width == 0
-            assert panel.container.border_radius == dark.border_radius_lg
+            assert panel._tokens()["panel_bg"] == dark.bg_elevated
+            assert panel._tokens()["panel_border_radius"] == dark.border_radius_lg
 
-            # 关闭重开：复用同一 _DropdownPanel 实例，表面仍需为 dark（不自愈旧色）
+            # 关闭重开：复用同一共享 MenuPanel 实例，表面仍需为 dark（不自愈旧色）
             dropdown._request_open(False)
             runner.pump_frame()
             dropdown._request_open(True)
             runner.pump_frame()
             assert dropdown._panel is panel
-            assert panel.container.bg_color == dark.bg_elevated
-            assert panel.container.border_radius == dark.border_radius_lg
+            assert panel._tokens()["panel_bg"] == dark.bg_elevated
+            assert panel._tokens()["panel_border_radius"] == dark.border_radius_lg
         finally:
             runner.teardown()
 

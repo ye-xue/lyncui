@@ -1,36 +1,30 @@
-"""Dropdown 下拉菜单（触发器 + 复用 Menu 的纵向菜单浮层）。
+"""Dropdown 下拉菜单（触发器 + 复用 MenuPanel 的纵向菜单浮层）。
 
 - child: 触发器组件；menu: 菜单项列表（或 ``{"items": [...]}``）
 - trigger: 触发方式，接受 ``"click"`` / ``"hover"`` 或其序列（多触发）
 - menu items: MenuItem（danger / disabled / divided / children 级联子菜单）
-- 子菜单为 Menu 的 ``vertical`` 模式：悬停父项向右弹出级联面板（antd 语义），
-  级联、延迟关闭、面板内滚动复用 ``MenuPanelController``
-- 菜单项超出可用高度时面板内滚动（``ScrollView``），面板高度按锚点上下
-  较大一侧收敛，不溢出窗口
+- 根面板与各级子菜单都是同一个 ``MenuPanel``：行绘制、hover / danger / disabled、
+  选中配色、滚动条与进出场动效不再经过内嵌 Menu 的第二套绘制
+- 根面板由 ``MenuPanelController`` 显式采用：悬停父项向右弹出级联子面板，
+  级联、延迟关闭、面板内滚动统一由控制器协调
+- 菜单项超出可用高度时面板内滚动，面板高度按锚点上下较大一侧收敛，不溢出窗口
 - 回调：``on_select`` / ``on_title_click`` / ``on_open_change``；点击子菜单标题
   （含 ``children`` 的父项）触发 ``on_title_click``，载荷同 Menu（antd onTitleClick）
 - 受控 open（``open=True/False`` + ``on_open_change``），placement 支持
   bottomLeft / bottom / bottomRight / topLeft / top / topRight
 """
 
-from typing import TYPE_CHECKING, Any, Callable, FrozenSet, List, Optional, Tuple, Union, cast
+from typing import Any, Callable, FrozenSet, List, Optional, Tuple, Union, cast
 
-from ...core import Rect
 from ...core.events import EventType
 from ...platform.rendering import IGraphicsContext
-from .._metrics import dropdown_metrics, resolve_component_tokens
+from .._metrics import apply_component_overrides, menu_metrics, overlay_metrics
 from .._trigger_modes import TriggerSelection, normalize_trigger_modes
 from ..core import BoxConstraints, Component
 from ..enums import TriggerMode
-from ..feedback._shadow import paint_shadow_group, shadow_group_bounds
-from ..layouts import Container, ScrollView
-from ..overlay.anchored_panel import AnchoredPanel
-from ..overlay.placement import OverlaySide
+from ..overlay.placement import OverlayPlacement, OverlaySide
 from ._menu_items import MenuItem
-from .menu import Menu
-
-if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
-    from ._menu_panel import MenuPanel
+from ._menu_panel import MenuPanel, MenuPanelController
 
 __all__ = ["Dropdown"]
 
@@ -48,187 +42,64 @@ _DROPDOWN_TRIGGERS = frozenset({TriggerMode.CLICK, TriggerMode.HOVER})
 _CLOSE_DELAY_MS = 140
 
 
-class _DropdownMenu(Menu):
-    """Dropdown 内嵌菜单：纵向模式，子菜单为右侧级联浮层（antd Dropdown 语义）。
+class _DropdownKeyHost:
+    """Dropdown 面板的焦点 / 键盘适配：事实（焦点归属）交回触发器。"""
 
-    与外层 Dropdown 协调三件事：
-    - 移入级联面板视为仍在 Dropdown 内，取消悬停触发的延迟关闭；
-    - 外点落在 Dropdown 面板 / 触发器内时只收起级联（由触发器自身切换开合，
-      避免同一次点击先关后开）；
-    - 外点落在全部面板之外时连同 Dropdown 一起关闭。
-    """
-
-    def __init__(self, dropdown: "Dropdown", **kwargs):
+    def __init__(self, dropdown: "Dropdown"):
         self._dropdown = dropdown
-        super().__init__(**kwargs)
-        # 与 ContextMenu 同语义：焦点被 Tab / 程序化转移离开菜单时收起面板
-        self.on(EventType.FOCUS_OUT, self._handle_focus_out)
 
-    def _handle_focus_out(self, event) -> None:
-        self._dropdown._on_menu_focus_out()
+    def _handle_menu_key_event(self, event) -> None:
+        if self._dropdown.open:
+            self._dropdown._handle_menu_key_event(event)
 
-    def menu_outside_press(self, x: float, y: float) -> None:
-        super().menu_outside_press(x, y)
-        if not self._dropdown._point_in_panel_or_trigger(x, y):
-            self._dropdown._request_open(False)
-
-    def menu_on_panel_hover(self, panel: "MenuPanel", item: Optional[MenuItem]) -> None:
-        super().menu_on_panel_hover(panel, item)
-        self._dropdown._cancel_pending_close()
-
-    def menu_on_panel_leave(self, panel: "MenuPanel", x: float, y: float) -> None:
-        super().menu_on_panel_leave(panel, x, y)
-        self._dropdown._on_menu_panel_leave(x, y)
-
-    # ==================== 键盘焦点 ====================
-
-    def _on_focus_in(self, event=None) -> None:
-        super()._on_focus_in(event)
-        self._ensure_focus_visible()
-
-    def _move_focus(self, step: int) -> None:
-        super()._move_focus(step)
-        self._ensure_focus_visible()
-
-    def _ensure_focus_visible(self) -> None:
-        """键盘焦点项滚入面板视口（复用 ScrollView 的偏移，不另建滚动）。"""
-        panel = self._dropdown._panel
-        if panel is None or self._focus_key is None:
+    def _menu_focus_out(self, event) -> None:
+        if getattr(event, "target", None) is not getattr(event, "current_target", None):
             return
-        item = next((entry for entry in self._items if entry.key == self._focus_key), None)
-        if item is None:
+        target = getattr(event, "target", None)
+        if target is None or target.keyboard_host is not self:
             return
-        scroll = panel.scroll
-        top = self._item_row_top(item)
-        bottom = top + self._row_height(item, 0)
-        target = scroll.scroll_offset
-        if top < target:
-            target = top
-        elif bottom > target + scroll.height:
-            target = bottom - scroll.height
-        target = max(0.0, min(target, scroll.max_scroll))
-        if target != scroll.scroll_offset:
-            scroll.scroll_offset = target
+        self._dropdown._menu_focus_changed()
 
+    def menu_is_open(self) -> bool:
+        return self._dropdown.menu_is_open()
 
-class _DropdownPanel(AnchoredPanel):
-    def __init__(self, dropdown: "Dropdown", *, side: OverlaySide, cross_axis_align: str):
-        super().__init__(
-            dropdown,
-            anchor=dropdown,
-            preferred_side=side,
-            gap=4.0,
-            margin=4.0,
-            cross_axis_align=cross_axis_align,
-            dismiss_on_outside_click=True,
-        )
-        self._dropdown = dropdown
-        self.menu = _DropdownMenu(
-            dropdown,
-            items=list(dropdown._menu_items),
-            mode="vertical",
-            on_select=dropdown._on_menu_select,
-            on_title_click=dropdown._on_menu_title_click,
-        )
-        self.scroll = ScrollView(child=self.menu)
-        self.container = Container(
-            child=self.scroll,
-            width=dropdown.menu_width,
-            alignment="top_left",
-        )
-        self._sync_surface()
-        self.add_child(self.container)
-        self.on(EventType.MOUSE_ENTER, lambda e: dropdown._cancel_pending_close())
-        self.on(EventType.MOUSE_LEAVE, self._handle_mouse_leave)
-
-    def _handle_mouse_leave(self, event) -> None:
-        """移出面板：移入触发器 / 级联面板时不关闭，其余位置走延迟关闭。"""
-        mouse = getattr(event, "mouse", None)
-        if mouse is not None and self._dropdown._point_in_open_surfaces(
-            float(mouse.x), float(mouse.y)
-        ):
-            return
-        self._dropdown._schedule_close()
-
-    def _sync_surface(self) -> None:
-        """按当前主题刷新浮层表面（B3-1：Dropdown 面板跨主题不得冻结）。
-
-        面板关闭只隐藏、不销毁（同一实例复用），因此颜色 / 圆角 / 内边距必须
-        在每次 layout 重新读取，不能在构造期把 ``current_theme`` 快照进 Container。
-        表面语言 = bg_elevated + 次级阴影 + 表面圆角（阴影由面板自身绘制）。
-        """
-        tokens = resolve_component_tokens("Dropdown")
-        container = self.container
-        container.bg_color = tokens["panel_bg"]
-        container.border_color = None
-        container.border_width = 0
-        container.border_radius = int(tokens["border_radius"])
-        container.padding = dropdown_metrics()["padding"]
-
-    def _on_overlay_outside_press(self, x: float, y: float):
+    def menu_close_panels(self) -> None:
         self._dropdown._request_open(False)
 
-    def _available_height(self) -> Optional[float]:
-        """面板可用高度：锚点上下取较大一侧（与 Menu 弹层的限高口径一致）。"""
-        window = self._dropdown.get_root_window()
-        if window is None:
-            return None
-        placement = self.overlay_placement
-        if placement is None:
-            return None
-        rect = placement.anchor_rect()
-        if rect is None:
-            return None
-        _ax, ay, _aw, ah = rect
-        above = ay - self.gap - self.margin
-        below = float(window.height) - (ay + ah) - self.gap - self.margin
-        return max(0.0, above, below)
+    def _restore_menu_focus(self) -> None:
+        self._dropdown._restore_focus()
 
-    def _close_menu_popups(self) -> None:
-        """收起内嵌菜单的级联浮层（Dropdown 关闭 / 重建前先收子面板）。"""
-        self.menu._close_popup(animate=False)
+    def _move_focused_row(self, step: int) -> bool:
+        return self._dropdown._move_focused_row(step)
 
-    def dispose_panel(self) -> None:
-        self._close_menu_popups()
-        super().dispose_panel()
+    def _sync_focus_to_deepest(self) -> None:
+        self._dropdown._sync_focus_to_deepest()
 
-    def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
-        self._sync_surface()
-        pad_v = self.container.padding_top + self.container.padding_bottom
-        _pref_w, pref_h = self.menu.get_preferred_size()
-        limit = self._available_height()
-        # 内容不足时收缩到内容高度；超出时收敛到可用高度，剩余部分由 ScrollView 滚动
-        viewport_h = pref_h if limit is None else min(pref_h, max(0.0, limit - pad_v))
-        box_h = min(viewport_h + pad_v, constraints.max_height)
-        child_w, child_h = self.container.layout(
-            BoxConstraints.loose(constraints.max_width, box_h)
-        )
-        self.width, self.height = constraints.constrain(child_w, child_h)
-        self.container.set_bounds_internal(0, 0, self.width, self.height)
-        return (self.width, self.height)
+    def _before_menu_arrow_command(self) -> None:
+        self._dropdown._before_menu_arrow_command()
 
-    def _render_content(self, context: IGraphicsContext):
-        # 次级阴影先于面板表面绘制（浮层条目内部局部坐标；pose 变换由基类施加）
-        paint_shadow_group(
-            context,
-            Rect(0.0, 0.0, self.width, self.height),
-            float(resolve_component_tokens("Dropdown")["border_radius"]),
-        )
-        self.container.paint(context)
+    def _after_menu_arrow_command(self) -> None:
+        self._dropdown._after_menu_arrow_command()
 
-    def paint_bounds(self) -> Tuple[float, float, float, float]:
-        """绘制边界：pose 绘制范围 ∪ 次级阴影外扩（AGENTS §18）。"""
-        left, top, width, height = super().paint_bounds()
-        sx, sy, sw, sh = shadow_group_bounds(self.width, self.height)
-        right = max(left + width, sx + sw)
-        bottom = max(top + height, sy + sh)
-        left = min(left, sx)
-        top = min(top, sy)
-        return (left, top, right - left, bottom - top)
+    def _focused_row(self) -> int:
+        panel = self._dropdown._panel
+        if panel is None or self._dropdown._focus_key is None:
+            return -1
+        for index, item in enumerate(panel.items):
+            if item.key == self._dropdown._focus_key:
+                return index
+        return -1
+
+
+def _text_width(text: str, font_size: float) -> float:
+    """复用 MenuPanel 的文本测量口径（避免 Dropdown 自造宽度估算）。"""
+    from ._menu_items import menu_text_width
+
+    return menu_text_width(text, font_size)
 
 
 class Dropdown(Component):
-    """下拉菜单（触发器 + 纵向 Menu 浮层）。
+    """下拉菜单（触发器 + 根/子菜单共用的纵向 ``MenuPanel`` 浮层）。
 
     菜单项支持 ``MenuItem.children`` 级联子菜单：悬停父项向右弹出子面板，
     与 Menu 的 ``vertical`` 模式共用级联 / 延迟关闭 / 面板内滚动设施。
@@ -302,12 +173,18 @@ class Dropdown(Component):
         self._on_title_click = on_title_click
         self._menu_width = max(80, int(menu_width))
         self._disabled = bool(disabled)
-        self._panel: Optional[_DropdownPanel] = None
+        self._panel: Optional[MenuPanel] = None
+        self._controller: Optional[MenuPanelController] = None
         self._close_timer_id: Optional[int] = None
+        # 键盘游标是 Dropdown 的 roving focus（与 Menu 同一语义）；
+        # 面板只负责绘制与 hover，键盘命令交回触发器处理。
+        self._focus_key: Optional[str] = None
+        self._keyboard_host = _DropdownKeyHost(self)
         # 打开前持有焦点的组件：关闭时归还（用户已改点其他组件则不抢回）
         self._previous_focus: Optional[Component] = None
         # 归还焦点期间菜单会收到 FOCUS_OUT：不得反向触发关闭
         self._suppress_focus_close = False
+        self._hover_entered = False
 
         # 经 property setter 赋值：支持 open=<signal> 的响应式受控绑定
         self.open = cast(Any, open)
@@ -318,7 +195,6 @@ class Dropdown(Component):
         # 只在自己的有效悬停区域进出时收到 ENTER/LEAVE。
         self.on(EventType.MOUSE_ENTER, self._handle_mouse_enter)
         self.on(EventType.MOUSE_LEAVE, self._handle_mouse_leave)
-        self.on(EventType.KEY_DOWN, self._handle_key_down)
 
     # ==================== 配置 ====================
 
@@ -381,8 +257,10 @@ class Dropdown(Component):
         self._menu_items = self._normalize_menu(value)
         if self._panel is not None:
             # 级联面板引用旧 items：换数据前先收起，避免悬停行列与面板内容错位
-            self._panel._close_menu_popups()
-            self._panel.menu.items = list(self._menu_items)
+            self._close_cascade()
+            self._panel.items = list(self._menu_items)
+            self._panel.scroll_offset = 0.0
+            self._panel.request_layout()
         self.request_repaint()
 
     @property
@@ -412,8 +290,7 @@ class Dropdown(Component):
             return
         self._placement = value
         if self._panel is not None:
-            self._panel.dispose_panel()
-            self._panel = None
+            self._dispose_root()
             self._open_state = False
         self.request_repaint()
 
@@ -428,7 +305,7 @@ class Dropdown(Component):
             return
         self._menu_width = normalized
         if self._panel is not None:
-            self._panel.container.preferred_width = normalized
+            self._panel.preferred_width = float(normalized)
             self._panel.request_layout()
 
     @property
@@ -502,30 +379,177 @@ class Dropdown(Component):
     def _set_open_state(self, next_open: bool) -> None:
         if next_open:
             self._cancel_pending_close()
+            if self._controller is None:
+                self._controller = MenuPanelController(self, retain_root=True)
             reopening = not self._open_state
-            if self._panel is None:
-                side, align = _PLACEMENTS[self._placement]
-                self._panel = _DropdownPanel(self, side=side, cross_axis_align=align)
-            if reopening:
+            if self._panel is None or self._panel._overlay_disposed:
+                self._panel = self._build_root_panel()
+            if reopening and not self._panel.is_closing:
                 # 重新打开从列表顶部开始（面板实例复用，滚动偏移不继承）
-                self._panel.scroll.scroll_offset = 0.0
-            self._panel.open_panel()
+                self._panel.scroll_offset = 0.0
+            if reopening:
+                # 真正重新打开是全新一次进入：roving focus 从首个可用项开始，
+                # 不继承上次的键盘焦点 / 滚动位置（退场途中重开不算新一次）。
+                self._focus_key = None
+                self._sync_focus_key()
+                self._panel.hovered_index = -1
+            self._adopt_root()
+            self._controller.attach_root_panel(self._panel)
+            if self._panel.is_closing:
+                # 退场途中重新打开：从当前 pose 反向续播（可中断），保留根实例。
+                self._panel._presence.show()
+                self._panel._visible = True
+                self._panel.request_repaint()
+            else:
+                self._panel.show()
             self._open_state = True
             self._take_menu_focus()
+            self._ensure_focus_row_visible()
         else:
             # 先归还焦点再启动退场：菜单卸载会清空焦点，之后无法判断归属
             self._restore_focus()
-            if self._panel is not None:
-                self._panel._close_menu_popups()
-                if self._panel.visible:
-                    self._panel.close()
+            if self._controller is not None:
+                if self._panel is not None and self._panel.is_closing:
+                    # 已在退场：保持首轮收尾回调（幂等），不重启动画。
+                    pass
+                else:
+                    self._controller.close_all(animate=True)
+            elif self._panel is not None and self._panel.visible:
+                self._panel.hide()
             self._open_state = False
         self.request_repaint()
+
+    def _build_root_panel(self) -> MenuPanel:
+        side, cross_axis_align = _PLACEMENTS[self._placement]
+        metrics = overlay_metrics()
+        gap = float(metrics["gap"])
+        margin = float(metrics["margin"])
+        panel = MenuPanel(
+            self,
+            items=list(self._menu_items),
+            parent_item=None,
+            level=0,
+            placement=self._make_root_placement(side, cross_axis_align, gap, margin),
+            dismiss_on_outside_click=True,
+            width=float(self._menu_width),
+            max_height_provider=self._available_height,
+        )
+        self._bind_panel_input(panel)
+        panel._visible = False
+        return panel
+
+    def _bind_panel_input(self, panel: MenuPanel) -> None:
+        """为复用根 / 新建级联安装同一套输入绑定（键盘 → 控制器，失焦 → 触发器）。"""
+        if panel.keyboard_host is not self._keyboard_host:
+            panel.bind_roving_keyboard(self._keyboard_host)
+            panel.on(EventType.FOCUS_OUT, self._keyboard_host._menu_focus_out)
+            panel.on(EventType.MOUSE_ENTER, self._handle_panel_enter)
+            panel.on(EventType.MOUSE_DOWN, self._handle_panel_press, capture=True)
+
+    def _handle_panel_press(self, event) -> None:
+        """面板内按下：只命中根面板空白 / 已有子项时收掉级联（不误触行选择）。"""
+        target = getattr(event, "target", None)
+        controller = self._controller
+        root = self._panel
+        if controller is None or root is None or not self.menu_is_open():
+            return
+        if target is not root:
+            # 级联面板内部：点击叶子走选择；空白 / 已展开父项由面板自己的目标处理。
+            return
+        if len(controller.panels) <= 1:
+            return
+        mouse = getattr(event, "mouse", None)
+        if mouse is None:
+            return
+        local_x, local_y = event.local_x, event.local_y
+        item, row = root._item_at_local(local_x, local_y)
+        if row >= 0 and item is not None and not item.disabled and not item.children:
+            return
+        # 与旧内嵌 Menu 的 MOUSE_DOWN 一致：根面板空白 / 父项 / 禁用行收起其子面板，
+        # 根 Dropdown 保持打开；随后 MenuPanel 的常规点击处理仍可切换父项。
+        self._close_cascade()
+
+    def _handle_panel_enter(self, event) -> None:
+        """鼠标移入任一面板（含后续打开的级联）：取消触发器 / 面板的延迟关闭。"""
+        if event.target is getattr(event, "current_target", None):
+            self._cancel_pending_close()
+
+    def _make_root_placement(
+        self, side: OverlaySide, cross_axis_align: str, gap: float, margin: float
+    ) -> OverlayPlacement:
+        offset = (0.0, gap) if side in (OverlaySide.TOP, OverlaySide.BOTTOM) else (gap, 0.0)
+        return OverlayPlacement(
+            anchor=self,
+            preferred_side=side,
+            offset=offset,
+            margin=margin,
+            cross_axis_align=cross_axis_align,
+        )
+
+    def _available_height(self) -> Optional[float]:
+        """锚点上下可用高度（MenuPanel / OverlayLayer 的布局约束统一限高）。"""
+        root = self.get_root_window()
+        panel = self._panel
+        if root is None or panel is None or panel.overlay_placement is None:
+            return None
+        rect = panel.overlay_placement.anchor_rect()
+        if rect is None:
+            return None
+        _ax, ay, _aw, ah = rect
+        margin = panel.overlay_placement.margin
+        gap = float(overlay_metrics()["gap"])
+        above = ay - gap - margin
+        below = float(root.height) - (ay + ah) - gap - margin
+        return max(0.0, above, below)
+
+    def _adopt_root(self) -> None:
+        panel = self._panel
+        if panel is None or self._controller is None:
+            return
+        root = self.get_root_window()
+        if root is None:
+            return
+        metrics = overlay_metrics()
+        panel.overlay_placement = self._make_root_placement(
+            *_PLACEMENTS[self._placement],
+            float(metrics["gap"]),
+            float(metrics["margin"]),
+        )
+        root.overlay_host.adopt(
+            panel,
+            layer="popover",
+            owner=self,
+            placement=panel.overlay_placement,
+            dismiss_on_outside_click=True,
+        )
+
+    def _close_cascade(self) -> None:
+        controller = self._controller
+        if controller is None:
+            return
+        controller.cancel_auto_close()
+        while len(controller.panels) > 1:
+            controller.close_deepest()
+            self.request_repaint()
+
+    def _dispose_root(self) -> None:
+        controller = self._controller
+        panel = self._panel
+        if panel is not None:
+            panel.hide()
+        if controller is not None:
+            controller.dispose_all()
+        if panel is not None and getattr(panel, "_is_mounted", False):
+            host = panel.get_root_window()
+            if host is not None:
+                host.overlay_host.dispose(panel)
+        self._panel = None
+        self._controller = None
 
     # ==================== 焦点归属 ====================
 
     def _take_menu_focus(self) -> None:
-        """打开后把焦点交给内嵌 Menu（方向键 / Enter / Esc 由 Menu 既有设施处理）。"""
+        """打开后把真实焦点交给根 MenuPanel（键盘统一走 MenuPanelController）。"""
         panel = self._panel
         root = self.get_root_window()
         focus_manager = getattr(root, "focus_manager", None) if root is not None else None
@@ -534,7 +558,180 @@ class Dropdown(Component):
         current = focus_manager.get_focused_component()
         if current is not None and not self._focus_within_panel(current, panel):
             self._previous_focus = current
-        focus_manager.request_focus(panel.menu)
+        if current is not panel:
+            focus_manager.request_focus(panel)
+
+    # ==================== 键盘（roving focus） ====================
+
+    def _focus_entries(self) -> List[MenuItem]:
+        from ._menu_items import is_divider_item
+
+        return [
+            item
+            for item in self._menu_items
+            if not item.disabled and not is_divider_item(item)
+        ]
+
+    def _sync_focus_key(self) -> None:
+        entries = self._focus_entries()
+        if not entries:
+            self._focus_key = None
+            return
+        if any(item.key == self._focus_key for item in entries):
+            return
+        self._focus_key = entries[0].key
+
+    def _focus_entry(self) -> Optional[Tuple[MenuItem, float, float, float, float]]:
+        """当前焦点项及其视觉矩形（供共享绘制 / 键鼠同源高亮 / 测试）。"""
+        self._sync_focus_key()
+        panel = self._panel
+        if panel is None:
+            return None
+        for index, item in enumerate(panel.items):
+            if item.key == self._focus_key:
+                return (
+                    item,
+                    float(panel._item_margin_x()),
+                    panel.row_top(index),
+                    panel.width - 2.0 * panel._item_margin_x(),
+                    panel._row_height(item),
+                )
+        return None
+
+    def _ensure_focus_row_visible(self) -> None:
+        panel = self._panel
+        if panel is None or self._focus_key is None:
+            return
+        for index, item in enumerate(panel.items):
+            if item.key == self._focus_key:
+                panel.ensure_visible(index)
+                panel.request_repaint()
+                return
+
+    def _move_focused_row(self, step: int) -> bool:
+        """键盘移动统一委托控制器（跳过禁用 / 分割、循环、滚入可视区）。"""
+        controller = self._controller
+        if controller is None or not controller.panels:
+            return False
+        self._before_menu_arrow_command()
+        moved = controller.move_hover(step)
+        if moved:
+            self._sync_focus_to_deepest()
+        return moved
+
+    def _focus_open_submenu(self, item: MenuItem) -> None:
+        """→ / Enter（父项）：展开级联并让共享控制器聚焦子面板首项。"""
+        panel = self._panel
+        controller = self._controller
+        if panel is None or controller is None or not item.children:
+            return
+        index = next((i for i, entry in enumerate(panel.items) if entry is item), -1)
+        if index < 0:
+            return
+        panel.hovered_index = index
+        controller.open_hovered_submenu()
+        self._sync_focus_to_deepest()
+
+    def _sync_focus_to_deepest(self) -> None:
+        controller = self._controller
+        if controller is None:
+            return
+        deepest = controller.deepest_panel
+        if deepest is None:
+            return
+        candidates = [deepest, *reversed(controller.panels[:-1])]
+        for panel in candidates:
+            index = panel.hovered_index
+            if 0 <= index < len(panel.items):
+                item = panel.items[index]
+                if not item.disabled and item.key:
+                    self._focus_key = item.key
+                    return
+
+    def _before_menu_arrow_command(self) -> None:
+        """键盘命令前把 roving focus 对齐到控制器当前活动面板的真实高亮行。"""
+        controller = self._controller
+        panel = self._panel
+        if controller is None or panel is None or not controller.panels:
+            return
+        self._sync_focus_key()
+        self._set_active_panel_by_focus()
+
+    def _after_menu_arrow_command(self) -> None:
+        """命令后：子面板的 hover 首项接棒为 roving focus；无子面板时保留原焦点。"""
+        controller = self._controller
+        if controller is None:
+            return
+        if controller.deepest_panel is not None and controller.deepest_panel is not self._panel:
+            self._sync_focus_to_deepest()
+
+    def _close_focused_panel(self) -> None:
+        """Esc 的关闭事实：只收当前（最深层）面板，不改变根 Dropdown 的开关。"""
+        controller = self._controller
+        if controller is not None:
+            controller.close_deepest()
+
+    def _set_active_panel_by_focus(self) -> None:
+        """根据 roving focus 的 key 选择应响应横向 / Enter 命令的面板。"""
+        controller = self._controller
+        if controller is None or not controller.panels:
+            return
+        deepest = controller.deepest_panel
+        if deepest is None or deepest is not self._panel:
+            # 子面板由键盘打开：hover 首项即 roving focus。
+            if deepest is not None:
+                self._sync_focus_to_deepest()
+            return
+        # 只有根面板：鼠标 hover 的叶子可能已把高亮从键盘焦点行移开；
+        # 重新以真实 _focus_key 对齐，保证下一键 / Enter 作用于已聚焦项。
+        for row, item in enumerate(deepest.items):
+            if item.key == self._focus_key:
+                if not item.disabled:
+                    self._move_focus_visual_to_row(row)
+                return
+
+    def _move_focus_visual_to_row(self, row: int) -> None:
+        """把键盘焦点行的绘制高亮同步到共享面板（并滚入可视区）。"""
+        panel = self._panel
+        if panel is None or not (0 <= row < len(panel.items)):
+            return
+        panel.hovered_index = row
+        panel.ensure_visible(row)
+        panel.request_repaint()
+
+    def _keyboard_action_for(self, key_name: str):
+        """对只属于 Dropdown 的按键（Enter / Space / Tab）的语义映射。
+
+        方向键与 Esc 直接走 MenuPanelController.handle_key；
+        Enter / Space 在共享控制器里是鼠标 hover 激活，Dropdown 则以真实焦点项为准。
+        """
+        if key_name in ("ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Escape"):
+            return "controller"
+        if key_name in ("Enter", "Space"):
+            self._set_active_panel_by_focus()
+            return "activate"
+        if key_name == "Tab":
+            return "tab"
+        return None
+
+    def _handle_menu_key_event(self, event) -> None:
+        """Dropdown 仅把「焦点行 / Enter 选择 / 关闭请求」交给共享控制器。"""
+        controller = self._controller
+        if controller is None:
+            return
+        key_name = getattr(getattr(event, "key", None), "key_name", "")
+        action = self._keyboard_action_for(key_name)
+        if action == "controller":
+            controller.handle_key(event)
+            event.stop_propagation()
+        elif action == "activate":
+            # 与 Menu roving focus 一致：Enter / Space 激活真实焦点项；
+            # 子菜单首项仍由控制器 open_hovered_submenu 聚焦。
+            controller.activate_hovered(event)
+            self._after_menu_arrow_command()
+            event.stop_propagation()
+        elif action == "tab":
+            self._request_open(False)
 
     def _restore_focus(self) -> None:
         """关闭时归还打开前的焦点；焦点已被用户移出本面板则不抢回。"""
@@ -575,12 +772,12 @@ class Dropdown(Component):
             return
         self._request_open(False)
 
-    @staticmethod
-    def _focus_within_panel(focused: Component, panel: "_DropdownPanel") -> bool:
-        """焦点是否落在 Dropdown 面板子树内（含内嵌 Menu 与级联面板）。"""
+    def _focus_within_panel(self, focused: Optional[Component], panel: MenuPanel) -> bool:
+        """焦点是否落在 Dropdown 根面板或控制器持有的级联面板内。"""
+        controller = self._controller
         node: Optional[Component] = focused
         while node is not None:
-            if node is panel or node is panel.menu:
+            if node is panel or (controller is not None and node in controller.panels):
                 return True
             node = getattr(node, "logical_parent", None)
         return False
@@ -592,10 +789,44 @@ class Dropdown(Component):
         if item is not None and self._on_select is not None:
             self._on_select(item.key, item)
 
-    def _on_menu_title_click(self, info: Any) -> None:
-        """内嵌菜单的子菜单标题点击转发（读当前回调，支持运行期替换）。"""
+    def menu_select_leaf(self, key: str, event=None) -> None:
+        item = self._find_menu_item(key)
+        self._request_open(False)
+        if item is not None and self._on_select is not None:
+            self._on_select(item.key, item)
+
+    def menu_on_title_click(self, item: MenuItem, event=None) -> None:
+        """MenuPanelHost：子菜单标题点击 / 键盘展开 → 转发 on_title_click（info 同 Menu）。"""
         if self._on_title_click is not None:
-            self._on_title_click(info)
+            self._on_title_click(
+                {
+                    "key": item.key,
+                    "item": item,
+                    "key_path": self._item_key_path(item.key),
+                    "event": event,
+                    "domEvent": event,
+                }
+            )
+
+    def _menu_focus_changed(self) -> None:
+        """共享面板持有真实焦点：失焦交回触发器的可关闭判断。"""
+        self._on_menu_focus_out()
+
+    def _item_key_path(self, key: str) -> List[str]:
+        result: List[str] = []
+
+        def walk(entries: List[MenuItem], trail: List[str]) -> bool:
+            for entry in entries:
+                path = trail + [entry.key]
+                if entry.key == key:
+                    result.extend(path)
+                    return True
+                if entry.children and walk(entry.children, path):
+                    return True
+            return False
+
+        walk(self._menu_items, [])
+        return result
 
     def _find_menu_item(self, key: str) -> Optional[MenuItem]:
         """按键查找菜单项（含级联子项）。"""
@@ -629,19 +860,98 @@ class Dropdown(Component):
         """窗口坐标是否落在触发器 / Dropdown 面板 / 任一菜单级联面板内。"""
         if self._point_in_panel_or_trigger(x, y):
             return True
-        panel = self._panel
-        if panel is None:
-            return False
-        controller = panel.menu.menu_controller()
+        controller = self._controller
         return controller is not None and controller.point_in_panels(x, y)
 
-    def _on_menu_panel_leave(self, x: float, y: float) -> None:
-        """鼠标离开级联面板：未移入触发器 / 面板 / 其他级联面板时延迟关闭。"""
+    # ==================== MenuPanelHost 协议 ====================
+
+    def menu_is_open(self) -> bool:
+        return self._open_state and self._panel is not None
+
+    def menu_item_height(self) -> float:
+        return float(self._panel_metrics()["item_height"])
+
+    def menu_item_pad_x(self) -> float:
+        return float(self._panel_metrics()["item_pad_x"])
+
+    def menu_icon_slot(self, font_size: float) -> float:
+        return float(self._panel_metrics()["icon_slot"])
+
+    def menu_icon_gap(self) -> float:
+        return float(self._panel_metrics()["icon_gap"])
+
+    @staticmethod
+    def _panel_metrics() -> dict:
+        """本次布局的 Menu 几何 + 可选的 Dropdown 专属覆盖（与 Menu 默认同一来源）。"""
+        return apply_component_overrides(dict(menu_metrics()), "Dropdown")
+
+    def menu_panel_width(self, items: List[MenuItem]) -> float:
+        from ._menu_panel import menu_panel_width
+
+        return menu_panel_width(items)
+
+    def menu_label_width(self, label: str) -> float:
+        return _text_width(label, float(self._panel_metrics()["font_size"]))
+
+    def menu_show_icon(self) -> bool:
+        return True
+
+    def menu_active_key(self) -> str:
+        return ""
+
+    def menu_controller(self) -> Optional[MenuPanelController]:
+        return self._controller
+
+    def menu_panel_tokens(self) -> dict:
+        """共享 MenuPanel 的绘制 token：默认继承 Menu；Dropdown 专属覆盖最后生效。"""
+        from .._metrics import resolve_component_tokens
+
+        tokens = dict(resolve_component_tokens("Menu"))
+        tokens.update(self._panel_metrics())
+        tokens = apply_component_overrides(tokens, "Dropdown")
+        return tokens
+
+    def menu_on_panel_hover(self, panel: MenuPanel, item: Optional[MenuItem]) -> None:
+        controller = self._controller
+        if controller is None or not self.menu_is_open():
+            return
+        self._cancel_pending_close()
+        controller.cancel_auto_close()
+        # 面板内移动（带叶子 / 父项）不改变触发器的开合；仅同步级联。
+        controller.sync_subpanels(panel, item)
+        self.request_repaint()
+
+    def menu_on_panel_leave(self, panel: MenuPanel, x: float, y: float) -> None:
         if TriggerMode.HOVER not in self._triggers:
             return
-        if x < 0 or y < 0 or self._point_in_open_surfaces(x, y):
+        if x < 0 or y < 0:
+            self._schedule_close()
+            return
+        if self._point_in_open_surfaces(x, y):
             return
         self._schedule_close()
+
+    def menu_close_panels(self) -> None:
+        self._request_open(False)
+
+    def menu_outside_press(self, x: float, y: float) -> None:
+        self._request_open(False)
+
+    def menu_point_in_trigger(self, x: float, y: float) -> bool:
+        return self.hit_test(x, y)
+
+    def menu_panel_owner(self) -> Component:
+        return self
+
+    def menu_on_subpanel_open(self, panel: MenuPanel) -> None:
+        self._cancel_pending_close()
+        self._bind_panel_input(panel)
+
+    def menu_on_subpanel_close(self, panel: MenuPanel) -> None:
+        pass
+
+    def menu_close_delay_ms(self) -> int:
+        return _CLOSE_DELAY_MS
 
     # ==================== 触发器交互 ====================
 
@@ -649,6 +959,9 @@ class Dropdown(Component):
         """事件目标是否属于触发器子树（浮层沿 logical_parent 冒泡回 Dropdown）。"""
         if target is self:
             return True
+        panel = self._panel
+        if panel is not None and target is panel:
+            return False
         node = target
         while node is not None and node is not self:
             if node is self._child:
@@ -668,23 +981,24 @@ class Dropdown(Component):
     def _handle_mouse_enter(self, event):
         if TriggerMode.HOVER not in self._triggers or self._disabled:
             return
+        if event.target is not self and not self._is_trigger_target(getattr(event, "target", None)):
+            return
+        self._hover_entered = True
         self._cancel_pending_close()
         self._request_open(True)
 
     def _handle_mouse_leave(self, event):
         if TriggerMode.HOVER not in self._triggers:
             return
-        if self._panel is not None and self._panel.visible:
-            self._schedule_close()
-        else:
+        if self._open_state:
+            # 面板内的 MOUSE_LEAVE 可能沿声明链冒泡到触发器：只处理触发器自身离开。
+            if event.target is not self:
+                return
+            if self._panel is not None and self._panel.visible:
+                self._schedule_close()
+                return
+        if self._open_state or not self._hover_entered:
             self._request_open(False)
-
-    def _handle_key_down(self, event):
-        if not hasattr(event, "key") or not event.key:
-            return
-        if event.key.key_name in ("Escape", "Esc") and self.open:
-            self._request_open(False)
-            event.stop_propagation()
 
     def _schedule_close(self) -> None:
         if TriggerMode.HOVER not in self._triggers or self._open_setting is not None:
@@ -732,7 +1046,15 @@ class Dropdown(Component):
     def on_unmount(self):
         self._cancel_pending_close()
         if self._panel is not None:
-            self._panel.dispose_panel()
+            panel = self._panel
+            panel.hide()
+            if self._controller is not None:
+                self._controller.dispose_all()
+            if getattr(panel, "_is_mounted", False):
+                root = panel.get_root_window()
+                if root is not None:
+                    root.overlay_host.dispose(panel)
             self._panel = None
+            self._controller = None
         self._open_state = False
         super().on_unmount()

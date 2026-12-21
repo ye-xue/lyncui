@@ -510,8 +510,7 @@ class TestDropdownShadow:
             panel = dropdown._panel
             assert panel is not None
 
-            assert panel.container.border_width == 0
-            assert panel.container.border_radius == theme.border_radius_lg
+            assert panel._tokens()["panel_border_radius"] == theme.border_radius_lg
             surfaces = _surface_rects(ctx.calls, theme, panel.width, panel.height)
             assert surfaces
             assert surfaces[0]["radius"] == theme.border_radius_lg
@@ -538,8 +537,11 @@ class TestDropdownShadow:
             runner.pump_frame()
             panel = dropdown._panel
             assert panel is not None
-            assert panel.container.border_radius == theme.border_radius_lg == 16
-            assert panel.container.border_width == 0
+            assert panel._tokens()["panel_border_radius"] == theme.border_radius_lg == 16
+            ctx = runner.pump_frame()
+            surfaces = _surface_rects(ctx.calls, theme, panel.width, panel.height)
+            assert surfaces and surfaces[0]["radius"] == 16
+            assert surfaces[0]["border"] is None
 
 
 class TestCascaderPanelShadow:

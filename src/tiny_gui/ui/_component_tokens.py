@@ -1209,7 +1209,6 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "separator": "text_tertiary",
         "last": "text",
     },
-    "Dropdown": {"panel_bg": "bg_elevated"},
     "Tooltip": {"bg": "bg_spotlight", "text": "white"},
     "Popover": {"bg": "bg_elevated", "text": "text", "divider": "border_secondary"},
     "Splitter": {
@@ -1223,6 +1222,10 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "collapse_icon_hover": "text",
     },
 }
+# Dropdown（旧 Container 仅读过 panel_bg）与 MenuPanel 的统一色板同源；
+# 保留公开组件名与覆盖入口，避免把 Dropdown 误当作 Menu 的别名。
+_STATIC_COLOR_DEFAULTS["Dropdown"] = dict(_STATIC_COLOR_DEFAULTS["Menu"])
+# 兼容旧的单键组件覆写：只写 panel_bg 时仍只改背景；新键与 Menu 同名同默认值。
 
 
 def _static_color_schema() -> Dict[str, Dict[str, Type[Color]]]:
