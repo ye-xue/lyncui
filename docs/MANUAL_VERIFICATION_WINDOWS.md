@@ -217,88 +217,54 @@ pytest 默认启用 `faulthandler`，它以 VEH 方式打印**所有首机会异
 处置：升级 / 更换输入法，或本地跑真实窗口用例时加 `-p no:faulthandler`（CI 无此 IME，
 不要把它当代码缺陷排查）。
 
-## 5. 沙箱会话里的 pytest `[WinError 5]`
+## 5. 全仓 pytest 基线必须使用完整权限
 
-文件沙箱会话（DSH / Codex 等以受限令牌执行命令）跑 pytest 会成批报权限错，**属环境限制，
-不是代码缺陷**。2026-12-12 实测于 tiny_gui 0.21.0 / Python 3.8.20 / pytest 8.3.5。
+**全仓 pytest 是硬门禁：必须在「完整权限」下运行。** 这不是可选的故障规避，也不是到失败后
+再按环境过滤。测试入口在任何用例收集、临时目录或缓存创建之前检查 Windows 令牌：
+受限令牌直接以环境错误退出，不产生测试通过数，也不提供跳过白名单。不要改断言、不要用
+`--deselect`、`aclfix` 或 `-p no:cacheprovider` 充当基线。
 
-典型表现：收集阶段 `Interrupted: N errors during collection`（点名仓库根的 `tmp*` 残留目录）、
-`tmp_path` / `tmpdir` 夹具全部 ERROR、`.pytest_cache` 写不进。
+在 DSH 等运行工具里，默认文件沙箱是受限令牌；开始门禁前切到「完全权限」（工具模式
+`danger-full-access`），再照常执行：
 
-**根因**：CRT 对 `mkdir(mode=0o700)` 写 owner-only 安全描述符，目录不再继承父目录的 workspace
-授权项；受限令牌需要那条继承授权才能通过访问检查，于是连自建目录也读不了。pytest 全程用
-`0o700`（`_pytest/tmpdir.py:134/153/163`、`tempfile.mkdtemp`），故临时目录、`--basetemp`、
-`tmp_path`、`.pytest_cache` 全部命中。
+```bash
+.venv/Scripts/python.exe -m pytest
+```
 
-判据（与目录名无关）：
+完整权限用 Windows 非受限令牌（`IsTokenRestricted` 为假）判定，**不是看提示符是否管理员**：
+普通本机终端与 `ci.yml` 的 `windows-latest` runner 使用非受限令牌可正常运行，无需提权。
+真的受限会话在配置阶段给出可操作的中文错误并返回非零退出码；切完整权限后重跑同一命令，
+不重试原命令的受限结果。若令牌查询失败，也按无法确认完整权限拒绝；非 Windows 平台不检查
+Windows 令牌。新检查位于 [tests/_baseline_permissions.py](../tests/_baseline_permissions.py)，
+接入点是 [tests/conftest.py](../tests/conftest.py) 的 `pytest_configure`，正反回归在
+[tests/test_baseline_permissions.py](../tests/test_baseline_permissions.py)。
 
-| 创建方式 | 结果 |
+**2026-12-21 完整权限实测**（原始代码、Python 3.8.20 / pytest 8.3.5）：
+`ruff` 通过、`mypy src` 0 错，默认 `pytest` **12250 passed, 88 skipped, 0 failed, 0 errors**。
+剩余 skip 为默认 headless 下的显式 opt-in 真实窗口测试 / 环境条件，另 2 项缺可选
+`svg.path`；本地受限令牌下原先失败的临时目录组与 `demo_background` 进程按钮在完整权限下
+实跑通过，不能用受限结果判代码回归。
+
+### 5.1 受限令牌的已知症状（背景资料）
+
+历史复现于 2026-12-12 / 2026-12-21 的 DSH 文件沙箱，仅用于识别环境问题，不用于继续运行基线。
+典型表现：pytest 收集阶段因根目录缓存残留报 `WinError 5`；`tmp_path` / `tmpdir` 夹具成批
+ERROR；`.pytest_cache` 写入失败；`demo_background` 的「子进程计算」点击调用
+`multiprocessing.Pipe` 建命名管道时失败（栈顶 `_winapi.CreateFile` → `PermissionError`）。
+
+受限令牌下 `mkdir(mode=0o700)` 生成 owner-only 安全描述符，目录不继承父目录对受限令牌的
+workspace 授权，连自建目录都不可读。以下行为对照说明为什么不能靠改断言或扩大跳过解决：
+
+| 创建方式 | 受限令牌下结果 |
 |:---|:---|
-| `os.mkdir(p, 0o700)` / `tempfile.mkdtemp()` / `Path.mkdir(mode=0o700)` | ❌ `WinError 5` |
-| 模式为 `0600` / `0500` / `0701` / `0750` / `0777` | ✅ 正常 |
-| 先普通建目录、再 `os.chmod(p, 0o700)`（chmod 不改 DACL） | ✅ 正常 |
+| `os.mkdir(p, 0o700)` / `tempfile.mkdtemp()` / `Path.mkdir(mode=0o700)` | 已创建，但访问报 `WinError 5` |
+| 模式为 `0600` / `0500` / `0701` / `0750` / `0777` | 可访问 |
+| 先普通建目录、再 `os.chmod(p, 0o700)`（chmod 不改 DACL） | 可访问 |
 
-> 该目录一旦建成，本进程也读不了，故 DACL 无法直接读出（`Get-Acl` / `icacls` 均拒绝）；
-> 上表是行为对照的结论，不是读 DACL 的结果。
+### 5.2 完整权限下清理旧残留
 
-### 5.1 处置
-
-权威基线以 **CI 或非沙箱终端**为准（`ci.yml` 在 `windows-latest` 上直接 `uv run pytest`）。
-沙箱内可先按下面绕过自查，**不要改测试或断言适配**。
-
-```powershell
-# 收窄收集面（避开根目录残留目录）+ 关掉写不进的缓存
-.venv\Scripts\python.exe -m pytest -o testpaths=tests -p no:cacheprovider
-```
-
-`tmp_path` / `tmpdir` 夹具还需把建目录模式补成非 `0700`。存成 `$env:TEMP\aclfix.py`（本机临时
-文件，不进仓库）：
-
-```python
-import pathlib
-
-_orig = pathlib.Path.mkdir
-
-
-def _mkdir(self, mode=0o777, parents=False, exist_ok=False):
-    if mode & 0o007 == 0:      # 0o700 / 0o750 等会触发 owner-only 安全描述符
-        mode |= 0o007
-    return _orig(self, mode=mode, parents=parents, exist_ok=exist_ok)
-
-
-pathlib.Path.mkdir = _mkdir
-```
-
-```powershell
-$env:PYTHONPATH = "$env:TEMP"
-$bt = Join-Path $env:TEMP ("tg_bt_" + [guid]::NewGuid().ToString('N').Substring(0,8))
-.venv\Scripts\python.exe -m pytest -o testpaths=tests -p no:cacheprovider -p aclfix --basetemp $bt
-```
-
-两个必踩的坑：
-
-- `aclfix.py` 必须真的在 `$env:TEMP` 里——受限会话常把它重定向到子目录，放错位置报
-  `ImportError: No module named 'aclfix'`。
-- 默认 basetemp `$env:TEMP\pytest-of-<user>` 若已被 `0700` 目录污染并锁定，插件救不回来，
-  必须换全新的 `--basetemp`（同一路径连跑两次没问题）。
-
-实测：`1 failed, 11818 passed, 99 skipped, 30 errors` → `11848 passed, 99 skipped, 1 failed`。
-
-### 5.2 无法消除的噪声：命名管道
-
-`test_demo_clicks[examples.core.demo_background]` 必然失败：`multiprocessing.Pipe` 需要命名管道，
-受限令牌不允许（栈顶 `_winapi.CreateFile` → `PermissionError`）。CI 下正常通过，本地跳过即可：
-
-```powershell
-.venv\Scripts\python.exe -m pytest -o testpaths=tests -p no:cacheprovider -p aclfix --basetemp $bt `
-  --deselect "tests/example_smoke/test_demo_clicks.py::test_every_button_click_is_safe[examples.core.demo_background]"
-```
-
-得 `11848 passed, 99 skipped, 1 deselected`（退出码 0）。
-
-### 5.3 残留目录清理
-
-`0700` 建出的目录在受限会话里删不掉。切「完全权限」后按**不可读**筛选清理（别按名字猜）：
+受限会话留下的 owner-only 目录无法由受限进程清理。切「完整权限」后按**不可读**筛选，只清
+确认属于历史测试的残留，别按名字猜，也不要删除 `.pytest_cache` 之外的未知用户文件：
 
 ```powershell
 $bad = Get-ChildItem -Force -Directory | Where-Object {
@@ -309,4 +275,5 @@ $bad | Select-Object -ExpandProperty Name   # 先看清楚将删除什么
 $bad | Remove-Item -Recurse -Force
 ```
 
-这些目录从未被跟踪，清理后 `git status` 与 `.gitignore` 均无需变动。
+这些缓存目录未受 Git 跟踪，清理后 `git status` 与 `.gitignore` 无关。曾验证过的
+`pytest-cache-files-*` 残留已于 2026-12-21 在完整权限下删除；之后不再以受限令牌跑全仓。

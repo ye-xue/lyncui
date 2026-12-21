@@ -8,6 +8,8 @@ _src_path = os.path.normpath(_src_path)
 if _src_path not in sys.path:
     sys.path.insert(0, _src_path)
 
+from tests._baseline_permissions import require_full_permissions  # noqa: E402
+
 # 非 Windows 平台默认使用 headless 后端：后端解析虽是惰性的，但测试会构造
 # Window（默认创建平台渲染器），需要可用的后端；headless 在任意平台可用。
 if sys.platform != "win32":
@@ -21,6 +23,12 @@ def pytest_addoption(parser):
         default=False,
         help="运行标记为 windows_gui 的真实 Windows 后端测试（需交互式桌面）",
     )
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config):
+    """测试基线硬门禁：在创建缓存、临时目录和收集用例之前拒绝受限令牌。"""
+    require_full_permissions()
 
 
 def pytest_collection_modifyitems(config, items):

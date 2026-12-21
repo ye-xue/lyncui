@@ -7,7 +7,7 @@
 
 ### 三条门禁
 
-**每次改动后必跑，全绿才算完成：**
+**每次改动后必跑，全绿才算完成。三条门禁一律使用「完整权限」（非沙箱 / 非受限令牌）；测试入口会硬拒绝受限会话，不能以受限运行、跳过或绕过代替基线：**
 
 ```bash
 .venv/Scripts/python.exe -m ruff check src tests examples   # 1. lint
@@ -15,11 +15,11 @@
 .venv/Scripts/python.exe -m pytest                          # 3. 测试（headless 默认）
 ```
 
-与 [.github/workflows/ci.yml](.github/workflows/ci.yml) 同源；`uv run <tool>` 等价，若 `uv` 报 `Could not acquire lock` 就用上面的形式。基线 ruff 0 / mypy 0（仅 D2D / DComp 渲染器 override）/ pytest 全绿；真实后端需 `--windows-gui` 或 `TINY_GUI_REAL_WINDOW_TESTS=1`。
+与 [.github/workflows/ci.yml](.github/workflows/ci.yml) 同源；`uv run <tool>` 等价，若 `uv` 报 `Could not acquire lock` 就用上面的形式。基线 ruff 0 / mypy 0（仅 D2D / DComp 渲染器 override）/ pytest 全绿；真实后端需 `--windows-gui` 或 `TINY_GUI_REAL_WINDOW_TESTS=1`。运行工具默认若是文件沙箱，先切换「完全权限」再跑（DSH 为 `danger-full-access`，见 [MANUAL_VERIFICATION_WINDOWS §5](docs/MANUAL_VERIFICATION_WINDOWS.md)）；普通本机终端 / CI runner 的非受限令牌无需管理员提权。
 
 回归 bug **必须带用例**。新增 / 删除演示必须同步 `tests/example_smoke/demo_manifest.py`，窗口型演示提供 `create_demo_window()`，会拉真实对话框的登记 `CLICK_EXCLUDED_DEMOS`（见 [CHECKLIST §5](docs/CHECKLIST_component.md)）。
 
-> 沙箱 pytest 报 `[WinError 5]` 先判环境、勿改断言：收集被根目录 `tmp*` 残留打断、`tmp_path` / `tmpdir` 夹具报错、`.pytest_cache` 写不进，均为受限令牌限制，可改用 `pytest -o testpaths=tests -p no:cacheprovider`；权威基线以 CI 或非沙箱终端为准，机制与含 `tmp_path` 的绕过见 [MANUAL_VERIFICATION_WINDOWS §5](docs/MANUAL_VERIFICATION_WINDOWS.md)。
+> 受限令牌下 pytest 在配置阶段直接报错退出，这是环境门禁，不是代码失败：切「完全权限」重跑同一命令，不改测试或断言、不手工跳过。`[WinError 5]` 的历史判据与旧残留清理见 [MANUAL_VERIFICATION_WINDOWS §5](docs/MANUAL_VERIFICATION_WINDOWS.md)。
 
 ### 停手条款
 

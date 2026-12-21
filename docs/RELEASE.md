@@ -124,8 +124,8 @@ tiny_gui 的现行版本只落在下列位置，发布时逐项同步；不要�
    .venv/Scripts/python.exe -m pytest
    ```
 
-   受限会话里 pytest 遇 `[WinError 5]` 时按
-   [MANUAL_VERIFICATION_WINDOWS.md §5](MANUAL_VERIFICATION_WINDOWS.md#5-沙箱会话里的-pytest-winerror-5) 处置，
+   三条门禁须在「完整权限」下运行；pytest 在受限令牌下会直接拒绝启动，按
+   [MANUAL_VERIFICATION_WINDOWS.md §5](MANUAL_VERIFICATION_WINDOWS.md#5-全仓-pytest-基线必须使用完整权限) 切权限后重跑，
    不放宽断言、不伪造结果。任一真实门禁失败：不 commit、不打 tag、不推送，报告失败项。
 
 2. 只暂存本次发布文件，并在提交前确认暂存内容（有破坏性变更时在命令中显式加上迁移指南）：
