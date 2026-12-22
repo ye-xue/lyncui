@@ -1,5 +1,66 @@
 # Changelog
 
+## 0.23.2 - 2026-12-22
+
+> 本版聚焦菜单体验：`Dropdown` 与 `ContextMenu` 新增子菜单标题回调，`Dropdown` 根面板与
+> 级联面板改用共享 `MenuPanel`，长列表溢出滚动条接入真实 `Scrollbar` 并支持拖动 / 点击轨道；
+> 同时把全仓 pytest 的完整权限要求前移到测试入口。**0.23.1 → 0.23.2 有破坏性 API / 行为变化**：
+> `Dropdown` 新参数改变了已有位置参数的绑定，主题覆盖 `Dropdown.padding` 不再接受，根面板与
+> 级联面板默认行间距、主题 token 和几何指标改为 `Menu` 同源。迁移见
+> [docs/MIGRATION_0.23.2.md](docs/MIGRATION_0.23.2.md)。
+
+### 新增：`Dropdown` / `ContextMenu` 子菜单标题回调 `on_title_click`
+
+- `Dropdown(..., on_title_click=fn)`、`ContextMenu(..., on_title_click=fn)` 与
+  `window.context_menu.show(..., on_title_click=fn)` 统一支持子菜单标题回调；组件上的
+  `on_title_click` property 可在运行期替换或清空。触发来源为鼠标点击父项标题或用键盘展开
+  子菜单（含更深层级的级联），回调接收与 `Menu` 相同的 `info` 字典：`key`、`item`、
+  `key_path`（从根到该父项的完整 key 路径）、`event`、`domEvent`。键盘展开时后两者为 `None`。
+- 点击标题只展开 / 保持子菜单，不关闭菜单，也不触发 `on_select`；叶子项仍只走 `on_select`，
+  禁用父项、悬停展开和被跳过的分割线不会触发回调。`examples/navigation/demo_dropdown.py`
+  与 `demo_context_menu.py` 增加回调演示，`GUIDE_event.md` 补齐两种组件的载荷约定。
+
+### 变更：菜单溢出滚动条统一为真实 `Scrollbar`
+
+- 共享 `MenuPanel` 的溢出滚动由自绘 3px 指示条改为真实 `Scrollbar` 子组件，`Menu` 弹层、
+  `ContextMenu` 与 `Dropdown` 根 / 级联面板统一受益。静止只显示滑块、不画轨道；宽度、最小
+  滑块高度、圆角、常态 / 悬停颜色、轨道和紧凑度读取 `Scrollbar` 的 token 与 metrics
+  （默认宽 8px、最小滑块 20px），随主题切换实时更新，可用 `components["Scrollbar"]` 调整。
+  滚动条贴面板右缘悬浮并避让面板圆角，不挤压行内容；不污染 `logical_children`。
+- 除滚轮和键盘导航外，现在可拖动滑块、点击轨道跳转，菜单保持打开，行命中随偏移同步。
+  鼠标停在滚动条上时清除旧行高亮，回到行上恢复；未溢出时不绘制、不占命中区，不产生右缘死区。
+  面板隐藏、卸载或开始退场时中止拖动并释放鼠标捕获；重新打开复用面板 / 滚动条并回到顶部。
+  新增密集的拖动、轨道点击、短轨道、主题 / 覆盖和清理回归，旧 3px 几何断言同步改写。
+
+### 破坏性：`Dropdown` 参数顺序、主题覆盖与默认布局
+
+- **位置参数重绑定**：`Dropdown` 在 `on_select` 与 `menu_width` 之间新增 `on_title_click`。
+  前七个原有可选参数与 `disabled` 的名称 / 关键字用法不变，但原先按位置传入
+  `menu_width` 或 `disabled` 的调用会分别绑定到新回调 / `menu_width`。请将这些实参改为
+  关键字；`ContextMenu` 把新参数追加在原参数末尾，旧位置调用不受影响，详见迁移指南 §1。
+- **主题覆盖**：`Dropdown` 复用 `menu` schema 与 `Menu` 同名色板，未覆盖时默认值与 `Menu`
+  一致；`components["Dropdown"]` 仍提供独立覆盖入口。旧 `panel_bg` 与 `border_radius`
+  仍接受，后者映射到规范键 `panel_border_radius`；旧 `padding` 不再受支持，注册 / 解析
+  主题时抛 `ValueError: Unknown token 'Dropdown.padding' ...`，需改用 `item_pad_x` /
+  `item_margin_y` / `item_height` 等间距令牌。`resolve_component_tokens("Dropdown")` /
+  `dropdown_metrics()` 的结果改为菜单色板与几何键，不再返回旧的 `padding` /
+  `border_radius` 键；渲染面板继承 `Menu` 覆盖与独立查询 token 的读取差异见迁移指南 §2。
+- **默认外观**：`Dropdown` 根面板与级联子面板不再经内嵌 `Menu` 的独立容器绘制，而是与
+  `Menu` / `ContextMenu` 共用 `MenuPanel` 及其控制器。默认行高仍为 40px、面板圆角仍为
+  8px、宽度仍遵循 `menu_width`，但相邻行之间增加 4px 间距，行内左右留白采用 `menu` 几何；
+  默认 4 项面板高度从 168px 变为 180px，紧凑主题也改用 `menu` 的行高 / 字号而非旧的
+  2px 容器内边距。行悬停、选中、危险 / 禁用配色、快捷键、分割线与键盘焦点环统一复用菜单
+  实现；关闭重开后根面板复用、受控 `open`、悬停延迟关闭及焦点归还语义保留。依赖精确高度 /
+  token 键名或旧私有 `_panel` 结构的代码 / 测试需调整，详见迁移指南 §2–§3。
+
+### 变更：pytest 全仓基线在入口强制完整权限
+
+- Windows 上 `pytest_configure` 在收集、创建缓存或临时目录前检查进程令牌：受限令牌或无法
+  确认权限时以可操作的中文环境错误退出，不产生测试基线、不提供跳过 / deselect 绕过；非
+  Windows 平台不查询 Windows 令牌。普通本机终端与 CI runner 的非受限令牌可直接运行，不要求
+  管理员提权。根契约、[发布手册](docs/RELEASE.md) 与 Windows 手动验证说明同步明确切换
+  「完全权限」后重跑原命令；新增权限门禁回归覆盖拒绝、放行、探测失败和钩子接线。
+
 ## 0.23.1 - 2026-12-21
 
 > 本版聚焦 `Dropdown` 的菜单交互：`MenuItem.children` 级联子菜单、长列表面板内滚动与
