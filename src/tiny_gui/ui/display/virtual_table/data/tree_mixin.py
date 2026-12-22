@@ -701,6 +701,7 @@ class VirtualTableTreeMixin:
         row_data: Optional[Dict] = None,
         row_idx: int = 0,
         cell_height: Optional[float] = None,
+        box_rect: Optional[Tuple[float, float, float, float]] = None,
     ) -> None:
         if (
             self._tree_active
@@ -734,10 +735,11 @@ class VirtualTableTreeMixin:
                 row_data,
                 row_idx,
                 cell_height,
+                box_rect=(cx, row_y, col_width, cell_height),
             )
             return
         VirtualTableCellsMixin._render_cell(self,
-            context, col, cell_value, cx, row_y, col_width, font, text_color, row_data, row_idx, cell_height
+            context, col, cell_value, cx, row_y, col_width, font, text_color, row_data, row_idx, cell_height, box_rect=box_rect
         )
 
 

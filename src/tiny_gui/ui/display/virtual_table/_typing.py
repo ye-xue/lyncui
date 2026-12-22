@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from ...navigation.menu import MenuItem
     from ...overlay import OverlayHandle
     from .column import TableColumn
+    from .render.cell_style import CellStyle
     from .row_selection import TableRowSelection
 
     _E = TypeVar("_E", bound=Enum)
@@ -273,7 +274,7 @@ if TYPE_CHECKING:
         def _auto_wrap_height(self, row_data: Dict, row_idx: int) -> float: ...
         def _auto_wrap_columns(self, col_widths: List[float]) -> List[Tuple[str, float]]: ...
         def _compute_row_height(self, row_idx: int, row_data: Optional[Dict] = None) -> float: ...
-        def _auto_wrap_line_height(self) -> float: ...
+        def _auto_wrap_line_height(self, font: Optional[Font] = None) -> float: ...
         def _column_auto_wraps(self, col: TableColumn) -> bool: ...
         def _wrap_text_to_width(self, text: str, max_width: float, font: Font) -> List[str]: ...
         def _rebuild_display(self): ...
@@ -404,7 +405,35 @@ if TYPE_CHECKING:
             row_data: Optional[Dict] = None,
             row_idx: int = 0,
             cell_height: Optional[float] = None,
+            box_rect: Optional[Tuple[float, float, float, float]] = None,
         ): ...
+        def _resolve_cell_style(
+            self,
+            col: TableColumn,
+            cell_value: Any,
+            row_data: Optional[Dict],
+            row_idx: int,
+            raw_override: Optional[Dict] = None,
+        ) -> CellStyle: ...
+        def _paint_cell_style_background(
+            self,
+            context: IGraphicsContext,
+            style: CellStyle,
+            cx: float,
+            row_y: float,
+            col_width: float,
+            cell_height: float,
+        ) -> None: ...
+        def _paint_cell_style_border(
+            self,
+            context: IGraphicsContext,
+            style: CellStyle,
+            cx: float,
+            row_y: float,
+            col_width: float,
+            cell_height: float,
+        ) -> None: ...
+        def _styled_cell_font(self, font: Font, style: CellStyle) -> Font: ...
         def _render_checkbox_cell(
             self,
             context: IGraphicsContext,
@@ -533,6 +562,7 @@ if TYPE_CHECKING:
             font: Font,
             text_color: Color,
             cell_height: Optional[float] = None,
+            style: Optional[CellStyle] = None,
         ): ...
         def _render_progress_cell(
             self,
@@ -626,7 +656,7 @@ if TYPE_CHECKING:
             row_data: Optional[Dict] = None,
             row_idx: int = 0,
             cell_height: Optional[float] = None,
-            style_override: Optional[Dict] = None,
+            style: Optional[CellStyle] = None,
             display_override: Optional[str] = None,
         ): ...
         def _resolve_row_index(self, display_index: int) -> int: ...
@@ -636,7 +666,13 @@ if TYPE_CHECKING:
         def _start_editing(self, row_idx: int, col_idx: int): ...
         def _toggle_checkbox_all(self, col: TableColumn): ...
         def _toggle_sort(self, col_key: str): ...
-        def _truncate_to_width(self, text: str, max_width: float, ellipsis: str = "…") -> str: ...
+        def _truncate_to_width(
+            self,
+            text: str,
+            max_width: float,
+            ellipsis: str = "…",
+            font: Optional[Font] = None,
+        ) -> str: ...
         def _update_scroll_thumbs(self): ...
         def _validate_cell_input(
             self, col: TableColumn, raw_value: Any, row_data: Dict, row_idx: int

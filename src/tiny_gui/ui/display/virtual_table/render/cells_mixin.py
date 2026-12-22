@@ -1,16 +1,16 @@
 """单元格渲染 mixin for VirtualTable"""
 
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 from .....core import Color, Font, Rect
 from .....core.logger import logger
 from .....platform.rendering import IGraphicsContext
 from .....theme import theme_manager
-from ...._color import resolve_style_color
 from ...._metrics import checkbox_metrics, radio_metrics, resolve_component_tokens, table_metrics
 from ...._selection_controls import paint_checkbox, paint_radio
 from ....enums import ComponentSize, TableCellType, TableColumnAlign
 from ..column import TableColumn
+from .cell_style import EMPTY_CELL_STYLE, CellStyle, parse_cell_style
 
 if TYPE_CHECKING:
     from .._typing import VirtualTableHost
@@ -32,11 +32,13 @@ class VirtualTableCellsMixin:
         row_data: Optional[Dict] = None,
         row_idx: int = 0,
         cell_height: Optional[float] = None,
+        box_rect: Optional[Tuple[float, float, float, float]] = None,
     ):
         """按列类型渲染单元格
 
         Args:
             cell_height: 单元格高度（合并单元格时使用，默认为行高）
+            box_rect: 盒样式范围 ``(x, y, w, h)``；树形列内容缩进时传入整格矩形
         """
         if cell_height is None:
             cell_height = self._row_height
@@ -49,13 +51,11 @@ class VirtualTableCellsMixin:
             self._render_row_series_cell(context, col, cx, row_y, col_width, cell_height, row_idx)
             return
 
-        # 条件格式化（在自定义渲染和类型渲染之前绘制背景/数据条）
-        if col.conditional_format is not None:
-            self._render_conditional_format(context, col, cell_value, cx, row_y, col_width, cell_height)
-
         # 单元格 render：字符串作为显示值，字典作为原生样式，Component 由渲染缓存绘制
-        style_override = None
-        display_override = None
+        style_override: Optional[Dict] = None
+        display_override: Optional[str] = None
+        rendered_component = None
+        render_error = False
         if col.render is not None:
             key = (row_idx, col.key)
             if key in self._custom_render_cache:
@@ -65,28 +65,44 @@ class VirtualTableCellsMixin:
                     rendered = col.render(cell_value, row_data or {}, row_idx)
                 except Exception as e:
                     logger.warning(f"render 失败 (row={row_idx}, col={col.key}): {e}", exc_info=True)
-                    error_color = theme_manager.current_theme.error
-                    # 渲染错误占位与小图标同位：内缩走 icon_gap（P2-1，默认 8）。
-                    error_pad = float(table_metrics()["icon_gap"])
-                    context.draw_text(
-                        "[渲染错误]",
-                        Rect(cx + error_pad, row_y, col_width - error_pad * 2, cell_height),
-                        font,
-                        error_color,
-                    )
-                    return
-            if hasattr(rendered, "paint") and hasattr(rendered, "layout"):
-                self._render_custom_component(context, rendered, cx, row_y, col_width, cell_height)
-                return
-            if isinstance(rendered, dict):
-                style_override = rendered
-            elif isinstance(rendered, str):
-                display_override = rendered
+                    rendered = None
+                    render_error = True
+            if not render_error:
+                if hasattr(rendered, "paint") and hasattr(rendered, "layout"):
+                    rendered_component = rendered
+                elif isinstance(rendered, dict):
+                    style_override = rendered
+                elif isinstance(rendered, str):
+                    display_override = rendered
+
+        # 样式解析：render 返回字典优先于 cell_style 回调；盒样式先于条件格式与内容
+        style = self._resolve_cell_style(col, cell_value, row_data, row_idx, raw_override=style_override)
+        box = box_rect if box_rect is not None else (cx, row_y, col_width, cell_height)
+        self._paint_cell_style_background(context, style, *box)
+
+        if col.conditional_format is not None:
+            self._render_conditional_format(context, col, cell_value, cx, row_y, col_width, cell_height)
+        self._paint_cell_style_border(context, style, *box)
+
+        if render_error:
+            error_color = theme_manager.current_theme.error
+            # 渲染错误占位与小图标同位：内缩走 icon_gap（P2-1，默认 8）。
+            error_pad = float(table_metrics()["icon_gap"])
+            context.draw_text(
+                "[渲染错误]",
+                Rect(cx + error_pad, row_y, col_width - error_pad * 2, cell_height),
+                font,
+                error_color,
+            )
+            return
+        if rendered_component is not None:
+            self._render_custom_component(context, rendered_component, cx, row_y, col_width, cell_height)
+            return
 
         cell_type = col.cell_type
 
         if cell_type == TableCellType.LINK:
-            self._render_link_cell(context, col, cell_value, cx, row_y, col_width, font, text_color, cell_height)
+            self._render_link_cell(context, col, cell_value, cx, row_y, col_width, font, text_color, cell_height, style)
         elif cell_type == TableCellType.PROGRESS:
             self._render_progress_cell(context, col, cell_value, cx, row_y, col_width, cell_height)
         elif cell_type == TableCellType.CHECKBOX:
@@ -108,9 +124,95 @@ class VirtualTableCellsMixin:
                 row_data,
                 row_idx,
                 cell_height,
-                style_override,
+                style,
                 display_override,
             )
+
+    def _resolve_cell_style(
+        self: "VirtualTableHost",
+        col: TableColumn,
+        cell_value: Any,
+        row_data: Optional[Dict],
+        row_idx: int,
+        raw_override: Optional[Dict] = None,
+    ) -> CellStyle:
+        """解析单元格样式：``render`` 返回的字典优先于 ``col.cell_style`` 回调。"""
+        if raw_override is not None:
+            return parse_cell_style(raw_override, row_idx=row_idx, col_key=col.key)
+        if col.cell_style is None:
+            return EMPTY_CELL_STYLE
+        try:
+            raw = col.cell_style(cell_value, row_data or {}, row_idx)
+        except Exception:
+            return EMPTY_CELL_STYLE
+        return parse_cell_style(raw, row_idx=row_idx, col_key=col.key)
+
+    def _paint_cell_style_background(
+        self: "VirtualTableHost",
+        context: IGraphicsContext,
+        style: CellStyle,
+        cx: float,
+        row_y: float,
+        col_width: float,
+        cell_height: float,
+    ) -> None:
+        """绘制单元格背景（条件格式与内容之前；圆角同时作用于背景填充）。"""
+        if style.bg_color is None:
+            return
+        context.draw_rectangle(
+            Rect(cx, row_y, col_width, cell_height),
+            fill_color=style.bg_color,
+            radius=style.border_radius if style.border_radius is not None else 0.0,
+        )
+
+    def _paint_cell_style_border(
+        self: "VirtualTableHost",
+        context: IGraphicsContext,
+        style: CellStyle,
+        cx: float,
+        row_y: float,
+        col_width: float,
+        cell_height: float,
+    ) -> None:
+        """绘制单元格边框（条件格式之后、内容之前，避免被条件格式底色覆盖）。"""
+        border_color = style.border_color
+        border_width = style.border_width
+        if border_color is None:
+            if border_width is None or border_width <= 0:
+                return
+            # 只给宽度未给颜色：沿用表格边框 token
+            border_color = self._tokens()["border"]
+        elif border_width is None:
+            border_width = float(theme_manager.current_theme.line_width)
+        if border_width <= 0:
+            return
+        context.draw_rectangle(
+            Rect(cx, row_y, col_width, cell_height),
+            border_color=border_color,
+            border_width=border_width,
+            radius=style.border_radius if style.border_radius is not None else 0.0,
+        )
+
+    def _styled_cell_font(self: "VirtualTableHost", font: Font, style: CellStyle) -> Font:
+        """按 ``cell_style`` 的字形键派生 Font；无覆盖时复用原实例。"""
+        if (
+            style.font_size is None
+            and style.font_weight is None
+            and style.italic is None
+            and style.underline is None
+            and style.strikeout is None
+        ):
+            return font
+        return Font(
+            family=font.family,
+            size=style.font_size if style.font_size is not None else font.size,
+            weight=style.font_weight if style.font_weight is not None else font.weight,
+            italic=style.italic if style.italic is not None else font.italic,
+            underline=style.underline if style.underline is not None else font.underline,
+            strikeout=style.strikeout if style.strikeout is not None else font.strikeout,
+            tabular=font.tabular,
+            fallback_families=font.fallback_families,
+        )
 
     def _render_conditional_format(
         self: "VirtualTableHost",
@@ -351,7 +453,7 @@ class VirtualTableCellsMixin:
         row_data: Optional[Dict] = None,
         row_idx: int = 0,
         cell_height: Optional[float] = None,
-        style_override: Optional[Dict] = None,
+        style: Optional[CellStyle] = None,
         display_override: Optional[str] = None,
     ):
         """渲染文本单元格"""
@@ -359,20 +461,11 @@ class VirtualTableCellsMixin:
             cell_height = self._row_height
         display_value = display_override if display_override is not None else col.format_value(cell_value, row_data or {}, row_idx)
 
-        # 应用自定义样式
-        actual_text_color = text_color
-        style = style_override
-        if style is None and col.cell_style is not None:
-            try:
-                style = col.cell_style(cell_value, row_data or {}, row_idx)
-            except Exception:
-                style = None
-        if style and "color" in style:
-            try:
-                actual_text_color = resolve_style_color(style["color"], default=text_color) or text_color
-            except ValueError as exc:
-                # raw style 容错：非法颜色只告警并沿用默认文字色，不中断整帧绘制
-                logger.warning("cell_style 颜色无效（row=%s, col=%s）：%s", row_idx, col.key, exc)
+        # 应用单元格样式（颜色 / 字形 / 对齐由 _resolve_cell_style 统一解析）
+        cell_style = style if style is not None else EMPTY_CELL_STYLE
+        actual_text_color = cell_style.color if cell_style.color is not None else text_color
+        font = self._styled_cell_font(font, cell_style)
+        align = cell_style.align if cell_style.align is not None else col.align
 
         # 单元格左右内边距统一走 table_metrics（P2-1）；图标集在左侧绘制图标时
         # 文本按 icon_slot 右移避让（默认与旧字面量一致）。
@@ -384,14 +477,14 @@ class VirtualTableCellsMixin:
         content_w = col_width - padding * 2
 
         if self._column_auto_wraps(col):
-            line_h = self._auto_wrap_line_height()
+            line_h = self._auto_wrap_line_height(font)
             lines = self._wrap_text_to_width(display_value, content_w, font)
             start_y = row_y + max(0.0, (cell_height - line_h * len(lines)) / 2)
             context.save_clip()
             context.clip_rect(cx + padding, row_y, max(content_w, 1), cell_height)
             for i, line in enumerate(lines):
                 line_w = self._measure_text_precise(line, font)
-                offset = self._align_text_offset(col.align, content_w, line_w)
+                offset = self._align_text_offset(align, content_w, line_w)
                 context.draw_text(
                     line,
                     Rect(
@@ -408,12 +501,12 @@ class VirtualTableCellsMixin:
 
         # 省略号处理：内容宽度不足时截断（使用真实字符宽度测量）
         if self._ellipsis:
-            display_value = self._truncate_to_width(display_value, content_w)
+            display_value = self._truncate_to_width(display_value, content_w, font=font)
 
         # 对齐计算使用与截断一致的精确测量，避免估算与实际渲染宽度不匹配
         est_text_w = self._measure_text_precise(display_value, font)
 
-        text_offset = self._align_text_offset(col.align, content_w, est_text_w)
+        text_offset = self._align_text_offset(align, content_w, est_text_w)
 
         text_x = cx + padding + text_offset
         # clip rect 不超出列右边界
@@ -422,13 +515,13 @@ class VirtualTableCellsMixin:
 
         cell_rect = Rect(
             text_x,
-            row_y + (cell_height - int(self._tokens()["cell_font_size"])) / 2,
+            row_y + (cell_height - font.size) / 2,
             clip_w,
-            int(self._tokens()["cell_font_size"]),
+            font.size,
         )
         # 性能优化：文本完全在内容区时跳过 clip（避免每单元格 PushAxisAlignedClip/Pop）
         # 仅在文本宽度可能溢出时才设置裁剪：有截断或对齐方式不为 LEFT 时文本起点可能超出右边界
-        needs_clip = self._ellipsis or est_text_w > content_w or col.align != TableColumnAlign.LEFT
+        needs_clip = self._ellipsis or est_text_w > content_w or align != TableColumnAlign.LEFT
         if needs_clip:
             context.save_clip()
             context.clip_rect(cx + padding, row_y, col_width - padding * 2, cell_height)
@@ -448,30 +541,33 @@ class VirtualTableCellsMixin:
         font: Font,
         text_color: Color,
         cell_height: Optional[float] = None,
+        style: Optional[CellStyle] = None,
     ):
-        """渲染链接单元格（蓝色下划线文本）"""
+        """渲染链接单元格（默认主题主色下划线文本，支持单元格样式覆盖字体 / 颜色 / 对齐）"""
         if cell_height is None:
             cell_height = self._row_height
+        cell_style = style if style is not None else EMPTY_CELL_STYLE
+        font = self._styled_cell_font(font, cell_style)
+        link_color = cell_style.color if cell_style.color is not None else theme_manager.current_theme.primary
+        align = cell_style.align if cell_style.align is not None else col.align
         display_value = str(cell_value) if cell_value is not None else ""
-
-        link_color = theme_manager.current_theme.primary
 
         padding = float(table_metrics()["cell_padding_x"])
         content_w = col_width - padding * 2
 
         # 省略号处理：内容宽度不足时截断
         if self._ellipsis:
-            display_value = self._truncate_to_width(display_value, content_w)
+            display_value = self._truncate_to_width(display_value, content_w, font=font)
 
         est_text_w = self._measure_text_precise(display_value, font)
 
-        text_offset = self._align_text_offset(col.align, content_w, est_text_w)
+        text_offset = self._align_text_offset(align, content_w, est_text_w)
 
         text_x = cx + padding + text_offset
         clip_w = min(content_w, col_width - (text_x - cx) - padding)
         clip_w = max(clip_w, 1)
 
-        cell_font_size = int(self._tokens()["cell_font_size"])
+        cell_font_size = font.size
         cell_rect = Rect(
             text_x,
             row_y + (cell_height - cell_font_size) / 2,

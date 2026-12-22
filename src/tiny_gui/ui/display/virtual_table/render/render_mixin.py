@@ -523,9 +523,9 @@ class VirtualTableRenderMixin:
             lines.append(current)
         return lines
 
-    def _auto_wrap_line_height(self: "VirtualTableHost") -> float:
-        font = self._get_body_font()
-        return max(float(resolve_component_tokens("Table", self._size)["cell_line_height"]), font.size * 1.4)
+    def _auto_wrap_line_height(self: "VirtualTableHost", font: Optional[Font] = None) -> float:
+        base_font = font if font is not None else self._get_body_font()
+        return max(float(resolve_component_tokens("Table", self._size)["cell_line_height"]), base_font.size * 1.4)
 
     def _auto_wrap_height(self: "VirtualTableHost", row_data: Dict, row_idx: int) -> float:
         """按最长折行数计算行高（仅纯文本列参与）。"""
@@ -637,14 +637,24 @@ class VirtualTableRenderMixin:
                 return i
         return -1
 
-    def _truncate_to_width(self: "VirtualTableHost", text: str, max_width: float, ellipsis: str = "…") -> str:
+    def _truncate_to_width(
+        self: "VirtualTableHost",
+        text: str,
+        max_width: float,
+        ellipsis: str = "…",
+        font: Optional[Font] = None,
+    ) -> str:
         """截断文本到指定宽度，超出加省略号（优先使用精确测量）
 
         性能优化：优先使用 measure_text_cumulative 一次性获取所有字符累积宽度
         （单次 COM 调用 via GetClusterMetrics），然后二分查找截断点。
         回退到 O(log N) 次前缀测量（无 context 时用估算）。
+
+        Args:
+            font: 测量字体（默认正文缓存字体；单元格字号覆盖时传入生效字体）
         """
-        font = self._get_body_font()
+        if font is None:
+            font = self._get_body_font()
         if self._measure_text_precise(text, font) <= max_width:
             return text
         ellipsis_w = self._measure_text_precise(ellipsis, font)
@@ -2281,21 +2291,27 @@ class VirtualTableRenderMixin:
                 if is_empty_text_cell:
                     # 空单元格占位（F-TB-10 / F-TB-16）：绘制 "-"（text_tertiary），
                     # 对齐与普通文本单元格一致；有值的单元格（含长文本 ellipsis +
-                    # tooltip）保持既有渲染路径不变。
+                    # tooltip）保持既有渲染路径不变。cell_style 与普通文本单元格同源。
+                    style = self._resolve_cell_style(col, cell_value, row_data, row_idx)
+                    self._paint_cell_style_background(context, style, cx, row_y, cell_width, cell_height)
+                    self._paint_cell_style_border(context, style, cx, row_y, cell_width, cell_height)
+                    empty_font = self._styled_cell_font(font, style)
+                    empty_color = style.color if style.color is not None else self._tokens()["empty"]
+                    empty_align = style.align if style.align is not None else col.align
                     padding = float(table_metrics()["cell_padding_x"])
                     content_w = max(cell_width - padding * 2, 1.0)
-                    text_w = self._measure_text_precise("-", font)
-                    text_offset = self._align_text_offset(col.align, content_w, text_w)
+                    text_w = self._measure_text_precise("-", empty_font)
+                    text_offset = self._align_text_offset(empty_align, content_w, text_w)
                     context.draw_text(
                         "-",
                         Rect(
                             cx + padding + text_offset,
-                            row_y + (cell_height - font.size) / 2,
+                            row_y + (cell_height - empty_font.size) / 2,
                             max(content_w - text_offset, 1.0),
-                            font.size,
+                            empty_font.size,
                         ),
-                        font,
-                        self._tokens()["empty"],
+                        empty_font,
+                        empty_color,
                     )
                 else:
                     self._render_cell(

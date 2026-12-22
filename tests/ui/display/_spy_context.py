@@ -39,7 +39,7 @@ class SpyContext:
         )
 
     def draw_text(self, text, rect, font, color):
-        self._record("draw_text", text=str(text), rect=rect, color=color)
+        self._record("draw_text", text=str(text), rect=rect, font=font, color=color)
 
     def draw_line(self, x1, y1, x2, y2, color, width=1.0):
         self._record("draw_line", x1=x1, y1=y1, x2=x2, y2=y2, color=color, width=width)

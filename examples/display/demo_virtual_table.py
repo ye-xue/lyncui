@@ -21,6 +21,7 @@ Table 虚拟滚动表格完整演示
 13. row_count + row_builder 延迟构建 + scroll_to_row - 超大数据集
 14. 展开行 + 行样式 + 右侧冻结 + size - expandable / row_class_name / row_classes
 15. 树形数据行 - children 嵌套 + 级联选择 + 折叠全选 + on_tree_expand
+16. cell_style 扩展样式 - 语义色背景 / 边框 / 圆角 / 字体 / 对齐
 """
 
 from tiny_gui import (
@@ -97,22 +98,35 @@ def create_demo_window():
 
     # ===== 自定义样式回调 =====
     def status_style(value, row_data, row_idx):
-        """根据状态返回不同颜色"""
-        color_map = {
-            "进行中": "#E6A23C",
-            "已完成": "#67C23A",
-            "待审核": "#909399",
-            "已取消": "#F56C6C",
+        """状态列：语义 token 颜色 + 状态底色 + 字重（主题切换自动跟随）"""
+        style_map = {
+            "进行中": {"color": "warning", "bg_color": "warning_bg", "font_weight": 600},
+            "已完成": {"color": "success", "bg_color": "success_bg", "font_weight": 600},
+            "待审核": {"color": "text_secondary", "bg_color": "fill_secondary"},
+            "已取消": {"color": "error", "bg_color": "error_bg", "strikeout": True},
         }
-        return {"color": color_map.get(value, "#303133")}
+        return style_map.get(value, {"color": "text"})
 
     def score_style(value, row_data, row_idx):
-        """分数低于60显示红色"""
+        """分数列：错误 / 成功语义色 + 背景 / 边框 / 圆角 / 字形"""
         if value < 60:
-            return {"color": "#F56C6C"}
-        elif value >= 90:
-            return {"color": "#67C23A"}
-        return {"color": "#303133"}
+            return {
+                "color": "error",
+                "bg_color": "error_bg",
+                "border_color": "error",
+                "border_width": 1,
+                "border_radius": 4,
+                "font_weight": 600,
+                "italic": True,
+            }
+        if value >= 90:
+            return {
+                "color": "success",
+                "bg_color": "success_bg",
+                "font_weight": 700,
+                "underline": True,
+            }
+        return {"color": "text"}
 
     # ===== 自定义格式化回调 =====
     def format_score(value, row_data, row_idx):
@@ -835,6 +849,100 @@ def create_demo_window():
         tree_expand_on_row_click=True,
     )
 
+    # ===== 16. cell_style 扩展样式演示 =====
+    def sample_style(value, row_data, row_idx):
+        """按行类型返回 cell_style 字典：语义色 / 背景 / 边框 / 字形 / 对齐"""
+        kind = row_data.get("kind")
+        if kind == "primary":
+            return {
+                "color": "primary",
+                "bg_color": "primary_bg",
+                "font_size": 15,
+                "font_weight": 600,
+                "align": "center",
+            }
+        if kind == "warning":
+            return {
+                "color": "warning",
+                "bg_color": "warning_bg",
+                "border_color": "warning",
+                "border_width": 1.5,
+                "border_radius": 4,
+                "align": "center",
+            }
+        if kind == "error":
+            return {
+                "color": "error",
+                "bg_color": "error_bg",
+                "border_color": "error",
+                "border_width": 1,
+                "border_radius": 4,
+                "strikeout": True,
+            }
+        return {
+            "color": "success",
+            "bg_color": "success_bg",
+            "font_size": 15,
+            "font_weight": 600,
+            "italic": True,
+            "underline": True,
+            "align": "right",
+        }
+
+    style_columns = [
+        TableColumn(
+            data_index="name",
+            title="样式项",
+            width=130,
+            cell_style=lambda value, row_data, row_idx: {"color": "text", "font_weight": 600},
+        ),
+        TableColumn(data_index="sample", title="cell_style 预览", width=170, cell_style=sample_style),
+        TableColumn(
+            data_index="note",
+            title="对应键",
+            width=360,
+            cell_style=lambda value, row_data, row_idx: {"color": "text_secondary", "font_size": 12},
+        ),
+    ]
+    style_data = [
+        {
+            "key": "1",
+            "name": "主色强调",
+            "sample": "primary",
+            "note": "color / bg_color / font_size / font_weight / align=center",
+            "kind": "primary",
+        },
+        {
+            "key": "2",
+            "name": "警告边框",
+            "sample": "warning",
+            "note": "border_color / border_width / border_radius / align=center",
+            "kind": "warning",
+        },
+        {
+            "key": "3",
+            "name": "错误删除线",
+            "sample": "error",
+            "note": "color / bg_color / border_* / strikeout（默认左对齐）",
+            "kind": "error",
+        },
+        {
+            "key": "4",
+            "name": "成功斜体下划线",
+            "sample": "success",
+            "note": "font_size / font_weight / italic / underline / align=right",
+            "kind": "success",
+        },
+    ]
+    table_cell_style = Table(
+        columns=style_columns,
+        data_source=style_data,
+        row_key="key",
+        bordered=True,
+        row_height=36,
+        header_height=40,
+    )
+
     # ===== 按钮回调 =====
     def clear_selection(event):
         table_full.clear_selected()
@@ -980,7 +1088,7 @@ def create_demo_window():
             Text(
                 text=(
                     "列类型 | 列宽模式 | 行选择 | 编辑/条件格式/汇总 | 多级表头 | 列拖拽/显隐 | "
-                    "水平滚动 | 冻结列 | 多列排序 | 单元格读写 | 延迟构建 | 展开行 | 树形行 | 右键与快捷键"
+                    "水平滚动 | 冻结列 | 多列排序 | 单元格读写 | 延迟构建 | 展开行 | 树形行 | cell_style 扩展样式"
                 ),
                 color="info",
                 font_size=12,
@@ -1460,6 +1568,30 @@ def create_demo_window():
             ),
             SizedBox(height=6),
             Text(text=tree_info, color="secondary", font_size=12),
+            SizedBox(height=25),
+            Divider(),
+            SizedBox(height=10),
+            # ===== 16. cell_style 扩展样式 =====
+            Text(text="16  cell_style 扩展样式（颜色 / 背景 / 字形 / 对齐 / 边框）", font_size=18, strong=True),
+            SizedBox(height=8),
+            Text(
+                text=(
+                    "语义色名（primary / success / warning / error 与 *_bg）随主题切换 | "
+                    "bg_color / border_color / border_width / border_radius | "
+                    "font_size / font_weight / italic / underline / strikeout | align"
+                ),
+                color="info",
+                font_size=12,
+            ),
+            SizedBox(height=10),
+            Container(
+                height=220,
+                color=Color.from_hex("#FFFFFF"),
+                border_radius=8,
+                border_color=Color.from_hex("#DCDFE6"),
+                border_width=1,
+                child=table_cell_style,
+            ),
         ],
         spacing=0,
     )
@@ -1497,6 +1629,7 @@ if __name__ == "__main__":
     print(" 13. row_count + row_builder 延迟构建 + scroll_to_row")
     print(" 14. 展开行 + 行样式 + 右侧冻结 + size")
     print(" 15. 树形数据行：children 嵌套 + 级联选择 + 折叠全选 + on_tree_expand")
+    print(" 16. cell_style 扩展样式：语义色背景 / 边框 / 圆角 / 字体 / 对齐")
     print()
     print("=" * 60)
 

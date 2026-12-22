@@ -518,6 +518,9 @@ SeedTokens(components={
 > raw style 入口（`TableColumn.cell_style` / `Table.row_classes` /
 > `RowSeriesNumber.style` / Descriptions 的 `label_style`）同样接受语义色名：
 > `cell_style=lambda *_: {"color": "primary"}` 会跟随主题切换。
+> `TableColumn.cell_style` 还支持 `bg_color` / `border_color` / `font_size` /
+> `font_weight` / `italic` / `underline` / `strikeout` / `align` / `border_width` /
+> `border_radius`，完整口径见 [GUIDE_implementation_patterns.md §6.4.3](docs/GUIDE_implementation_patterns.md#643-phase-3剩余组件-token-与公开子集)。
 
 ### 实例级颜色（ColorLike）
 

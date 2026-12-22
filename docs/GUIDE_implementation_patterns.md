@@ -649,10 +649,15 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 
 | 入口 | 支持的 key |
 |:---|:---|
-| `TableColumn.cell_style` | `color` |
+| `TableColumn.cell_style` | 颜色类：`color`、`bg_color`、`border_color`；另支持 `font_size`、`font_weight`、`italic`、`underline`、`strikeout`、`align`、`border_width`、`border_radius` |
 | `Table.row_classes` / `row_class_name` | `bg_color` |
 | `RowSeriesNumber.style` / `header_style` | `color` |
 | `DescriptionsItem.label_style` / `content_style` | `color`（经 `Text` 的语义名通道） |
+
+`TableColumn.cell_style` 口径：盒样式（`bg_color` / `border_*`）对所有数据单元格生效，
+背景在条件格式与内容之前绘制、边框在条件格式之后绘制；文字样式（`color` / 字形键 /
+`align`）作用于文本单元格（空值占位 `-` 与 `link` 单元格同样生效）。`render` 返回字典
+优先于 `cell_style`；未知键忽略，非法值记 warning 并忽略该键（不中断整帧绘制）。
 
 #### 6.4.4 antd 组件 token parity（锁定 6.6.8）
 

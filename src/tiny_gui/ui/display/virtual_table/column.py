@@ -61,7 +61,11 @@ class TableColumn:
             sorter: True 使用内置排序；callable 为 (record_a, record_b) -> int 比较器
             cell_type: 单元格类型 text/link/progress/checkbox/radio/sequence/image
             render: 单元格渲染 (value, record, index) -> str/Component/样式字典
-            cell_style: 原生样式字典回调 (value, record, index) -> dict
+            cell_style: 原生样式字典回调 (value, record, index) -> dict；支持键：
+                color / bg_color / border_color（颜色，语义 token 或颜色字面量）、
+                font_size / font_weight（数值）、italic / underline / strikeout（bool）、
+                align（TableColumnAlign / 字符串）、border_width / border_radius（非负数值）；
+                非法值只告警并忽略，不中断绘制
             resizable: 是否允许手动调整列宽
             visible: 列是否可见
             editable: 单元格是否可编辑
