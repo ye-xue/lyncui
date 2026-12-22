@@ -1,5 +1,68 @@
 # Changelog
 
+## 0.24.0 - 2026-12-22
+
+> 本版聚焦虚拟表格：`TableColumn.cell_style` 扩展为完整单元格样式入口（语义色背景 / 边框 /
+> 圆角 / 字形 / 对齐），并针对大数据量消除渲染与编辑期的全表扫描、全表行高重算；同时修复
+> 菜单滚动条悬停误收起级联子菜单，`Table.data_source` 读取改为直接返回底层列表。
+> **0.23.2 → 0.24.0 无破坏性 API 变化**。
+
+### 新增：`TableColumn.cell_style` 扩展样式键
+
+- `TableColumn.cell_style` 回调返回值在既有 `color` 之外新增：`bg_color` / `border_color`
+  （接受 `Color`、颜色字面量或主题语义色名，绘制期解析并随主题切换）、`font_size` /
+  `font_weight`（正数，取整）、`italic` / `underline` / `strikeout`（`bool`）、`align`
+  （`TableColumnAlign` 或等价字符串）、`border_width` / `border_radius`（非负逻辑像素）。
+  `render` 返回样式字典时同样支持这些键，且优先于 `cell_style`（此时不调用 `cell_style`）。
+- 盒样式（`bg_color` / `border_*`）对所有数据单元格生效：背景在条件格式与内容之前绘制、
+  边框在条件格式之后绘制，避免被条件格式底色覆盖；只给 `border_color` 时宽度默认主题
+  `line_width`，只给 `border_width` 时颜色沿用表格边框 token，`border_width=0` 不绘制；
+  `border_radius` 同时作用于背景填充与边框。树形展开列的盒样式覆盖整格（含缩进区域）。
+- 文字样式（`color` / 字形键 / `align`）作用于文本单元格，空值占位 `-` 与 `link` 单元格
+  同样生效（`link` 未指定颜色时仍用主题主色）；单元格字号覆盖同时用于省略号截断测量与
+  单元格内自动换行行距。`progress` / `checkbox` / `radio` / `image` 等非文本单元格只应用
+  盒样式。
+- 未知键忽略；非法值（未知 token、非正数、非 bool、未知对齐、非字典返回）记 warning 并
+  忽略该键，不中断整帧绘制；`cell_style` 回调抛异常时保持默认样式。
+- `docs/GUIDE_implementation_patterns.md` §6.4.3 与 `README` 同步口径，
+  `examples/display/demo_virtual_table.py` 新增「16. cell_style 扩展样式」演示；
+  `tests/ui/display/test_table_cell_style.py` 覆盖全部新键、优先级、容错、树形列与主题切换。
+
+### 性能：虚拟表格大数据量全表扫描与行高重算
+
+- 行选择：表头选择框状态（`none` / `partial` / `all`）与可选行 key 列表按数据、选择配置
+  签名缓存，重绘不再逐帧扫描全表；`select_row` / `deselect_row` 与表头全选只在提供
+  `on_change` 时按数据顺序排序一次（无回调直接落集合）；`get_selected_rows` 对平铺未排序
+  数据走索引快路径。排序、树形、`row_builder` 或自定义 `get_check_box_props` 仍走完整路径。
+- checkbox 列计数：`_get_checkbox_col_state` 缓存签名改为数据结构（数据对象、行数、排序 /
+  构建器 / 列定义），单元格写入、编辑器提交、撤销 / 重做、radio 互斥清除、表头全选 /
+  全不选、剪贴板粘贴均增量维护计数，不再因内容版本变化重扫全表。radio 点击与表头全选
+  改为直接写底层数据并统一失效一次缓存（仍记录为单个批量编辑动作，可一次撤销）。
+- 行高：自动换行按换行列的 `(data_index, 内容宽)` 签名惰性比对，仅列宽 / 主题 / 字体变化
+  时整表重建；单元格编辑、撤销 / 重做与粘贴只把受影响行标脏，下帧仅重算脏行并重建偏移
+  前缀和，`row_height_func` 动态行高同样只重算被编辑行。`get_preferred_size()` 与
+  `layout()` 直接读取偏移缓存末项（O(1)）获取内容总高，不再每次布局全表求和；`layout()`
+  先落入约束宽度，避免自动换行首次以旧宽度 / 0 回退值构建后再重建。
+- 排序：编辑提交、撤销 / 重做与粘贴后，仅当被改列或字段命中当前排序键（或该列使用自定义
+  callable `sorter`）才重新排序，编辑非排序列不再重建排序映射。
+- 其他：`auto_sum` 汇总按内容版本缓存求和结果并在编辑后失效；树形模式检测 `_tree_mode()`
+  按数据签名缓存；挂载与主题 / 字体变化会失效行高缓存，避免沿用卸载或切换前的旧行高。
+
+### 变更：`Table.data_source` 读取不再复制列表
+
+- `Table.data_source` getter 改为返回底层列表本身（不再每次 `list(...)` 拷贝），与可变
+  `List[Dict]` 协议及 `Transfer.data_source` / `Menu.data` 一致；整体替换仍走 setter。
+  需要独立副本时请显式 `list(table.data_source)`。
+
+### 修复：菜单滚动条悬停不再收起级联子菜单
+
+- 修复 `MenuPanel` 长列表溢出滚动条悬浮在行右侧时，指针从已展开子菜单的父项移向子面板、
+  经过滚动条热区会立即关闭子菜单的问题。现在指针位于面板自带滚动条上视为悬停在菜单装饰
+  区域：保留本面板已展开的子级联并取消延迟关闭，同时清除旧行高亮、光标切换为箭头；真正
+  发生滚动时仍截断与已滚走行脱位的更深级联。
+- 覆盖 `Dropdown`（点击 / 悬停展开）、`Menu` 弹层、`ContextMenu`、多层嵌套滚动面板与
+  滚动条拖动路径，新增 `tests/ui/navigation/test_menu_panel_scrollbar_cascade.py` 回归。
+
 ## 0.23.2 - 2026-12-22
 
 > 本版聚焦菜单体验：`Dropdown` 与 `ContextMenu` 新增子菜单标题回调，`Dropdown` 根面板与
