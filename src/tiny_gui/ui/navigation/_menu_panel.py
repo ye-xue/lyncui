@@ -634,12 +634,25 @@ class MenuPanel(OverlayComponent):
         if not hasattr(event, "mouse") or not event.mouse:
             return
         if event.target is self.scrollbar:
-            # 指针在滚动条上：清除行高亮与级联，避免滚动中仍显示旧悬停行。
+            # 指针在滚动条上：清除行高亮外观，但滚动条只是悬浮在行内容右侧的内部
+            # 子组件，不是“悬停从某行变成了空行”。若照常上报 None，控制器会立即
+            # sync_subpanels(panel, None)，鼠标还没越过滚动条热区就无法进入子菜单。
+            # 与 antd（滚动容器不参与菜单项悬停，子菜单关闭可被进入取消）对齐：
+            # 这里保留本面板已经展开的子级联，把它的父项交给宿主（仍会取消延迟关闭，
+            # 且 sync_subpanels 判定 already_open 后不重建实例）。真正发生滚动时再由
+            # _sync_cascade_after_scroll 截断，避免子面板与已滚走的行脱节。
             if self.hovered_index != -1:
                 self.hovered_index = -1
                 self.request_repaint()
             self.set_cursor(CursorType.ARROW)
-            host.menu_on_panel_hover(self, None)
+            controller = host.menu_controller()
+            open_parent: Optional[MenuItem] = None
+            if controller is not None:
+                panels = controller.panels
+                level = controller.level_of(self)
+                if 0 <= level < len(panels) - 1:
+                    open_parent = panels[level + 1].parent_item
+            host.menu_on_panel_hover(self, open_parent)
             return
         # 级联子面板的 logical_parent 是宿主（Menu / ContextMenu），子面板内的
         # MOUSE_MOVE 会沿声明链冒泡回父面板。父面板若照常处理，局部坐标落在自身
