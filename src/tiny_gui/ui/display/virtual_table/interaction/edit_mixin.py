@@ -97,12 +97,10 @@ class VirtualTableEditMixin:
             # 原地修改不再被旧签名（行数 / 数据 id）漏掉。
             self._invalidate_content_cache()
             # 增量更新 checkbox 计数缓存（避免全表重扫）
-            if col_key in self._checkbox_counts_cache and bool(old_val) != bool(value):
-                ck, tt = self._checkbox_counts_cache[col_key]
-                self._checkbox_counts_cache[col_key] = (ck + (1 if value else -1), tt)
-            # 动态行高可能依赖单元格内容：显式失效，并请求重布局
-            # 以刷新内容总高 / max_scroll（VT8）。
-            self._invalidate_row_heights()
+            self._update_checkbox_count_cache(col_key, old_val, value)
+            # 动态行高可能依赖单元格内容：仅标记该显示行为脏行，
+            # 下帧增量重算并刷新内容总高 / max_scroll（VT8）。
+            self._invalidate_row_heights_row(row)
             self.request_layout()
             if not _suppress_repaint:
                 self.request_repaint()
@@ -285,9 +283,15 @@ class VirtualTableEditMixin:
 
         # 更新数据
         row_data[col.data_index] = new_value
-        self._invalidate_sort()
+        self._update_checkbox_count_cache(col.key, old_value, new_value)
+        sort_affected = self._sort_affected_by(col_key=col.key, field=col.data_index)
+        if sort_affected:
+            self._invalidate_sort()
         self._invalidate_content_cache()  # VT9：编辑器提交同样改变内容
-        self._invalidate_row_heights()  # VT8：编辑提交后动态行高缓存必须重算
+        if sort_affected:
+            self._invalidate_row_heights()  # 排序重建后显示映射变化，需整体失效
+        else:
+            self._invalidate_row_heights_row(row_idx)  # VT8：动态行高按脏行增量重算
         self.request_layout()
         self.request_repaint()
 
@@ -337,6 +341,11 @@ class VirtualTableEditMixin:
         # redo_entries 保持同一顺序，redo_edit 正序恢复即可完整还原。
         redo_entries = []
         any_changed = False
+        sort_affected = False
+        identity_rows = (
+            not getattr(self, "_tree_active", False) and self._sorted_indices is None
+        )
+        dirty_rows: Optional[List[int]] = [] if identity_rows else None
         for entry in entries:
             row_key = entry["row_key"]
             col_key = entry["col_key"]
@@ -347,6 +356,7 @@ class VirtualTableEditMixin:
             if 0 <= data_idx < len(self._data):
                 current_value = self._data[data_idx].get(field)
                 self._data[data_idx][field] = old_value
+                self._update_checkbox_count_cache(col_key, current_value, old_value)
                 redo_entries.append(
                     {
                         "row_key": row_key,
@@ -357,14 +367,22 @@ class VirtualTableEditMixin:
                     }
                 )
                 any_changed = True
+                if dirty_rows is not None:
+                    dirty_rows.append(data_idx)
+                if self._sort_affected_by(col_key=col_key, field=field):
+                    sort_affected = True
                 if self._on_cell_edit:
                     self._on_cell_edit(row_key, col_key, old_value, new_value, self._data[data_idx])
         if redo_entries:
             self._redo_history.append({"batch": redo_entries})
         if any_changed:
-            self._invalidate_sort()
+            if sort_affected:
+                self._invalidate_sort()
             self._invalidate_content_cache()  # VT9：撤销/重做同样改变内容
-            self._invalidate_row_heights()  # VT8：撤销/重做同样改变内容
+            if dirty_rows is not None and not sort_affected:
+                self._invalidate_row_heights_rows(dirty_rows)
+            else:
+                self._invalidate_row_heights()  # VT8：撤销/重做同样改变内容
             self.request_layout()
             self.request_repaint()
 
@@ -376,6 +394,11 @@ class VirtualTableEditMixin:
         entries = action.get("batch") or [action]
         undo_entries = []
         any_changed = False
+        sort_affected = False
+        identity_rows = (
+            not getattr(self, "_tree_active", False) and self._sorted_indices is None
+        )
+        dirty_rows: Optional[List[int]] = [] if identity_rows else None
         for entry in entries:
             row_key = entry["row_key"]
             col_key = entry["col_key"]
@@ -386,6 +409,7 @@ class VirtualTableEditMixin:
             if 0 <= data_idx < len(self._data):
                 current_value = self._data[data_idx].get(field)
                 self._data[data_idx][field] = new_value
+                self._update_checkbox_count_cache(col_key, current_value, new_value)
                 undo_entries.append(
                     {
                         "row_key": row_key,
@@ -396,14 +420,22 @@ class VirtualTableEditMixin:
                     }
                 )
                 any_changed = True
+                if dirty_rows is not None:
+                    dirty_rows.append(data_idx)
+                if self._sort_affected_by(col_key=col_key, field=field):
+                    sort_affected = True
                 if self._on_cell_edit:
                     self._on_cell_edit(row_key, col_key, new_value, old_value, self._data[data_idx])
         if undo_entries:
             self._edit_history.append({"batch": undo_entries})
         if any_changed:
-            self._invalidate_sort()
+            if sort_affected:
+                self._invalidate_sort()
             self._invalidate_content_cache()  # VT9：撤销/重做同样改变内容
-            self._invalidate_row_heights()  # VT8：撤销/重做同样改变内容
+            if dirty_rows is not None and not sort_affected:
+                self._invalidate_row_heights_rows(dirty_rows)
+            else:
+                self._invalidate_row_heights()  # VT8：撤销/重做同样改变内容
             self.request_layout()
             self.request_repaint()
 

@@ -81,6 +81,30 @@ class VirtualTableSortMixin:
         if self._sort_states:
             self._apply_sort()
 
+    def _sort_affected_by(
+        self: "VirtualTableHost",
+        col_key: Optional[str] = None,
+        field: Optional[str] = None,
+    ) -> bool:
+        """编辑指定列/字段后排序结果是否可能变化。
+
+        自定义比较器（callable sorter）可能依赖任意字段，保守返回 True；
+        内置排序只在被编辑列就是排序键列（按 key 或 data_index）时变化。
+        """
+        if not self._sort_states:
+            return False
+        col_map = {c.key: c for c in self._columns}
+        for sort_key, _order in self._sort_states:
+            col_def = col_map.get(sort_key)
+            if col_def is not None and callable(col_def.sorter) and not isinstance(col_def.sorter, bool):
+                return True
+            if col_key is not None and sort_key == col_key:
+                return True
+            sorted_field = col_def.data_index if col_def is not None else sort_key
+            if field is not None and sorted_field == field:
+                return True
+        return False
+
     def _apply_sort(self: "VirtualTableHost"):
         """应用当前排序状态，生成排序索引映射"""
         # 排序改变内容采样顺序，AUTO/MAX 列宽需重算（VT9）

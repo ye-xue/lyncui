@@ -1,6 +1,7 @@
 """渲染入口 + 坐标缓存 + 布局 mixin for VirtualTable"""
 
-from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Tuple, Union
+from itertools import accumulate
+from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Set, Tuple, Union
 
 from .....core import Color, Font, Rect
 from .....core.logger import logger
@@ -105,6 +106,10 @@ class VirtualTableRenderMixin:
     _row_height: float
     _row_heights_cache: Optional[List[float]]
     _row_offsets_cache: Optional[List[float]]
+    _row_heights_col_sig: Optional[Tuple[Any, ...]]
+    _row_heights_dirty_rows: Set[int]
+    _summary_sum_cache: Dict[str, str]
+    _summary_sum_sig: Optional[Tuple[Any, ...]]
     _stripe: bool
     _tooltip_hovered_cell: Optional[Tuple[int, int]]
     # 空态 extra 操作子组件（F-TB-16；由 _sync_empty_extra_view 维护）
@@ -287,15 +292,15 @@ class VirtualTableRenderMixin:
         AUTO/MAX 的内容宽是列宽输入的一部分：原地修改单元格内容时，行数、
         ``id(_data)``、筛选/排序长度四项全都不变，旧签名识别不到变化，列宽会
         永远停在首次采样值（VT9）。这里连同内容宽缓存与签名一起清空。
+
+        自动换行的行高由 ``_ensure_row_heights_cache`` 按换行列宽签名惰性比对，
+        不在此处整表失效（单元格编辑不应触发全表行高重建）。
         """
         self._col_widths_dirty = True
         # 列宽变化时，文本测量缓存中基于旧列宽的截断结果可能失效，一并清理
         self._invalidate_text_measure_cache()
         self._col_content_width_cache.clear()
         self._col_content_sig = None
-        if getattr(self, "_auto_wrap_text", False):
-            # 自动换行的行高依赖列宽
-            self._invalidate_row_heights()
 
     def _invalidate_content_cache(self: "VirtualTableHost"):
         """数据 / 列 / 显示顺序变化：递增内容版本号并失效派生宽度缓存（VT9）。
@@ -795,38 +800,130 @@ class VirtualTableRenderMixin:
         end_row = min(total - 1, end_row + self._overscan_count)
         return (start_row, end_row)
 
-    def _ensure_row_heights_cache(self: "VirtualTableHost", total: int):
-        """确保行高缓存已计算（自动换行模式下按列宽失效）"""
-        avail_w = max(self.width - self._v_scrollbar_width, 1.0)
-        if self._row_heights_cache is not None and len(self._row_heights_cache) == total:
-            if not self._auto_wrap_text or abs(
-                float(getattr(self, "_row_heights_width", -1.0)) - avail_w
-            ) < 0.5:
-                return
+    def _auto_wrap_columns(self: "VirtualTableHost", col_widths: List[float]) -> List[Tuple[str, float]]:
+        """自动换行列的 ``(data_index, 单元格内容宽)`` 列表（行高计算共用口径）。"""
+        metrics = table_metrics()
+        cell_padding = float(metrics["cell_padding_x"])
+        infos: List[Tuple[str, float]] = []
+        for idx, col in enumerate(self._columns):
+            if idx >= len(col_widths) or not col.visible:
+                continue
+            if self._is_selection_column(col) or self._is_row_series_column(col):
+                continue
+            if not self._column_auto_wraps(col):
+                continue
+            content_w = max(1.0, col_widths[idx] - cell_padding * 2)
+            infos.append((col.data_index, content_w))
+        return infos
 
-        heights = []
-        offsets = [0.0]
-        cum = 0.0
-        for i in range(total):
-            row_data = self._get_row_data(i)
-            if row_data is not None and self._dynamic_row_heights:
-                if self._row_height_func is not None:
+    def _compute_row_height(self: "VirtualTableHost", row_idx: int, row_data: Optional[Dict] = None) -> float:
+        """单行高度计算（行高缓存整体构建与脏行增量重算共用）。"""
+        if row_data is None:
+            row_data = self._get_row_data(row_idx)
+        if row_data is not None and self._dynamic_row_heights:
+            if self._row_height_func is not None:
+                try:
+                    return max(self._row_height * 0.5, float(self._row_height_func(row_data, row_idx)))
+                except Exception:
+                    return float(self._row_height)
+            return self._auto_wrap_height(row_data, row_idx)
+        return float(self._row_height)
+
+    def _ensure_row_heights_cache(self: "VirtualTableHost", total: int):
+        """确保行高缓存已计算（自动换行按列宽签名失效，单元格编辑按脏行增量重算）"""
+        avail_w = max(self.width - self._v_scrollbar_width, 1.0)
+        col_sig: Optional[Tuple[Any, ...]] = None
+        col_widths: List[float] = []
+        if self._auto_wrap_text:
+            # width==0 时沿用 _auto_wrap_height 的 600 回退口径
+            width_for_cols = avail_w if self.width > 0 else max(600.0 - self._v_scrollbar_width, 1.0)
+            col_widths = self._get_col_widths(width_for_cols)
+            col_sig = tuple(self._auto_wrap_columns(col_widths))
+
+        if (
+            self._row_heights_cache is not None
+            and len(self._row_heights_cache) == total
+            and (not self._auto_wrap_text or self._row_heights_col_sig == col_sig)
+        ):
+            dirty = self._row_heights_dirty_rows
+            if not dirty:
+                return
+            cached_heights = self._row_heights_cache
+            if self._row_offsets_cache is not None and len(self._row_offsets_cache) == total + 1:
+                for i in dirty:
+                    if 0 <= i < total:
+                        cached_heights[i] = self._compute_row_height(i)
+                self._row_offsets_cache = list(accumulate(cached_heights, initial=0.0))
+                dirty.clear()
+                return
+            dirty.clear()
+
+        heights: List[float] = []
+        append = heights.append
+        direct = (
+            not getattr(self, "_tree_active", False)
+            and self._sorted_indices is None
+            and self._row_builder is None
+        )
+        data = self._data
+        direct = direct and len(data) >= total
+        base_h = float(self._row_height)
+        if self._auto_wrap_text and self._row_height_func is None:
+            # 纯自动换行快路径：字体 / 列宽 / 行高常量外提；单行文本跳过逐字符折行
+            metrics = table_metrics()
+            font = self._get_body_font()
+            line_h = self._auto_wrap_line_height()
+            extra = float(metrics["auto_wrap_extra"])
+            wrap_infos = self._auto_wrap_columns(col_widths)
+            font_size = float(font.size)
+            half_size = font_size * 0.5
+            wrap_fn = self._wrap_text_to_width
+            for i in range(total):
+                row_data = data[i] if direct else self._get_row_data(i)
+                if row_data is None:
+                    append(base_h)
+                    continue
+                max_lines = 1
+                for field, content_w in wrap_infos:
+                    val = row_data.get(field, "")
+                    if val is None:
+                        continue
+                    text = val if isinstance(val, str) else str(val)
+                    if not text:
+                        continue
+                    if "\n" not in text:
+                        length = len(text)
+                        if length * font_size <= content_w:
+                            continue
+                        if text.isascii() and length * half_size <= content_w:
+                            continue
+                    lines = wrap_fn(text, content_w, font)
+                    if len(lines) > max_lines:
+                        max_lines = len(lines)
+                append(max(base_h, max_lines * line_h + extra))
+        elif self._row_height_func is not None and not self._auto_wrap_text:
+            # 用户行高回调：绑定局部变量，平铺数据直接索引
+            func = self._row_height_func
+            min_h = base_h * 0.5
+            for i in range(total):
+                row_data = data[i] if direct else self._get_row_data(i)
+                if row_data is not None:
                     try:
-                        h = max(self._row_height * 0.5, float(self._row_height_func(row_data, i)))
+                        h = max(min_h, float(func(row_data, i)))
                     except Exception:
-                        h = self._row_height
+                        h = base_h
                 else:
-                    h = self._auto_wrap_height(row_data, i)
-            else:
-                h = self._row_height
-            heights.append(h)
-            cum += h
-            offsets.append(cum)
+                    h = base_h
+                append(h)
+        else:
+            for i in range(total):
+                append(self._compute_row_height(i, data[i] if direct else None))
 
         self._row_heights_cache = heights
-        self._row_offsets_cache = offsets
-        if self._auto_wrap_text:
-            self._row_heights_width = avail_w
+        self._row_offsets_cache = list(accumulate(heights, initial=0.0))
+        self._row_heights_width = avail_w
+        self._row_heights_col_sig = col_sig
+        self._row_heights_dirty_rows.clear()
 
     def _get_row_height_at(self: "VirtualTableHost", row_idx: int) -> float:
         """获取指定行的实际高度"""
@@ -849,10 +946,27 @@ class VirtualTableRenderMixin:
         return row_idx * self._row_height
 
     def _invalidate_row_heights(self: "VirtualTableHost"):
-        """使行高缓存失效"""
+        """使行高缓存整体失效（数据 / 排序 / 结构变化时调用）。"""
         self._row_heights_cache = None
         self._row_offsets_cache = None
         self._row_heights_width = -1.0
+        self._row_heights_col_sig = None
+        self._row_heights_dirty_rows.clear()
+
+    def _invalidate_row_heights_rows(self: "VirtualTableHost", row_indices: Iterable[int]) -> None:
+        """标记指定显示行为脏行；缓存存在时下帧仅重算这些行并重建偏移前缀和。"""
+        cache = self._row_heights_cache
+        if cache is None:
+            return
+        total = len(cache)
+        dirty = self._row_heights_dirty_rows
+        for idx in row_indices:
+            if 0 <= idx < total:
+                dirty.add(idx)
+
+    def _invalidate_row_heights_row(self: "VirtualTableHost", row_idx: int) -> None:
+        """标记单个显示行为脏行（单元格编辑的增量路径）。"""
+        self._invalidate_row_heights_rows((row_idx,))
 
     def _get_row_idx_at_y(self: "VirtualTableHost", local_y: float) -> int:
         """根据 Y 坐标（相对于表格左上角）获取行索引，支持动态行高。
@@ -1163,10 +1277,11 @@ class VirtualTableRenderMixin:
 
     def get_preferred_size(self: "VirtualTableHost") -> Tuple[float, float]:
         total = self._get_total_row_count()
-        # 动态行高模式：使用缓存的实际行高求和
+        # 动态行高模式：总高取偏移缓存末项（O(1)，不再每次布局 sum 全表）
         if self._dynamic_row_heights:
             self._ensure_row_heights_cache(total)
-            body_height = sum(self._row_heights_cache) if self._row_heights_cache else total * self._row_height
+            offsets = self._row_offsets_cache
+            body_height = offsets[-1] if offsets else total * self._row_height
         else:
             body_height = total * self._row_height
         # 汇总行是表格自身的一部分，必须计入首选高度（VT7）；否则 layout 的
@@ -1179,6 +1294,11 @@ class VirtualTableRenderMixin:
         return (float("inf"), h)
 
     def layout(self: "VirtualTableHost", constraints: BoxConstraints) -> Tuple[float, float]:
+        # 首选宽度恒为 inf：先落入约束宽度，避免自动换行行高在 get_preferred_size
+        # 阶段先用旧宽度（或 0 回退值）全量构建一次后又在约束宽度下重建。
+        early_w = constraints.constrain(float("inf"), 0.0)[0]
+        if early_w != float("inf") and early_w > 0 and self.width != early_w:
+            self.width = early_w
         pref_w, pref_h = self.get_preferred_size()
 
         # 布局出口/入口统一走 constraints（AGENTS §5、VT16）
@@ -1188,10 +1308,11 @@ class VirtualTableRenderMixin:
         # 宽度变化由 _get_col_widths 内部的 input_w 比对处理。
 
         total = self._get_total_row_count()
-        # 动态行高模式
+        # 动态行高模式：总高取偏移缓存末项（O(1)）
         if self._dynamic_row_heights:
             self._ensure_row_heights_cache(total)
-            body_height = sum(self._row_heights_cache) if self._row_heights_cache else total * self._row_height
+            offsets = self._row_offsets_cache
+            body_height = offsets[-1] if offsets else total * self._row_height
         else:
             body_height = total * self._row_height
         self._content_size = float(body_height)  # VT16：动态行高下内容总高是 float
@@ -1545,21 +1666,31 @@ class VirtualTableRenderMixin:
         context.draw_line(0, summary_y, self.width, summary_y, border_color, 1)
 
     def _get_summary_cell_text(self: "VirtualTableHost", col: TableColumn, cell_config: Dict, auto_sum: bool) -> str:
-        """获取汇总单元格文本（含自动求和）"""
+        """获取汇总单元格文本（含自动求和；按内容版本缓存，避免每帧全表求和）"""
         text: str = cell_config.get("text", "")
-        if auto_sum and not text:
-            try:
-                values = []
-                for row_data in self._data:
-                    v = row_data.get(col.data_index)
-                    if v is not None:
-                        values.append(float(v))
-                if values:
-                    total = sum(values)
-                    text = str(int(total)) if total == int(total) else f"{total:.2f}"
-            except (ValueError, TypeError):
-                pass
-        return text
+        if not (auto_sum and not text):
+            return text
+        base_sig = (self._content_version, id(self._data), self._row_count)
+        if self._summary_sum_sig != base_sig:
+            self._summary_sum_cache.clear()
+            self._summary_sum_sig = base_sig
+        cached = self._summary_sum_cache.get(col.key)
+        if cached is not None:
+            return cached
+        computed = ""
+        try:
+            values = []
+            for row_data in self._data:
+                v = row_data.get(col.data_index)
+                if v is not None:
+                    values.append(float(v))
+            if values:
+                total = sum(values)
+                computed = str(int(total)) if total == int(total) else f"{total:.2f}"
+        except (ValueError, TypeError):
+            pass
+        self._summary_sum_cache[col.key] = computed
+        return computed
 
     def _render_summary_cell(
         self: "VirtualTableHost",

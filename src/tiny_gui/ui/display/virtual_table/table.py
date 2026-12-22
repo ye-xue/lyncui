@@ -244,9 +244,15 @@ class Table(
         # 行高在稍后按 size 档位解析，这里先落 0；row_height setter 会按
         # 「显式 height > 行高回退」重新归一（见 _resolve_summary_height）。
         self._summary_height = 0.0
+        # auto_sum 按内容版本缓存（20 万行时每帧全表求和会阻塞渲染）
+        self._summary_sum_cache: Dict[str, str] = {}
+        self._summary_sum_sig: Optional[Tuple[Any, ...]] = None
         self._row_height_func = row_height_func  # 动态行高函数
         self._row_heights_cache: Optional[List[float]] = None  # 行高缓存
         self._row_offsets_cache: Optional[List[float]] = None  # 行偏移量缓存
+        self._row_heights_width: float = -1.0  # 自动换行缓存构建时的可用宽度
+        self._row_heights_col_sig: Optional[Tuple[Any, ...]] = None  # 换行列宽签名
+        self._row_heights_dirty_rows: Set[int] = set()  # 待增量重算的脏行索引
         self._header_groups = header_groups  # 列分组表头配置
         # 表头分组仅支持 2 级（VT17）：非嵌套=1，存在嵌套=2，更深层级一律钳制。
         self._header_levels = 2 if any("groups" in g for g in (header_groups or [])) else 1
@@ -325,6 +331,12 @@ class Table(
         # 结构: Dict[col_key, Tuple[checked_count, total_count]]
         self._checkbox_counts_cache: Dict[str, Tuple[int, int]] = {}
         self._checkbox_cache_signature = None
+        # 行选择可选 key / 表头选择态缓存（按数据与选择配置版本失效）
+        self._selectable_keys_cache: Optional[List[Any]] = None
+        self._selectable_keys_set: Optional[Set[Any]] = None
+        self._selectable_keys_sig: Optional[Tuple[Any, ...]] = None
+        self._selection_state_cache: Optional[str] = None
+        self._selection_state_sig: Optional[Tuple[Any, ...]] = None
 
         # 列拖拽排序状态
         self._dragging_col_idx: Optional[int] = None  # 正在拖拽的列索引
@@ -976,6 +988,8 @@ class Table(
         self._invalidate_theme_cache()
         self._invalidate_text_measure_cache()
         self._invalidate_content_cache()
+        # 卸载期间字体/主题可能变化：自动换行与动态行高缓存一并失效
+        self._invalidate_row_heights()
         from ....theme import theme_manager
 
         theme_manager.add_listener(self._on_theme_changed)
@@ -986,7 +1000,9 @@ class Table(
         cast(Callable[[], Any], self._invalidate_text_measure_cache)()
         # 字体变化会改变 AUTO/MAX 内容宽：走统一内容失效链（VT9）
         self._invalidate_content_cache()
-        # 行高 / 表头高的档位默认值同样来自当前主题 metrics；未显式指定时
+        # 字体 / 字号变化会影响自动换行与动态行高
+        self._invalidate_row_heights()
+        # 行高 / 表头高的默认值同样来自当前主题 metrics；未显式指定时
         # 跟随新主题重算（与 size setter 同一逻辑，P2-3）。
         if not (self._row_height_explicit and self._header_height_explicit):
             preset = table_metrics(self._size)

@@ -388,3 +388,200 @@ class TestDynamicRowHeightPreferredSize:
         t.layout(BoxConstraints(0, 100, 0, 100))
         w, _ = t.get_preferred_size()
         assert w == float("inf")
+
+
+# ==================== 20 万行性能回归：缓存 / 增量化 ====================
+
+
+class TestBigTablePerformanceCaches:
+    def test_selection_state_cached_between_frames(self, monkeypatch):
+        """表头选择态不得在每次重绘时全表扫描可选行。"""
+        t = Table(
+            columns=[TableColumn(data_index="id", title="id", width=60)],
+            data_source=[{"id": i} for i in range(50)],
+            row_key="id",
+            row_selection={"type": "checkbox"},
+        )
+        calls = []
+        orig = t._selectable_row_keys
+        monkeypatch.setattr(t, "_selectable_row_keys", lambda: calls.append(1) or orig())
+
+        assert t._selection_check_state() == "none"
+        assert calls == []  # 未选中时无需构建可选 key
+        t.select_row(0)
+        assert t._selection_check_state() == "partial"
+        assert t._selection_check_state() == "partial"
+        assert len(calls) == 1
+        # 数据版本变化后缓存失效并重算
+        t.data_source = [{"id": i} for i in range(60)]
+        assert t._selection_check_state() == "partial"
+        assert len(calls) == 2
+
+    def test_checkbox_count_cache_updates_incrementally(self):
+        """编辑 / 批量全选 / 撤销后 checkbox 列计数应增量维护且不重扫全表。"""
+        t = _make_checkbox_table()
+        t.layout(BoxConstraints(0, 500, 0, 500))
+        col = t._columns[1]
+        assert t._get_checkbox_col_state(col) == (1, 3)
+        sig = t._checkbox_cache_signature
+
+        t.set_cell_value(1, 0, True)
+        assert t._get_checkbox_col_state(col) == (2, 3)
+        assert t._checkbox_cache_signature == sig
+
+        # 表头全选 → 批量写入后计数应为全选
+        t._toggle_checkbox_all(col)
+        assert t._get_checkbox_col_state(col) == (3, 3)
+        assert t._checkbox_cache_signature == sig
+
+        # 一次撤销整批恢复（仅回滚表头全选改动的行，之前 set_cell_value 的行保留）
+        t.undo_edit()
+        assert t._get_checkbox_col_state(col) == (2, 3)
+        assert t._checkbox_cache_signature == sig
+
+    def test_checkbox_count_cache_updates_on_commit_edit(self):
+        t = _make_checkbox_table()
+        t.layout(BoxConstraints(0, 500, 0, 500))
+        col = t._columns[1]
+        assert t._get_checkbox_col_state(col) == (1, 3)
+        t._editing_cell = (2, 1)
+        t._editing_value = "yes"
+        t._commit_edit()
+        assert t._get_checkbox_col_state(col) == (2, 3)
+        t.undo_edit()
+        assert t._get_checkbox_col_state(col)[0] == 1
+        t.redo_edit()
+        assert t._get_checkbox_col_state(col)[0] == 2
+
+    def test_auto_sum_cached_and_invalidated_on_edit(self):
+        t = _make_table(summary={"height": 40, "auto_sum": True})
+        col = t._columns[2]
+        assert t._get_summary_cell_text(col, {}, True) == "255"
+        assert t._summary_sum_cache[col.key] == "255"
+        t.set_cell_value(2, 0, "100")
+        assert t._get_summary_cell_text(col, {}, True) == "270"
+
+    def test_dynamic_row_height_edit_recomputes_only_dirty_row(self):
+        calls = []
+
+        def height_fn(row, idx):
+            calls.append(idx)
+            return 40.0 if row["c0"] == "x" else 100.0
+
+        t = Table(
+            columns=[TableColumn(data_index="c0", title="c0", width=100)],
+            data_source=[{"c0": "x"}, {"c0": "x"}, {"c0": "x"}],
+            row_height_func=height_fn,
+        )
+        t.layout(BoxConstraints.tight(300, 300))
+        assert len(calls) == 3
+        calls.clear()
+        t.set_cell_value(0, 1, "LONG")
+        t.layout(BoxConstraints.tight(300, 300))
+        assert t._row_heights_cache == [40.0, 100.0, 40.0]
+        assert t._row_offsets_cache == [0.0, 40.0, 140.0, 180.0]
+        assert calls == [1]
+
+    def test_auto_wrap_edit_recomputes_only_dirty_row(self, monkeypatch):
+        t = Table(
+            columns=[TableColumn(data_index="c0", title="C0", width=80)],
+            data_source=[{"key": str(i), "c0": "x"} for i in range(5)],
+            auto_wrap_text=True,
+        )
+        t.layout(BoxConstraints.tight(200, 400))
+        base_h = t._get_row_height_at(0)
+        calls = []
+        orig = t._auto_wrap_height
+        monkeypatch.setattr(
+            t,
+            "_auto_wrap_height",
+            lambda row_data, row_idx: (calls.append(row_idx), orig(row_data, row_idx))[1],
+        )
+        t.set_cell_value(0, 2, "x" * 200)
+        t.layout(BoxConstraints.tight(200, 400))
+        assert calls == [2]
+        assert t._get_row_height_at(2) > base_h
+        assert t._get_row_height_at(0) == base_h
+
+    def test_radio_click_clears_other_rows_in_batch(self):
+        col = TableColumn(data_index="flag", title="R", width=60, cell_type=TableCellType.RADIO)
+        t = Table(
+            columns=[TableColumn(data_index="id", title="ID", width=60), col],
+            data_source=[{"id": i, "flag": f} for i, f in enumerate([True, True, False, True])],
+            row_key=None,
+        )
+        t.layout(BoxConstraints.tight(300, 300))
+        widths = t._get_col_widths(t.width - t._v_scrollbar_width)
+        starts = t._col_x_starts(widths)
+        x = starts[1] + widths[1] / 2
+        y = t._header_height + 2 * t.row_height + 10
+
+        class _Evt:
+            mouse = object()
+            local_x = x
+            local_y = y
+
+            def stop_propagation(self):
+                pass
+
+        t._handle_mouse_down(_Evt())
+        assert [r["flag"] for r in t._data] == [False, False, True, False]
+        assert len(t._edit_history) == 1
+        t.undo_edit()
+        assert [r["flag"] for r in t._data] == [True, True, False, True]
+
+    def test_toggle_row_selection_orders_keys_once(self, monkeypatch):
+        events = []
+        t = Table(
+            columns=[TableColumn(data_index="id", title="id", width=60)],
+            data_source=[{"id": i} for i in range(4)],
+            row_key="id",
+            row_selection={"type": "checkbox", "on_change": lambda keys, rows: events.append(list(keys))},
+        )
+        t.select_row(0)
+        t.select_row(2)
+        orig = t._ordered_keys
+        calls = []
+        monkeypatch.setattr(t, "_ordered_keys", lambda keys: calls.append(1) or orig(keys))
+        t._toggle_row_selection(1)
+        assert calls == [1]
+        assert events[-1] == [0, 1, 2]
+
+    def test_tree_mode_detection_cached_and_invalidated(self, monkeypatch):
+        t = Table(
+            columns=[TableColumn(data_index="name", title="Name", width=100)],
+            data_source=[{"key": "a", "name": "x"}],
+        )
+        assert t._tree_mode() is False
+        calls = []
+        orig = t._data_has_children
+        monkeypatch.setattr(t, "_data_has_children", lambda: calls.append(1) or orig())
+        assert t._tree_mode() is False
+        assert calls == []
+        t.data_source = [{"key": "a", "name": "x", "children": [{"key": "b", "name": "y"}]}]
+        assert t._tree_mode() is True
+
+    def test_edit_commit_resorts_only_when_sort_column_edited(self, monkeypatch):
+        t = Table(
+            columns=[
+                TableColumn(data_index="s", title="S", width=80, sorter=True, editable=True),
+                TableColumn(data_index="o", title="O", width=80, editable=True),
+            ],
+            data_source=[{"s": "b", "o": "x"}, {"s": "a", "o": "y"}],
+            row_key=None,
+        )
+        t.layout(BoxConstraints.tight(300, 300))
+        t._toggle_sort("s")
+        invalidation_calls = []
+        orig = t._invalidate_sort
+        monkeypatch.setattr(t, "_invalidate_sort", lambda: invalidation_calls.append(1) or orig())
+
+        t._editing_cell = (0, 1)
+        t._editing_value = "new"
+        t._commit_edit()
+        assert invalidation_calls == []
+
+        t._editing_cell = (1, 0)
+        t._editing_value = "z"
+        t._commit_edit()
+        assert len(invalidation_calls) == 1

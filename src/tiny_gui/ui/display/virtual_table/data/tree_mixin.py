@@ -75,6 +75,8 @@ class VirtualTableTreeMixin:
         self._tree_view_all_keys: List[Any] = []
         self._tree_half_cache: Set[Any] = set()
         self._tree_half_sig: Optional[Tuple[int, int, int]] = None
+        self._tree_mode_cache_sig: Optional[Tuple[Any, ...]] = None
+        self._tree_mode_cache_value = False
 
     # ==================== 公开配置 ====================
 
@@ -182,7 +184,18 @@ class VirtualTableTreeMixin:
             if self._data and self._data_has_children():
                 raise ValueError("树形数据与 row_builder 模式不可同时使用")
             return False
-        return self._data_has_children()
+        sig = (
+            id(self._data),
+            len(self._data),
+            self._content_version,
+            self._children_column_name,
+        )
+        if self._tree_mode_cache_sig == sig:
+            return self._tree_mode_cache_value
+        result = self._data_has_children()
+        self._tree_mode_cache_sig = sig
+        self._tree_mode_cache_value = result
+        return result
 
     def _invalidate_tree_defaults(self: "VirtualTableHost") -> None:
         self._tree_defaults_pending = True
@@ -433,10 +446,8 @@ class VirtualTableTreeMixin:
         record[field] = value
         self._content_version += 1
         self._invalidate_content_cache()
-        if col_def.key in self._checkbox_counts_cache and bool(old_val) != bool(value):
-            ck, tt = self._checkbox_counts_cache[col_def.key]
-            self._checkbox_counts_cache[col_def.key] = (ck + (1 if value else -1), tt)
-        self._invalidate_row_heights()
+        self._update_checkbox_count_cache(col_def.key, old_val, value)
+        self._invalidate_row_heights_row(row)
         self.request_layout()
         if not _suppress_repaint:
             self.request_repaint()
@@ -609,7 +620,7 @@ class VirtualTableTreeMixin:
             selected -= subtree
         else:
             selected |= subtree
-        self._apply_row_selection(self._ordered_keys(selected))
+        self._apply_row_selection(selected)
 
     def _apply_row_selection(self: "VirtualTableHost", keys):
         selection = self._row_selection
@@ -621,7 +632,7 @@ class VirtualTableTreeMixin:
         ):
             conducted = self._tree_conduct(set(keys))
             self._tree_half_sig = None
-            return VirtualTableSelectionMixin._apply_row_selection(self, self._ordered_keys(conducted))
+            return VirtualTableSelectionMixin._apply_row_selection(self, conducted)
         self._tree_half_sig = None
         return VirtualTableSelectionMixin._apply_row_selection(self, keys)
 

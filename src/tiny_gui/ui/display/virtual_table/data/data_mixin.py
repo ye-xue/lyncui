@@ -15,7 +15,7 @@
 替换会直接清空选择，不会按位置猜测迁移（否则头部插入行会让选择静默漂移）。
 """
 
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, cast
 
 if TYPE_CHECKING:
     from ....core import Component
@@ -45,8 +45,8 @@ class VirtualTableDataMixin:
 
     @property
     def data_source(self: Any) -> List[Dict]:
-        """当前表全部数据（普通 list）。"""
-        return list(self._data)
+        """当前表全部数据（底层 list，不拷贝；整体替换请用 setter）。"""
+        return cast(List[Dict], self._data)
 
     @data_source.setter
     def data_source(self: Any, value: List[Dict]):

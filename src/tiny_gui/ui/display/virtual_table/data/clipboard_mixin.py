@@ -117,7 +117,7 @@ class VirtualTableClipboardMixin:
         # VT18：先按当前映射物化写入计划与历史条目，避免循环中显示映射漂移。
         # VT10：整次粘贴是一个原子撤销动作，只入栈一次 {"batch": [...]}。
         batch_entries: List[Dict] = []
-        plan: List[Tuple[int, int, Any]] = []
+        plan: List[Tuple[int, int, str, str, Any]] = []
         for r_offset, line in enumerate(matrix):
             target_row = row + r_offset
             if target_row >= self._get_total_row_count():
@@ -148,18 +148,36 @@ class VirtualTableClipboardMixin:
                         "new_value": converted_value,
                     }
                 )
-                plan.append((target_row, target_col, converted_value))
+                plan.append((target_row, data_idx, col_def.data_index, col_def.key, converted_value))
 
-        # 统一写入：抑制单次重绘，映射在整个写入阶段保持稳定
-        for target_row, target_col, converted_value in plan:
-            self.set_cell_value(target_col, target_row, converted_value, _suppress_repaint=True)
+        # 统一写入：直接改底层数据后一次性失效缓存，避免逐格 set_cell_value
+        tree_active = bool(getattr(self, "_tree_active", False))
+        dirty_rows: List[int] = []
+        sort_affected = False
+        for target_row, data_idx, field, col_key, converted_value in plan:
+            if tree_active:
+                row_data = self._get_row_data(target_row)
+                if row_data is None:
+                    continue
+                old_val = row_data.get(field)
+                row_data[field] = converted_value
+            else:
+                if not self._data or not (0 <= data_idx < len(self._data)):
+                    continue
+                old_val = self._data[data_idx].get(field)
+                self._data[data_idx][field] = converted_value
+            self._update_checkbox_count_cache(col_key, old_val, converted_value)
+            dirty_rows.append(target_row)
+            if self._sort_affected_by(col_key=col_key, field=field):
+                sort_affected = True
         if batch_entries:
             self._edit_history.append({"batch": batch_entries})
             self._redo_history.clear()
         if plan:
             # 末尾统一重算排序 / 缓存 / 布局
-            self._invalidate_sort()
-            self._invalidate_row_heights()
+            if sort_affected:
+                self._invalidate_sort()
             self._invalidate_content_cache()
+            self._invalidate_row_heights_rows(dirty_rows)
             self.request_layout()
             self.request_repaint()

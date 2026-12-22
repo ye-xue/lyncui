@@ -357,37 +357,87 @@ class VirtualTableEventsMixin:
             elif cell_type == TableCellType.RADIO:
                 row_data = self._get_row_data(row_idx)
                 if row_data is not None:
-                    # 同一列的 radio 互斥：清除同列其他行的选中（作为单个原子编辑动作记录）
+                    # 同一列的 radio 互斥：清除同列其他行的选中（作为单个原子编辑动作记录）。
+                    # 直接改数据并统一失效缓存，避免逐格 set_cell_value（20 万行约 1.2s）。
+                    field = col.data_index
+                    clicked_data_idx = self._resolve_row_index(row_idx)
                     batch_entries = []
-                    for i in range(self._get_total_row_count()):
-                        if i == row_idx:
-                            continue
-                        rd = self._get_row_data(i)
-                        if rd is not None and rd.get(col.data_index):
-                            old_val = rd[col.data_index]
-                            self.set_cell_value(clicked_col, i, False, _suppress_repaint=True)
-                            cleared_data_idx = self._resolve_row_index(i)
-                            batch_entries.append(
-                                {
-                                    "row_key": self._get_row_key(cleared_data_idx),
-                                    "col_key": col.key,
-                                    "old_value": old_val,
-                                    "new_value": False,
-                                }
-                            )
-                    self.set_cell_value(clicked_col, row_idx, True, _suppress_repaint=True)
-                    data_idx = self._resolve_row_index(row_idx)
+                    changed_rows = []
+                    tree_active = bool(getattr(self, "_tree_active", False))
+                    use_direct = (
+                        not tree_active
+                        and self._row_builder is None
+                        and self._sorted_indices is None
+                        and self._get_total_row_count() == len(self._data)
+                    )
+                    if use_direct:
+                        row_key_col = self._row_key
+                        for data_idx, rd in enumerate(self._data):
+                            if data_idx == clicked_data_idx:
+                                continue
+                            if rd is not None and rd.get(field):
+                                old_val = rd[field]
+                                rd[field] = False
+                                batch_entries.append(
+                                    {
+                                        "row_key": rd.get(row_key_col) if row_key_col else data_idx,
+                                        "col_key": col.key,
+                                        "old_value": old_val,
+                                        "new_value": False,
+                                    }
+                                )
+                                changed_rows.append(data_idx)
+                    else:
+                        for i in range(self._get_total_row_count()):
+                            if i == row_idx:
+                                continue
+                            rd = self._get_row_data(i)
+                            if rd is not None and rd.get(field):
+                                old_val = rd[field]
+                                if self._data or tree_active:
+                                    rd[field] = False
+                                cleared_data_idx = self._resolve_row_index(i)
+                                batch_entries.append(
+                                    {
+                                        "row_key": self._get_row_key(cleared_data_idx),
+                                        "col_key": col.key,
+                                        "old_value": old_val,
+                                        "new_value": False,
+                                    }
+                                )
+                                changed_rows.append(i)
+                    clicked_old = row_data.get(field)
+                    if self._data or tree_active:
+                        row_data[field] = True
                     batch_entries.append(
                         {
-                            "row_key": self._get_row_key(data_idx),
+                            "row_key": self._get_row_key(clicked_data_idx),
                             "col_key": col.key,
                             "old_value": False,
                             "new_value": True,
                         }
                     )
+                    changed_rows.append(row_idx)
+                    if col.key in self._checkbox_counts_cache:
+                        count_delta = (1 if not bool(clicked_old) else 0) - sum(
+                            1 for entry in batch_entries[:-1] if bool(entry["old_value"])
+                        )
+                        if count_delta:
+                            ck, tt = self._checkbox_counts_cache[col.key]
+                            self._checkbox_counts_cache[col.key] = (max(0, ck + count_delta), tt)
                     if batch_entries:
                         self._edit_history.append({"batch": batch_entries})
                         self._redo_history.clear()
+                    # 排序状态下显示行与数据行不一致：脏行索引不可靠，整体失效兜底
+                    identity_rows = (
+                        not tree_active and self._sorted_indices is None
+                    )
+                    self._invalidate_content_cache()
+                    if identity_rows:
+                        self._invalidate_row_heights_rows(changed_rows)
+                    else:
+                        self._invalidate_row_heights()
+                    self.request_layout()
                     self.request_repaint()
 
     def _handle_mouse_up(self: Any, event):
