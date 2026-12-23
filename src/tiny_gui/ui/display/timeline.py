@@ -3,7 +3,7 @@ Timeline 时间线组件
 按时间顺序展示事件流
 """
 
-from typing import List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from ...core import Color, Font, Rect
 from ...platform.rendering import IGraphicsContext
@@ -105,22 +105,37 @@ class Timeline(Component):
         self._items = value or []
         self.request_layout()
 
-    def _get_item_height(self, item: TimelineItem) -> float:
+    def _get_item_metrics(self, item: TimelineItem) -> Dict[str, Any]:
+        """测量、布局和绘制同源的条目几何：各行起点、内容总高、结尾（含尾随间距）。"""
         metrics = timeline_metrics()
         tokens = resolve_component_tokens("Timeline")
-        h = float(tokens["title_font_size"]) + metrics["item_gap"]
+        row_gap = float(metrics["row_gap"])
+        rows: List[Tuple[str, float, float]] = [("title", 0.0, float(tokens["title_font_size"]))]
+        cursor = rows[0][2] + row_gap
         if item.content:
-            h += float(tokens["content_font_size"]) + metrics["row_gap"]
+            rows.append(("content", cursor, float(tokens["content_font_size"])))
+            cursor += rows[-1][2] + row_gap
         if self.show_timestamp and item.timestamp:
-            h += float(tokens["time_font_size"]) + metrics["row_gap"]
-        h += float(tokens["item_padding_bottom"])
-        return max(h, metrics["min_height"])
+            rows.append(("timestamp", cursor, float(tokens["time_font_size"])))
+            cursor += rows[-1][2] + row_gap
+        # 末行不再额外推进 row_gap；这条尾随间距 + item_gap 是每个条目的完整步进。
+        cursor += float(tokens["item_padding_bottom"])
+        layout_height = max(cursor, float(metrics["min_height"]))
+        return {
+            "height": layout_height,
+            "step": layout_height + float(metrics["item_gap"]),
+            "rows": rows,
+        }
+
+    def _get_item_height(self, item: TimelineItem) -> float:
+        return float(self._get_item_metrics(item)["height"])
 
     def get_preferred_size(self) -> Tuple[float, float]:
         metrics = timeline_metrics()
         total_h = 0.0
         for i, item in enumerate(self._items):
-            total_h += self._get_item_height(item)
+            geo = self._get_item_metrics(item)
+            total_h += geo["height"]
             if i < len(self._items) - 1:
                 total_h += metrics["item_gap"]
         return (300.0, total_h)
@@ -137,11 +152,8 @@ class Timeline(Component):
         dot_r = metrics["dot_radius"]
         left_margin = metrics["left_margin"]
         content_gap = metrics["content_gap"]
-        item_gap = metrics["item_gap"]
-        row_gap = metrics["row_gap"]
         dot_offset_y = float(tokens["dot_offset_y"])
         dot_border_width = float(tokens["dot_border_width"])
-        item_padding_bottom = float(tokens["item_padding_bottom"])
         # 局部坐标：line_x 即 left_margin，y 起始为 0
         line_x = left_margin
         y = 0.0
@@ -160,6 +172,7 @@ class Timeline(Component):
         time_color = tokens["time"]
 
         for i, item in enumerate(self._items):
+            geo = self._get_item_metrics(item)
             # 动态解析节点颜色（当前主题）
             dot_color = self._get_item_color(item)
 
@@ -181,12 +194,11 @@ class Timeline(Component):
                 context.draw_ellipse(dot_rect, fill_color=dot_color)
 
             if i < len(self._items) - 1:
-                item_h = self._get_item_height(item) + item_gap
                 context.draw_line(
                     line_x,
                     y + dot_r * 2 + dot_offset_y,
                     line_x,
-                    y + item_h,
+                    y + geo["step"],
                     border_color,
                     metrics["line_width"],
                 )
@@ -194,18 +206,18 @@ class Timeline(Component):
             content_x = line_x + dot_r + content_gap
             content_w = self.width - left_margin - dot_r - content_gap
 
-            title_rect = Rect(content_x, y, content_w, title_size)
+            rows = geo["rows"]
+            title_rect = Rect(content_x, y + rows[0][1], content_w, rows[0][2])
             context.draw_text(item.title, title_rect, font_title, title_color)
-            y += title_size + row_gap
-
+            row_index = 1
             if item.content:
-                content_rect = Rect(content_x, y, content_w, content_size)
+                row = rows[row_index]
+                row_index += 1
+                content_rect = Rect(content_x, y + row[1], content_w, row[2])
                 context.draw_text(item.content, content_rect, font_content, content_color)
-                y += content_size + row_gap
-
             if self.show_timestamp and item.timestamp:
-                time_rect = Rect(content_x, y, content_w, time_size)
+                row = rows[row_index]
+                time_rect = Rect(content_x, y + row[1], content_w, row[2])
                 context.draw_text(item.timestamp, time_rect, font_time, time_color)
-                y += time_size + row_gap
-
-            y += item_gap + item_padding_bottom
+            # 几何直接读取同一份条目结果，不在绘制循环另造行距和尾随推进。
+            y += geo["step"] if i < len(self._items) - 1 else geo["height"]

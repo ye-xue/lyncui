@@ -4,9 +4,11 @@
 `es/theme/interface/components.d.ts` 的 ComponentTokenMap + 各组件
 `style/index.d.ts` 或 `style/token.d.ts` 的 ComponentToken 接口（递归合并继承，
 剔除带 `@deprecated` 的字段；不包含标为 `@private` 的 Wave）。
+`@deprecated` 以官方声明注释为准；仍有兼容运行时逻辑的字段也不进入此基线。
 
 生成：`python tools/gen_antd_component_tokens.py --tgz <antd-6.6.8.tgz>`；
 校验：`python tools/gen_antd_component_tokens.py --from-es <package/es> --check`。
+--from-es 只核对声明集合，不验证 npm 来源；生成基线必须用 --tgz（校验 sha512/sha1）。
 普通测试不运行 Node / npm / 网络，只消费本静态清单。
 
 范围：这是“声明层面完整”的官方活跃 token 名基线，不是本仓的可覆盖能力清单；
@@ -17,6 +19,7 @@ from typing import Dict, Tuple
 
 ANTD_VERSION = "6.6.8"
 ANTD_TARBALL_SHA256 = "8eb361740b62dc79762f21d036dea685d5e7c1d714315ea3247b9aa5d2269dfa"
+FROM_ES_DECLARATIONS_SHA256 = "cafab7a2bb09fbb0b2b523824623c1677e7f0687875f5254557c40c5170d11bc"
 ANTD_SHA512_INTEGRITY = "sha512-e+hDj/0myqbLBn8UGS0dYhPROAENruNscWe4gzyTnwx7yTip7D72wJUNxtsTplPXwRM1Mo4tXNSgaSb3UmV3RQ=="
 ANTD_SHASUM = "efdd0397de161b52b853a56554cdcfa980c58229"
 GENERATED_BY = "tools/gen_antd_component_tokens.py"
@@ -45,13 +48,11 @@ COMPONENT_ACTIVE_TOKENS: Dict[str, Tuple[str, ...]] = {
         "fontWeight", "iconGap", "defaultShadow", "primaryShadow", "dangerShadow", "primaryColor",
         "defaultColor", "defaultBg", "defaultBorderColor", "dangerColor", "defaultHoverBg",
         "defaultHoverColor", "defaultHoverBorderColor", "defaultActiveBg", "defaultActiveColor",
-        "defaultActiveBorderColor", "borderColorDisabled", "defaultGhostColor", "ghostBg",
-        "defaultGhostBorderColor", "solidTextColor", "textTextColor", "textTextHoverColor",
-        "textTextActiveColor", "paddingInline", "paddingInlineLG", "paddingInlineSM",
-        "paddingBlock", "paddingBlockLG", "paddingBlockSM", "onlyIconSize", "onlyIconSizeLG",
+        "defaultActiveBorderColor", "defaultGhostColor", "ghostBg", "defaultGhostBorderColor",
+        "solidTextColor", "textTextColor", "textTextHoverColor", "textTextActiveColor",
+        "paddingInline", "paddingInlineLG", "paddingInlineSM", "onlyIconSize", "onlyIconSizeLG",
         "onlyIconSizeSM", "linkHoverBg", "textHoverBg", "contentFontSize", "contentFontSizeLG",
-        "contentFontSizeSM", "contentLineHeight", "contentLineHeightLG", "contentLineHeightSM",
-        "defaultBgDisabled", "dashedBgDisabled",
+        "contentFontSizeSM", "defaultBgDisabled", "dashedBgDisabled",
     ),
     "Breadcrumb": (
         "itemColor", "iconFontSize", "linkColor", "linkHoverColor", "lastItemColor",
@@ -63,8 +64,8 @@ COMPONENT_ACTIVE_TOKENS: Dict[str, Tuple[str, ...]] = {
         "actionsLiMargin", "tabsMarginBottom", "extraColor",
     ),
     "Carousel": (
-        "dotWidth", "dotHeight", "dotGap", "dotOffset", "dotWidthActive", "dotActiveWidth",
-        "arrowSize", "arrowOffset",
+        "dotWidth", "dotHeight", "dotGap", "dotOffset", "dotActiveWidth", "arrowSize",
+        "arrowOffset",
     ),
     "Cascader": (
         "controlWidth", "controlItemWidth", "dropdownHeight", "optionSelectedBg",
@@ -125,10 +126,9 @@ COMPONENT_ACTIVE_TOKENS: Dict[str, Tuple[str, ...]] = {
         "filledHandleBg",
     ),
     "Layout": (
-        "colorBgHeader", "colorBgBody", "colorBgTrigger", "bodyBg", "headerBg", "headerHeight",
-        "headerPadding", "headerColor", "footerPadding", "footerBg", "siderBg", "triggerHeight",
-        "triggerBg", "triggerColor", "zeroTriggerWidth", "zeroTriggerHeight", "lightSiderBg",
-        "lightTriggerBg", "lightTriggerColor",
+        "bodyBg", "headerBg", "headerHeight", "headerPadding", "headerColor", "footerPadding",
+        "footerBg", "siderBg", "triggerHeight", "triggerBg", "triggerColor", "zeroTriggerWidth",
+        "zeroTriggerHeight", "lightSiderBg", "lightTriggerBg", "lightTriggerColor",
     ),
     "List": (
         "contentWidth", "itemPaddingLG", "itemPaddingSM", "itemPadding", "headerBg", "footerBg",
@@ -151,7 +151,7 @@ COMPONENT_ACTIVE_TOKENS: Dict[str, Tuple[str, ...]] = {
         "itemActiveColorHover", "itemLinkBg", "itemActiveBgDisabled", "itemActiveColorDisabled",
         "itemInputBg", "miniOptionsSizeChangerTop",
     ),
-    "Popover": ("width", "minWidth", "titleMinWidth", "zIndexPopup"),
+    "Popover": ("titleMinWidth", "zIndexPopup"),
     "Popconfirm": ("zIndexPopup",),
     "Rate": ("starColor", "starSize", "starSizeSM", "starSizeLG", "starHoverScale", "starBg"),
     "Radio": (
@@ -175,8 +175,8 @@ COMPONENT_ACTIVE_TOKENS: Dict[str, Tuple[str, ...]] = {
         "activeOutlineColor",
     ),
     "Skeleton": (
-        "color", "colorGradientEnd", "gradientFromColor", "gradientToColor", "titleHeight",
-        "blockRadius", "paragraphMarginTop", "paragraphLiHeight",
+        "gradientFromColor", "gradientToColor", "titleHeight", "blockRadius", "paragraphMarginTop",
+        "paragraphLiHeight",
     ),
     "Slider": (
         "controlSize", "railSize", "handleSize", "handleSizeHover", "handleLineWidth",
@@ -191,7 +191,7 @@ COMPONENT_ACTIVE_TOKENS: Dict[str, Tuple[str, ...]] = {
         "handleBg", "handleShadow", "handleSize", "handleSizeSM", "innerMinMargin",
         "innerMaxMargin", "innerMinMarginSM", "innerMaxMarginSM",
     ),
-    "Splitter": ("resizeSpinnerSize", "splitBarDraggableSize", "splitBarSize", "splitTriggerSize"),
+    "Splitter": ("splitBarDraggableSize", "splitBarSize", "splitTriggerSize"),
     "Tag": ("defaultBg", "defaultColor", "solidTextColor"),
     "Tree": (
         "titleHeight", "switcherSize", "indentSize", "nodeHoverBg", "nodeHoverColor",
@@ -222,26 +222,18 @@ COMPONENT_ACTIVE_TOKENS: Dict[str, Tuple[str, ...]] = {
         "itemActiveBg",
     ),
     "Steps": (
-        "descriptionMaxWidth", "customIconSize", "customIconTop", "customIconFontSize", "iconSize",
-        "iconTop", "iconFontSize", "dotSize", "dotCurrentSize", "navArrowColor",
-        "navContentMaxWidth", "iconSizeSM", "titleLineHeight",
+        "customIconSize", "customIconTop", "customIconFontSize", "iconSize", "iconTop",
+        "iconFontSize", "dotSize", "dotCurrentSize", "navArrowColor", "navContentMaxWidth",
+        "iconSizeSM",
     ),
     "Menu": (
-        "dropdownWidth", "zIndexPopup", "colorGroupTitle", "groupTitleColor",
-        "groupTitleLineHeight", "groupTitleFontSize", "radiusItem", "itemBorderRadius",
-        "radiusSubMenuItem", "subMenuItemBorderRadius", "colorItemText", "itemColor",
-        "colorItemTextHover", "itemHoverColor", "colorItemTextHoverHorizontal",
-        "horizontalItemHoverColor", "colorItemTextSelected", "itemSelectedColor",
-        "subMenuItemSelectedColor", "colorItemTextSelectedHorizontal",
-        "horizontalItemSelectedColor", "colorItemTextDisabled", "itemDisabledColor",
-        "colorDangerItemText", "dangerItemColor", "colorDangerItemTextHover",
-        "dangerItemHoverColor", "colorDangerItemTextSelected", "dangerItemSelectedColor",
-        "colorDangerItemBgActive", "dangerItemActiveBg", "colorDangerItemBgSelected",
-        "dangerItemSelectedBg", "colorItemBg", "itemBg", "colorItemBgHover", "itemHoverBg",
-        "colorSubItemBg", "subMenuItemBg", "colorItemBgActive", "itemActiveBg",
-        "colorItemBgSelected", "itemSelectedBg", "colorItemBgSelectedHorizontal",
-        "horizontalItemSelectedBg", "colorActiveBarWidth", "activeBarWidth",
-        "colorActiveBarHeight", "activeBarHeight", "colorActiveBarBorderSize",
+        "dropdownWidth", "zIndexPopup", "groupTitleColor", "groupTitleLineHeight",
+        "groupTitleFontSize", "itemBorderRadius", "subMenuItemBorderRadius", "itemColor",
+        "itemHoverColor", "horizontalItemHoverColor", "itemSelectedColor",
+        "subMenuItemSelectedColor", "horizontalItemSelectedColor", "itemDisabledColor",
+        "dangerItemColor", "dangerItemHoverColor", "dangerItemSelectedColor", "dangerItemActiveBg",
+        "dangerItemSelectedBg", "itemBg", "itemHoverBg", "subMenuItemBg", "itemActiveBg",
+        "itemSelectedBg", "horizontalItemSelectedBg", "activeBarWidth", "activeBarHeight",
         "activeBarBorderWidth", "itemMarginInline", "horizontalItemHoverBg",
         "horizontalItemBorderRadius", "itemHeight", "collapsedWidth", "popupBg", "itemMarginBlock",
         "itemPaddingInline", "horizontalLineHeight", "iconMarginInlineEnd", "iconSize",

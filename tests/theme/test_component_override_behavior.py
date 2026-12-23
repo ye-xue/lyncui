@@ -19,6 +19,7 @@ from tiny_gui.ui import (
     Button,
     Descriptions,
     DescriptionsItem,
+    Icon,
     Input,
     InputNumber,
     Rate,
@@ -37,9 +38,14 @@ _seq = itertools.count()
 def switch_theme():
     original = theme_manager.current_theme.name
 
-    def make(components: Optional[Dict[str, Any]] = None, **kwargs: Any) -> Theme:
+    def make(
+        components: Optional[Dict[str, Any]] = None,
+        *,
+        token_overrides: Optional[Dict[str, Any]] = None,
+        **kwargs: Any,
+    ) -> Theme:
         name = f"_token_behavior_{next(_seq)}"
-        theme = Theme(SeedTokens(name=name, components=components, **kwargs))
+        theme = Theme(SeedTokens(name=name, components=components, overrides=token_overrides, **kwargs))
         theme_manager.register(theme)
         theme_manager.set_theme(name)
         return theme
@@ -128,12 +134,14 @@ def test_button_solid_text_roles_optional_none_and_non_solid_isolation(switch_th
         # Hover / active keep the role text; disabled keeps the existing disabled text semantic.
         for state in ("hover", "active"):
             assert button_colors(first, role, "solid", state=state).text == _fill(first, expected)
-    # Existing semantic: primary role solid disabled keeps its role text.
+    # Disabled keeps the disabled text semantic rather than role text.
     outlined = button_colors(first, "default", "outlined")
     assert outlined.text == _fill(first, "#444444")
     assert button_colors(first, "default", "outlined", state="hover").text == first.primary_hover
     assert button_colors(first, "danger", "filled").text == _fill(first, "#444444")
     ctx = _draw(Button(text="P", type="primary"))
+    assert _rects(ctx)[0]["fill"] == _fill(first, "#555555")
+    assert _texts(ctx)[0]["color"] == _fill(first, "#222222")
     dark_theme = switch_theme({"Button": {
         "solid_text_color": "#123456", "primary_solid_text_color": "#654321",
         "danger_solid_text_color": "#ABCDEF",
@@ -148,10 +156,136 @@ def test_button_solid_text_roles_optional_none_and_non_solid_isolation(switch_th
         "danger_solid_text_color": "#A12345", "link_hover_bg": None,
     }})
     assert reset.components["Button"]["solid_text_color"] is None
-    assert button_colors(reset, "default", "solid").text == reset.text
+    assert button_colors(reset, "default", "solid").text == reset.text_light_solid
     assert button_colors(reset, "primary", "solid").text == reset.text_light_solid
     assert button_colors(reset, "danger", "solid").text == _fill(reset, "#A12345")
     assert button_colors(reset, "primary", "link", state="hover").bg is None
+
+
+def test_button_solid_roles_have_independent_defaults_and_draw(switch_theme):
+    """All six roles must have observable role defaults, not equality with theme.white."""
+    roles = ("default", "primary", "danger", "success", "warning", "info")
+    seed_names = ("color_primary", "color_success", "color_warning", "color_error", "color_info")
+    role_colors = {
+        role: f"#{(i + 3) * 17:02X}{(i + 6) * 13:02X}{(i + 1) * 23:02X}"
+        for i, role in enumerate(roles)
+    }
+    field_names = {
+        "default": "solid_text_color", "primary": "primary_solid_text_color",
+        "danger": "danger_solid_text_color", "success": "success_solid_text_color",
+        "warning": "warning_solid_text_color", "info": "info_solid_text_color",
+    }
+    for i, role in enumerate(roles):
+        # Distinct semantic seeds and neutral overrides: no default can coincide with white.
+        seed = {
+            name: f"#{(i + 2 + j) * 11:02X}{(i + 4 + j) * 17:02X}{(i + 7 + j) * 7:02X}"
+            for j, name in enumerate(seed_names)
+        }
+        seed["color_primary"] = role_colors[role]
+        theme = switch_theme({}, **seed, token_overrides={"text_light_solid": "#123456", "white": "#FEDCBA"})
+        assert theme.white != theme.text_light_solid
+        # Every role defaults to light-solid, which is deliberately distinct from white.
+        for expected_role in roles:
+            assert button_colors(theme, expected_role, "solid").text == theme.text_light_solid
+        assert theme.text_light_solid != theme.white
+        assert theme.text_light_solid == _fill(theme, "#123456")
+        # Override just one role; others must still be light-solid rather than the override.
+        themed = switch_theme({"Button": {field_names[role]: role_colors[role]}},
+                              token_overrides={"white": "#FEDCBA", "text_light_solid": "#123456"})
+        assert themed.white != themed.text_light_solid
+        for expected_role in roles:
+            expected = _fill(themed, role_colors[role]) if expected_role == role else themed.text_light_solid
+            for state in ("normal", "hover", "active"):
+                assert button_colors(themed, expected_role, "solid", state=state).text == expected
+            button = Button(text="S", color=expected_role, variant="solid")
+            ctx = _draw(button)
+            assert _texts(ctx)[-1]["color"] == expected
+            assert _texts(ctx)[-1]["color"] != themed.white
+        # Explicit None restores light-solid rather than white or a concrete leftover.
+        reset = switch_theme({"Button": {field_names[role]: None}}, token_overrides={"white": "#FEDCBA"})
+        assert button_colors(reset, role, "solid").text == reset.text_light_solid
+        assert button_colors(reset, role, "solid").text != reset.white
+    final = switch_theme({"Button": {field: "#A1B2C3" for field in field_names.values()}})
+    for role in roles:
+        for state in ("normal", "hover", "active"):
+            assert button_colors(final, role, "solid", state=state).text == _fill(final, "#A1B2C3")
+        assert button_colors(final, role, "solid", state="disabled").text == final.text_disabled
+    # Role overrides do not bleed into other roles or non-solid variants.
+    assert button_colors(final, "default", "outlined").text == final.text
+    assert button_colors(final, "danger", "filled").text == final.error
+
+
+def test_button_link_transparent_hover_is_explicit_and_text_ignores_it(switch_theme):
+    transparent = switch_theme({"Button": {"link_hover_bg": Color(0, 0, 0, 0), "bg_hover": "#123456"}})
+    link = Button(text="L", variant="link")
+    text = Button(text="T", variant="text")
+    for button in (link, text):
+        button.layout(BoxConstraints.loose(200, 100))
+        button._hovered = True
+    ctx = _draw(link)
+    assert not _rects(ctx)
+    ctx = _draw(text)
+    assert _rects(ctx) and _rects(ctx)[-1]["fill"] == _fill(transparent, "#123456")
+
+
+def test_button_icon_factories_compact_inherited_loading_and_explicit_priority(switch_theme):
+    from tiny_gui.ui.display.icons import Search
+    from tiny_gui.ui.motion import set_motion_tier
+
+    set_motion_tier("off")
+    normal = switch_theme({})
+    icon = Search()
+    assert icon.size == 16 and not icon.has_explicit_size
+    only = Button(text="", icon=Search())
+    only.layout(BoxConstraints.loose(200, 80))
+    assert only._icon is not None and only._icon.size == 16
+    switch_theme({}, compact=True)
+    factory_icon = Search()
+    assert factory_icon.size == 14 and not factory_icon.has_explicit_size
+    compact_button = Button(text="", icon=Search())
+    compact_button.layout(BoxConstraints.loose(200, 80))
+    assert compact_button._icon is not None and compact_button._icon.size == 14
+    fact_icon = compact_button._icon
+    assert isinstance(fact_icon, Icon)
+    assert fact_icon.has_explicit_size is False
+
+    switch_theme({"Button": {"only_icon_size": 24}})
+    search = Search()
+    assert search.size == 16
+    from_override = Button(text="", icon=search)
+    from_override.layout(BoxConstraints.loose(200, 80))
+    assert search.size == 24 and from_override._icon is search
+    assert search.offset_x == (from_override.width - 24) / 2
+    # Explicit Icon.size, including zero, wins over only_icon_size.
+    pinned = Search(size=20)
+    pinned_button = Button(text="", icon=pinned)
+    pinned_button.layout(BoxConstraints.loose(200, 80))
+    assert pinned.size == 20 and pinned.has_explicit_size
+    assert pinned_button._icon is pinned
+    zero = Search(size=0)
+    zero_button = Button(text="", icon=zero)
+    zero_button.layout(BoxConstraints.loose(200, 80))
+    assert zero.size == 0 and zero.has_explicit_size
+    # Loading-only uses onlyIconSize too; loading with text does not.
+    assert normal.height_default > 24
+    loading_only = Button(text="", loading=True)
+    loading_only.layout(BoxConstraints.loose(200, 80))
+    spinner = loading_only._loading_icon
+    assert spinner is not None and spinner.width == 24
+    loading_text = Button(text="Save", loading=True)
+    loading_text.layout(BoxConstraints.loose(200, 80))
+    spinner_text = loading_text._loading_icon
+    assert spinner_text is not None and spinner_text.width == 12
+    # Switching/clearing token updates observable geometry without reconstructing.
+    switch_theme({})
+    loading_only.layout(BoxConstraints.loose(200, 80))
+    assert spinner.width == 12
+    assert only._icon is not None and only._icon.size == 16
+    switch_theme({"Button": {"only_icon_size": 0}}, compact=True)
+    loading_only.layout(BoxConstraints.loose(200, 80))
+    assert spinner.width == 12
+    from_override.layout(BoxConstraints.loose(200, 80))
+    assert search.size == 14
 
 
 def test_timeline_size_border_and_color_overrides_reach_layout_and_draw(switch_theme):
@@ -179,6 +313,50 @@ def test_timeline_size_border_and_color_overrides_reach_layout_and_draw(switch_t
     outer, inner = ellipses[:2]
     assert outer.width == pytest.approx(22.0)
     assert inner.width == pytest.approx(18.0)
+
+
+@pytest.mark.parametrize(
+    "overrides, show_timestamp, items, expected_pref, expected_rows, expected_line_end",
+    [
+        ({"item_padding_bottom": 10}, True,
+         [TimelineItem("A", "body", "t"), TimelineItem("B")],
+         120.0, [("A", 0.0, 14.0), ("body", 18.0, 14.0), ("t", 36.0, 12.0), ("B", 70.0, 14.0)], 70.0),
+        ({"item_padding_bottom": 10}, False,
+         [TimelineItem("A", "body", "t"), TimelineItem("B")],
+         108.0, [("A", 0.0, 14.0), ("body", 18.0, 14.0), ("B", 58.0, 14.0)], 58.0),
+        ({"item_padding_bottom": 10}, True,
+         [TimelineItem("A"), TimelineItem("B", "", "t")],
+         108.0, [("A", 0.0, 14.0), ("B", 58.0, 14.0), ("t", 76.0, 12.0)], 58.0),
+        ({"item_padding_bottom": 10, "dot_radius": 7}, True,
+         [TimelineItem("A", "", "t"), TimelineItem("B", "body"), TimelineItem("C")],
+         166.0, [("A", 0.0, 14.0), ("t", 18.0, 12.0), ("B", 58.0, 14.0), ("body", 76.0, 14.0), ("C", 116.0, 14.0)], 58.0),
+    ],
+)
+def test_timeline_unified_item_height_drives_preferred_layout_and_paint(
+    switch_theme, overrides, show_timestamp, items, expected_pref, expected_rows, expected_line_end
+):
+    """Same derived row/step geometry in all three paths; constraints still win externally."""
+    switch_theme({"Timeline": overrides})
+    timeline = Timeline(items=items, show_timestamp=show_timestamp)
+    assert timeline.get_preferred_size() == (300.0, expected_pref)
+    assert timeline.layout(BoxConstraints.loose(500, 500)) == (300.0, expected_pref)
+    assert (timeline.width, timeline.height) == (300.0, expected_pref)
+    # Every title/content/timestamp is painted at the derived y and height.
+    assert all(item.color == "primary" for item in items)
+    ctx = _draw(timeline)
+    rows = [(c["text"], c["rect"].y, c["rect"].height) for c in _texts(ctx)]
+    assert rows == expected_rows
+    lines = [c for c in ctx.calls if c["method"] == "draw_line"]
+    # Only inter-item connectors; final line ends at the next row's y, not at the canvas edge.
+    assert len(lines) == len(items) - 1
+    assert lines[0]["y2"] == pytest.approx(expected_line_end)
+    if overrides.get("dot_radius") == 7:
+        outer = [c["rect"] for c in ctx.calls if c["method"] == "draw_ellipse"]
+        assert len(outer) == len(items)
+        assert all(r.width == r.height == 14.0 for r in outer)
+    # Draw must not cache or alter geometry; constrained layout clips preferred height only at parent.
+    assert timeline.layout(BoxConstraints.tight(100, 60)) == (100.0, 60.0)
+    assert (timeline.width, timeline.height) == (100.0, 60.0)
 
 
 @pytest.mark.parametrize("border_width, inner_diameter", [(0, None), (1, 22 - 2), (2, 22 - 4), (6, 22 - 12), (99, 0.0)])
@@ -375,3 +553,175 @@ def test_input_optional_none_resets_color_fields(switch_theme):
     inp._focus_progress.snap_to(2.0)
     ctx = _draw(inp)
     assert _rects(ctx)[-1]["fill"] == _fill(second, "#CCBBAA")
+
+
+def test_input_every_static_color_override_none_valid_and_invalid(switch_theme):
+    """No input color key is exempt from the schema contract or derived reset."""
+    from dataclasses import fields
+
+    from tiny_gui.ui._component_overrides import validate_component_overrides
+    from tiny_gui.ui._component_tokens import COLOR_SCHEMAS, InputColors
+
+    assert {f.name for f in fields(InputColors)} == set(COLOR_SCHEMAS["Input"])
+    assert len(COLOR_SCHEMAS["Input"]) == 24
+    from tiny_gui.ui.motion import set_motion_tier
+
+    set_motion_tier("off")
+    for index, field in enumerate(fields(InputColors)):
+        key = field.name
+        valid_color = Color.from_hex(f"#{(index * 19 + 90) % 256:02X}{(index * 37 + 55) % 256:02X}{(index * 13 + 35) % 256:02X}")
+        with pytest.raises(ValueError, match="must be Color"):
+            validate_component_overrides({"Input": {key: "not-a-color"}})
+        with pytest.raises(ValueError, match="must be Color"):
+            validate_component_overrides({"Input": {key: 12}})
+        switch_theme({}, token_overrides={"bg_container": "#010203", "primary": "#AABBCC", "error": "#CC2233"})
+        overridden = switch_theme({"Input": {key: valid_color}})
+        assert overridden.components["Input"][key] == valid_color
+        if key in ("addon_bg", "addon_text", "addon_disabled_text"):
+            widget = Input(value="x", addon_before="pre", addon_after="post", placeholder="p", disabled=key == "addon_disabled_text")
+        elif key == "count":
+            widget = Input(value="x", max_length=10, show_count=True)
+        elif key == "resize_handle":
+            widget = Input(value="x", type="textarea", resizable=True, auto_size=False)
+        elif key in ("placeholder", "text"):
+            widget = Input(placeholder="placeholder") if key == "placeholder" else Input(value="x")
+        elif key == "clear_icon":
+            widget = Input(value="x", allow_clear=True)
+        elif key == "icon":
+            widget = Input(value="x", allow_clear=True)
+            widget._clear_btn_hovered = True
+        elif key == "ring_error":
+            widget = Input(placeholder="p", status="error")
+        elif key == "ring_warning":
+            widget = Input(placeholder="p", status="warning")
+        elif key == "icon_active":
+            widget = Input(value="x", type="password", visibility_toggle=True)
+            widget.password_visible = True
+        elif key == "icon_hover_bg":
+            widget = Input(value="x", type="password", visibility_toggle=True, password_visible=True)
+            widget._toggle_btn_hovered = True
+        elif key == "selection_bg":
+            widget = Input(value="selection")
+        elif key in ("disabled_bg", "disabled_border", "disabled_text"):
+            widget = Input(value="x", disabled=True)
+        elif key == "cursor":
+            widget = Input(value="x")
+            widget._focused = True
+            widget._cursor_visible = True
+        else:
+            widget = Input(value="x")
+        widget.layout(BoxConstraints.loose(500, 160))
+        if key in ("ring_error", "ring_warning", "border_focus", "active_bg"):
+            widget._focus_progress.snap_to(1.0)
+        elif key in ("hover_bg", "border_hover"):
+            widget._hover_progress.snap_to(1.0)
+        if key == "selection_bg":
+            widget.selection_start = 0
+            widget.selection_end = 3
+            widget._focused = True
+        ctx = _draw(widget)
+        payload = [v for call in ctx.calls for v in call.values() if isinstance(v, Color)]
+        if key.startswith("ring_") or key == "resize_handle":
+            # Focus rings are alpha-scaled by the ring_alpha token.
+            assert any(v.r == valid_color.r and v.g == valid_color.g and v.b == valid_color.b for v in payload), key
+            assert any(v.a < 255 for v in payload), key
+        else:
+            assert valid_color in payload, key
+        switch_theme({"Input": {key: None}}, token_overrides={"bg_container": "#010203", "primary": "#AABBCC", "error": "#CC2233"})
+        widget.layout(BoxConstraints.loose(500, 160))
+        ctx = _draw(widget)
+        payload = [v for call in ctx.calls for v in call.values() if isinstance(v, Color)]
+        assert not any(v.r == valid_color.r and v.g == valid_color.g and v.b == valid_color.b for v in payload), key
+        # Removing an override in a different theme must fall back, not keep previous colors.
+        fresh = switch_theme({}, token_overrides={"bg_container": "#010203", "primary": "#AABBCC", "error": "#CC2233"})
+        widget.layout(BoxConstraints.loose(500, 160))
+        ctx = _draw(widget)
+        payload = [v for call in ctx.calls for v in call.values() if isinstance(v, Color)]
+        assert not any(v.r == valid_color.r and v.g == valid_color.g and v.b == valid_color.b for v in payload), key
+        assert fresh is not None
+
+
+def test_badge_count_font_weight_and_count_vs_status_color_routing(switch_theme):
+    from tiny_gui.ui.motion import set_motion_tier
+
+    set_motion_tier("off")
+    t = switch_theme({"Badge": {"font_weight": 700, "bg": "#123456", "text": "#234567", "ring": "#345678"}})
+    count = Badge(count=3)
+    count.layout(BoxConstraints.loose(500, 500))
+    ctx = _draw(count)
+    ell = next(c for c in ctx.calls if c["method"] == "draw_ellipse")
+    label = next(c for c in ctx.calls if c["method"] == "draw_text")
+    assert ell["fill"] == _fill(t, "#123456")
+    assert ell["border"] == _fill(t, "#345678")
+    assert label["color"] == _fill(t, "#234567")
+    assert label["font"].weight == 700
+    status = Badge(status="success", text="yes")
+    status.layout(BoxConstraints.loose(500, 500))
+    ctx = _draw(status)
+    rect = next(c for c in ctx.calls if c["method"] == "draw_rectangle")
+    label = next(c for c in ctx.calls if c["method"] == "draw_text")
+    assert rect["fill"] == t.success
+    assert label["color"] == t.text
+    assert label["font"].weight == 700
+
+
+def test_switch_track_and_thumb_overrides_reach_draw_and_theme_switch(switch_theme):
+    from tiny_gui.ui.motion import set_motion_tier
+
+    set_motion_tier("off")
+    first = switch_theme({"Switch": {"thumb": "#123456", "track_checked": "#234567"}})
+    sw = Switch(checked=True)
+    sw.layout(BoxConstraints.loose(300, 100))
+    ctx = _draw(sw)
+    assert _rects(ctx)[0]["fill"] == _fill(first, "#234567")
+    assert _rects(ctx)[-1]["fill"] == _fill(first, "#123456")
+    assert all((c["fill"].r, c["fill"].g, c["fill"].b) == (0, 0, 0) for c in ctx.calls if c["method"] == "draw_ellipse")
+    second = switch_theme({"Switch": {"thumb": "#ABCDEF", "track_checked": "#FEDCBA"}})
+    ctx = _draw(sw)
+    assert _rects(ctx)[0]["fill"] == _fill(second, "#FEDCBA")
+    assert _rects(ctx)[-1]["fill"] == _fill(second, "#ABCDEF")
+    reset = switch_theme({"Switch": {"thumb": None, "track_checked": None}})
+    ctx = _draw(sw)
+    assert _rects(ctx)[0]["fill"] == reset.primary
+    assert _rects(ctx)[-1]["fill"] == reset.white
+
+
+def test_timeline_tail_and_dot_colors_and_dot_offset_draw(switch_theme):
+    first = switch_theme({"Timeline": {"tail": "#123456", "dot": "#234567"}})
+    multi = Timeline(items=[TimelineItem("a"), TimelineItem("b", color="success"), TimelineItem("c", color="danger"), TimelineItem("d", color=None)])
+    multi.layout(BoxConstraints.loose(500, 500))
+    ctx = _draw(multi)
+    line = next(c for c in ctx.calls if c["method"] == "draw_line")
+    assert line["color"] == _fill(first, "#123456")
+    dot_colors = [c["fill"] for c in ctx.calls if c["method"] == "draw_ellipse"]
+    assert dot_colors == [_fill(first, "#234567"), first.success, first.error, _fill(first, "#234567")]
+    second = switch_theme({"Timeline": {"tail": "#ABCDEF", "dot": "#FEDCBA"}})
+    ctx = _draw(multi)
+    assert next(c for c in ctx.calls if c["method"] == "draw_line")["color"] == _fill(second, "#ABCDEF")
+    assert [c["fill"] for c in ctx.calls if c["method"] == "draw_ellipse"][0] == _fill(second, "#FEDCBA")
+    plain = switch_theme({"Timeline": {"tail": None, "dot": None}})
+    ctx = _draw(multi)
+    assert next(c for c in ctx.calls if c["method"] == "draw_line")["color"] == plain.border_secondary
+    assert [c["fill"] for c in ctx.calls if c["method"] == "draw_ellipse"] == [plain.primary, plain.success, plain.error, plain.primary]
+
+
+def test_button_non_solid_and_disabled_text_semantics(switch_theme):
+    from tiny_gui.ui.motion import set_motion_tier
+
+    set_motion_tier("off")
+    t = switch_theme({"Button": {"solid_text_color": "#A1B2C3", "primary_solid_text_color": "#B1C2D3"}})
+    solid = Button(text="X", color="default", variant="solid")
+    solid.layout(BoxConstraints.loose(250, 80))
+    assert _texts(_draw(solid))[-1]["color"] == _fill(t, "#A1B2C3")
+    switch_theme({"Button": {"solid_text_color": "#A1B2C3"}})
+    for variant in ("outlined", "filled"):
+        b = Button(text="X", color="primary", variant=variant)
+        b.layout(BoxConstraints.loose(250, 80))
+        assert _texts(_draw(b))[-1]["color"] == t.primary
+        custom = Button(text="X", color="#334455", variant=variant)
+        custom.layout(BoxConstraints.loose(250, 80))
+        assert _texts(_draw(custom))[-1]["color"] != _fill(t, "#A1B2C3")
+    b = Button(text="X", type="primary")
+    b.disabled = True
+    b.layout(BoxConstraints.loose(250, 80))
+    assert _texts(_draw(b))[-1]["color"] == t.text_disabled

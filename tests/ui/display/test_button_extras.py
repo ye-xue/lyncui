@@ -473,7 +473,7 @@ class TestButtonPaletteOverrides:
         theme_manager.set_theme(reset)
         theme = theme_manager.current_theme
         assert theme.components["Button"]["solid_text_color"] is None
-        assert button_colors(theme, "default", "solid").text == theme.text
+        assert button_colors(theme, "default", "solid").text == theme.text_light_solid
         assert button_colors(theme, "primary", "solid").text == theme.text_light_solid
         assert button_colors(theme, "danger", "solid").text == Color.from_hex("#A12345")
         assert button_colors(theme, "primary", "link", state="hover").bg is None

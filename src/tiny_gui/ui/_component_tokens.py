@@ -62,11 +62,14 @@ class ButtonColors:
     bg_disabled: Optional[Color]
     border_disabled: Optional[Color]
     text_disabled: Optional[Color]
-    # antd 扩展 token：按 solid 的颜色角色分开（default/primary/danger 各自读取），
-    # link 悬停底同样独立。None 仅表达默认「随主题派生」，显式覆盖 None 也恢复派生。
+    # antd 扩展 token：solid 文字按角色独立；link 悬停底独立。
+    # None 是派生默认，默认主题的 white 相等不能替代角色默认来源。
     solid_text_color: Optional[Color] = None
     primary_solid_text_color: Optional[Color] = None
     danger_solid_text_color: Optional[Color] = None
+    success_solid_text_color: Optional[Color] = None
+    warning_solid_text_color: Optional[Color] = None
+    info_solid_text_color: Optional[Color] = None
     link_hover_bg: Optional[Color] = None
 
     def state_colors(self, state: str) -> StateColors:
@@ -442,22 +445,46 @@ def _button_matrix(
 
     # solid
     if color_key == "default":
-        matrix = _default_button_matrix(theme)
-        return matrix
-    return ButtonColors(
+        # antd `.ant-btn-color-default.ant-btn-variant-solid` 是实底 neutral：
+        # 不复用 outlined 的背景 / 边框 / hover 文本矩阵。
+        return ButtonColors(
+            bg=theme.text,
+            border=theme.text,
+            text=theme.text_light_solid,
+            solid_text_color=theme.text_light_solid,
+            bg_hover=theme.text.with_alpha(191 if not theme.is_dark else 255),
+            border_hover=theme.text.with_alpha(191 if not theme.is_dark else 255),
+            text_hover=theme.text_light_solid,
+            bg_active=theme.text.with_alpha(242 if not theme.is_dark else 230),
+            border_active=theme.text.with_alpha(242 if not theme.is_dark else 230),
+            text_active=theme.text_light_solid,
+            bg_disabled=theme.fill_tertiary,
+            border_disabled=theme.fill_tertiary,
+            text_disabled=theme.text_disabled,
+        )
+    matrix = ButtonColors(
         bg=variants["base"],
         border=variants["base"],
-        text=theme.white,
+        text=theme.text_light_solid,
+        solid_text_color=theme.text_light_solid,
         bg_hover=variants["hover"],
         border_hover=variants["hover"],
-        text_hover=theme.white,
+        text_hover=theme.text_light_solid,
         bg_active=variants["active"],
         border_active=variants["active"],
-        text_active=theme.white,
+        text_active=theme.text_light_solid,
         bg_disabled=variants["border"],
         border_disabled=variants["border"],
-        text_disabled=theme.white,
+        text_disabled=theme.text_disabled,
     )
+    role_defaults = {
+        "primary": "primary_solid_text_color",
+        "danger": "danger_solid_text_color",
+        "success": "success_solid_text_color",
+        "warning": "warning_solid_text_color",
+        "info": "info_solid_text_color",
+    }
+    return replace(matrix, **{role_defaults[color_key]: theme.text_light_solid})
 
 
 def button_palette(
@@ -469,10 +496,9 @@ def button_palette(
 ) -> ButtonColors:
     """解析 Button 完整颜色矩阵（含 solid/link 扩展 token，已应用组件覆盖）。
 
-    solid 文本色按角色解析：default → ``solid_text_color``、danger →
-    ``danger_solid_text_color``、primary → ``primary_solid_text_color``；
-    success / warning / info 沿用该颜色自带的实底文字色。显式覆盖为 ``None``
-    或未覆盖都回到对应角色的派生默认，不回写 plain/outlined/text 变体。
+    六种 solid 颜色各有独立文字角色字段；默认来自 light-solid 别名，
+    实底 default 与之同义，其余角色各自读取，不回写 plain/outlined/text 变体。
+    未覆盖或显式覆盖 ``None`` 时都取该角色的派生默认。
     """
     matrix = _button_matrix(theme, color, variant, custom_color=custom_color)
     if custom_color is None:
@@ -480,12 +506,15 @@ def button_palette(
     color_key = "default" if color is None else _color_key(color)
     solid_text: Optional[Color] = None
     if variant == "solid":
-        if color_key == "default":
-            solid_text = matrix.solid_text_color
-        elif color_key == "danger":
-            solid_text = matrix.danger_solid_text_color
-        elif color_key == "primary":
-            solid_text = matrix.primary_solid_text_color
+        role_fields = {
+            "default": "solid_text_color",
+            "primary": "primary_solid_text_color",
+            "danger": "danger_solid_text_color",
+            "success": "success_solid_text_color",
+            "warning": "warning_solid_text_color",
+            "info": "info_solid_text_color",
+        }
+        solid_text = getattr(matrix, role_fields[color_key])
     if solid_text is not None:
         matrix = replace(
             matrix,
@@ -493,7 +522,7 @@ def button_palette(
             text_hover=solid_text,
             text_active=solid_text,
         )
-    if variant == "link" and matrix.link_hover_bg is not None and matrix.link_hover_bg.a > 0:
+    if variant == "link" and matrix.link_hover_bg is not None:
         matrix = replace(matrix, bg_hover=matrix.link_hover_bg)
     return matrix
 

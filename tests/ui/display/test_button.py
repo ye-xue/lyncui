@@ -165,7 +165,7 @@ def test_button_state_colors_solid_primary():
     assert btn._get_state_colors() == (theme.primary_active, theme.primary_active, solid_text)
     btn._pressed = False
     btn.disabled = True
-    assert btn._get_state_colors() == (theme.primary_border, theme.primary_border, solid_text)
+    assert btn._get_state_colors() == (theme.primary_border, theme.primary_border, theme.text_disabled)
 
 
 def test_button_state_colors_filled_primary():

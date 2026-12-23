@@ -665,15 +665,16 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 
 - 完整活跃 token 名基线：[antd_component_tokens_668.py](../tests/theme/antd_component_tokens_668.py)，由
   [gen_antd_component_tokens.py](../tools/gen_antd_component_tokens.py) 从锁定版本的官方 npm 声明生成。
-  它覆盖官方 `ComponentTokenMap` 的全部 **69 个入口 / 626 个活跃字段**（已展开继承并剔除声明为废弃的字段），
+  它覆盖官方 `ComponentTokenMap` 的全部 **69 个入口 / 585 个未标 `@deprecated` 的字段**（已展开继承），
   不是“本仓已实现”清单。
 - 映射与状态：[antd_component_token_map.py](../tests/theme/antd_component_token_map.py) 是
   **精选代表样本**（44 个组件 / 506 项），不是完整覆盖表。结构与状态回归见
   [test_antd_component_token_map.py](../tests/theme/test_antd_component_token_map.py)。
 - 版本：antd **6.6.8**；tarball 的 SHA-512 integrity（npm `dist.integrity`）、sha1 shasum 与
   tarball SHA-256 固化在基线文件。通常测试不要求 Node/npm/网络；维护时运行
-  `python tools/gen_antd_component_tokens.py --tgz <antd-6.6.8.tgz>`，以
-  `--from-es <package/es> --check` 离线核对声明摘要。视觉规范仍以
+  `python tools/gen_antd_component_tokens.py --tgz <antd-6.6.8.tgz>`。
+  `--from-es <package/es> --check` 只离线核对声明集合，不验证 npm 来源，也不借用旧产物哈希；生成基线必须用 `--tgz`。
+  完整声明共 626 字段，其中 41 个带官方 `@deprecated` 注释的字段及 12 个空入口不进入活跃清单。视觉规范仍以
   [GUIDE_design.md](GUIDE_design.md)（6.7.2 基准）为准；升级版本须同步参考数据、基线、映射与统计。
 
 **状态口径**：
@@ -687,12 +688,13 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 | `missing` | 本仓没有对应 token |
 | `n/a` | 该 antd token 在本仓模型下不适用（CSS / DOM / 无对应能力） |
 
-本轮语义校正：
+语义校正：
 
-- **Button 实底文字色按角色拆分**：default solid ← `solid_text_color`；primary solid ←
-  `primary_solid_text_color`；danger solid ← `danger_solid_text_color`。`primaryColor / dangerColor`
-  在 antd 6.6.8 中就是实底文字色，不是普通文字基色的 alias；此前映射为 `alias:primary/error`
-  不代表语义一致，现改标 `renamed` 并指向独立字段。`success / warning / info` 沿用各自的实底文字规则。
+- **Button 实底文字色按角色拆分**：六个角色分别为 `solid_text_color`、`primary_solid_text_color`、
+  `danger_solid_text_color`、`success_solid_text_color`、`warning_solid_text_color`、`info_solid_text_color`。
+  默认取 `Theme.text_light_solid`（不是白色硬编码）；可独立覆盖，`None` 恢复该角色默认。
+  antd `primaryColor` / `dangerColor` 是实底文字色，映射到对应角色字段。
+  `success/warning/info` 在原 antd 声明中无独立角色键，本仓新增完整角色字段，不将它们算作原样覆盖。
 - **Input 的悬停与激活底色分开**：`hover_bg → hoverBg`、`active_bg → activeBg`（默认均为
   `bg_container`）；绘制期按 normal → hover → focus 的优先级组合。`Input` 两项可独立覆盖；
   `InputNumber` / `DatePicker` 共用内部 Input 的几何与部分消费链，且本仓并没有完全独立的对应
@@ -702,7 +704,10 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 - **Switch 的 `handleShadow` 是部分覆盖**：本仓 `handle_shadow` 只控制 `handleShadow` 的投影颜色，
   模糊 / 纵向偏移仍取主题 `shadow_light_*` 阴影令牌，不能替代完整 CSS `box-shadow` 字符串，标为 `partial`。
 - **可选颜色覆盖**：`None` 表示恢复对应字段的派生默认；对所有颜色组件覆盖 key 契约一致，校验器允许 `None`、
-  运行期跳过它而不是写入 `None`。
+  运行期跳过它而不是写入 `None`。静态颜色的 `None` 必须由实际值→绘制变化回归验证，不能只验证校验器。
+- **未完成的语义映射继续降级**：DatePicker 的 `paddingBlock` 实际无触发器效果，InputNumber 的 `addonBg` 无 addon 路径、`paddingInline`/边框/字号通过内部 Input 间接生效，`handleActiveBg` 目前驱动悬停而非 active；
+  Input 单行不消费纵向 padding；Table 的 `rowExpandedBg`、`fixedHeaderSortActiveBg`、`headerSplitColor`、`cellPaddingBlock`、Tabs 的 `cardHeight`/padding/margin、Timeline 的 `dotBg`/`itemPaddingBottom`/`dotSize`、
+  Tree/TreeSelect 的 `switcherSize` 等保守标 `partial`。TreeSelect 指向 `Tree.*` 是真实共享路径，但不能独立于独立 Tree 配置。
 
 **代表样本映射进度（不是完整覆盖率，也不衡量语义正确性）**：
 
@@ -712,20 +717,20 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 | Avatar | 2 | 1 | 0 | 6 | 0 | 3 |
 | Badge | 4 | 2 | 0 | 2 | 0 | 1 |
 | Breadcrumb | 5 | 0 | 0 | 1 | 1 | 0 |
-| Button | 17 | 2 | 0 | 8 | 6 | 3 |
+| Button | 18 | 0 | 0 | 12 | 3 | 3 |
 | Card | 4 | 1 | 0 | 0 | 8 | 0 |
 | Cascader | 2 | 4 | 1 | 1 | 0 | 0 |
 | Checkbox | 0 | 0 | 0 | 0 | 0 | 0 |
 | Collapse | 3 | 0 | 0 | 3 | 2 | 2 |
-| DatePicker | 5 | 12 | 2 | 10 | 1 | 9 |
+| DatePicker | 2 | 12 | 2 | 12 | 2 | 9 |
 | Descriptions | 6 | 1 | 1 | 0 | 2 | 0 |
 | Divider | 0 | 2 | 0 | 0 | 1 | 0 |
 | Drawer | 2 | 0 | 0 | 0 | 0 | 2 |
 | Dropdown | 0 | 1 | 0 | 0 | 0 | 1 |
 | Form | 4 | 1 | 0 | 0 | 2 | 3 |
-| Image | 3 | 1 | 0 | 0 | 0 | 2 |
-| Input | 8 | 2 | 1 | 6 | 0 | 0 |
-| InputNumber | 12 | 3 | 1 | 9 | 0 | 1 |
+| Image | 2 | 1 | 0 | 1 | 0 | 2 |
+| Input | 7 | 2 | 1 | 7 | 0 | 0 |
+| InputNumber | 5 | 3 | 0 | 15 | 2 | 1 |
 | Menu | 28 | 3 | 2 | 2 | 4 | 16 |
 | Message | 1 | 0 | 0 | 1 | 0 | 1 |
 | Modal | 6 | 0 | 0 | 0 | 0 | 0 |
@@ -744,22 +749,24 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 | Statistic | 1 | 1 | 0 | 0 | 0 | 0 |
 | Steps | 0 | 0 | 1 | 1 | 5 | 4 |
 | Switch | 5 | 0 | 4 | 4 | 0 | 0 |
-| Table | 15 | 3 | 2 | 6 | 0 | 5 |
-| Tabs | 11 | 1 | 2 | 10 | 0 | 2 |
+| Table | 13 | 3 | 0 | 10 | 0 | 5 |
+| Tabs | 10 | 0 | 1 | 13 | 0 | 2 |
 | Tag | 2 | 0 | 0 | 0 | 1 | 0 |
-| Timeline | 5 | 1 | 0 | 0 | 0 | 0 |
+| Timeline | 3 | 0 | 0 | 3 | 0 | 0 |
 | Tooltip | 1 | 0 | 0 | 0 | 0 | 1 |
 | Transfer | 5 | 0 | 0 | 0 | 0 | 1 |
-| Tree | 4 | 3 | 0 | 0 | 0 | 2 |
-| TreeSelect | 4 | 3 | 0 | 0 | 0 | 0 |
-| **合计** | **224** | **71** | **21** | **84** | **43** | **63** |
+| Tree | 4 | 2 | 0 | 1 | 0 | 2 |
+| TreeSelect | 0 | 0 | 0 | 7 | 0 | 0 |
+| **合计** | **204** | **63** | **17** | **116** | **43** | **63** |
 
 - `covered + renamed + derived + partial = 400 / 506 ≈ 79%` 只描述**所选代表样本**中已登记了某种映射路径的比例；
   它不表示其余官方活跃 token 已覆盖，也不表示全部 `covered` 都经过完整语义审计。测试锁定样本数 506、
-  可覆盖映射 400 及可覆盖映射的稳定性下限，防止把映射退化成 `missing`；同时单独校验 69 / 626 的完整
-  官方声明基线。完整基线与代表样本之差 ≈ 120 个字段属于未纳入本次样本评估，而不是 covered。
+  可覆盖映射 400 及稳定性计数，防止把映射退化成 `missing`；同时单独校验 69 / 585 的未标 deprecated 声明基线。
+  完整基线与代表样本的未评估字段差分属于未纳入评估，而不是 covered。降级不改变可覆盖映射总数，不能借降级表示完成率提升。
 - 已知缺口举例：Button/Card 阴影、多值 DatePicker、Menu 分组标题与 dark 模式、Table 筛选下拉与吸附滚动条、
   多档变体仅在代表样本里选主档统计（`*SM / *LG` 多标 `partial`）。
+- 已完成一轮全量 `covered` 的源码路径审计；未实证的 key 已降级为 partial/missing，不能把本表读作完整覆盖或逐项自动化通过。
+  审计清单是对账依据：显示“路径已审”的 covered 仍可能缺少独立行为用例，不通过恢复 covered 来抬高比例。
 - 已确认并修正的过宽声明：Input 的 `activeBg` 独立入口、Button 的 solid 颜色角色、Switch 的阴影仅颜色子项。
   新增或更正映射须同时补行为回归（验证实际布局 / 绘制 / 边界或主题切换），不能仅以“目标 key 存在”认定 covered。
 

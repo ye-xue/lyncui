@@ -26,6 +26,7 @@ from .antd_component_tokens_668 import (
     ANTD_SHASUM,
     ANTD_TARBALL_SHA256,
     COMPONENT_ACTIVE_TOKENS,
+    FROM_ES_DECLARATIONS_SHA256,
 )
 from .antd_component_tokens_668 import (
     ANTD_VERSION as TOKENS_ANTD_VERSION,
@@ -84,22 +85,22 @@ def test_complete_baseline_includes_previously_omitted_active_tokens(component):
     expected = {
         "Button": {
             "contentFontSize", "contentFontSizeSM", "contentFontSizeLG",
-            "contentLineHeight", "contentLineHeightSM", "contentLineHeightLG",
-            "defaultBgDisabled", "dashedBgDisabled",
+            "defaultBgDisabled", "dashedBgDisabled", "solidTextColor",
         },
         "Calendar": {
             "yearControlWidth", "monthControlWidth", "miniContentHeight",
             "fullBg", "fullPanelBg", "itemActiveBg",
         },
-        "Popover": {"width", "minWidth", "titleMinWidth", "zIndexPopup"},
+        "Popover": {"titleMinWidth", "zIndexPopup"},
     }[component]
     assert expected <= set(baseline)
 
 
-def test_baseline_is_full_declaration_map_not_representative_sample():
-    """完整官方 ComponentTokenMap 名称基线（69 个入口 / 626 个字段）大于代表样本。"""
+def test_baseline_is_active_declaration_map_not_representative_sample():
+    """完整官方 ComponentTokenMap 活跃名称基线（69 个入口 / 585 个字段）大于代表样本。"""
     assert len(COMPONENT_ACTIVE_TOKENS) == 69
-    assert sum(len(tokens) for tokens in COMPONENT_ACTIVE_TOKENS.values()) == 626
+    assert sum(len(tokens) for tokens in COMPONENT_ACTIVE_TOKENS.values()) == 585
+    assert len(FROM_ES_DECLARATIONS_SHA256) == 64
     assert len(COMPONENT_TOKEN_MAP) < len(COMPONENT_ACTIVE_TOKENS)
     for component, tokens in COMPONENT_TOKEN_MAP.items():
         assert set(tokens) <= set(COMPONENT_ACTIVE_TOKENS[component])
@@ -157,10 +158,10 @@ def test_representative_sample_scope_and_floor():
         counter[status] for status in ("covered", "renamed", "derived", "partial")
     )
     assert total == 506
-    # 由 400 下调是主动降级不准确的 covered（InputNumber / DatePicker / Switch 等）。
+    # 剩余 204 个 covered 仍需逐项绑定可观察回归；本计数不证明语义正确。
     assert actionable == 400, f"代表样本映射进度未同步: {counter}"
     assert counter == Counter({
-        "covered": 224, "partial": 84, "renamed": 71, "n/a": 63, "missing": 43, "derived": 21,
+        "covered": 204, "partial": 116, "renamed": 63, "n/a": 63, "missing": 43, "derived": 17,
     }), counter
 
 
@@ -176,8 +177,8 @@ def test_downgraded_statuses_do_not_use_default_equality_as_coverage():
     """本轮降级的语义必须保持，避免为了维持旧比例把不准确 covered 加回。"""
     button = COMPONENT_TOKEN_MAP["Button"]
     assert button["solidTextColor"] == ("covered", "components.Button.solid_text_color")
-    assert button["primaryColor"] == ("renamed", "components.Button.primary_solid_text_color")
-    assert button["dangerColor"] == ("renamed", "components.Button.danger_solid_text_color")
+    assert button["primaryColor"] == ("covered", "components.Button.primary_solid_text_color")
+    assert button["dangerColor"] == ("covered", "components.Button.danger_solid_text_color")
     # Mapping targets are real public token keys, not just default-equality aliases.
     assert button["primaryColor"][1] == "components.Button.primary_solid_text_color"
     assert button["dangerColor"][1] == "components.Button.danger_solid_text_color"
@@ -196,10 +197,22 @@ def test_broader_coverage_claims_are_conservative_for_indirect_or_partial_tokens
         assert COMPONENT_TOKEN_MAP[component]["activeBg"][0] == "partial"
 
 
+def test_deprecated_compat_members_are_excluded_from_active_map():
+    """官方有兼容运行时代码不等于未标记 deprecated；两种口径必须可区分。"""
+    for component, names in {
+        "Button": {"borderColorDisabled", "paddingBlock", "paddingBlockSM", "paddingBlockLG",
+                   "contentLineHeight", "contentLineHeightSM", "contentLineHeightLG"},
+        "Popover": {"width", "minWidth"},
+        "Menu": {"radiusItem", "colorItemText", "colorGroupTitle"},
+    }.items():
+        assert not names & set(COMPONENT_ACTIVE_TOKENS[component])
+    assert {"paddingInline", "contentFontSize", "solidTextColor"} <= set(COMPONENT_ACTIVE_TOKENS["Button"])
+
+
 def test_representative_map_remains_bounded_to_selected_samples():
     """完整性由生成清单覆盖；代表表无义务把所有活跃 token 标为 covered。"""
     covered = sum(1 for tokens in COMPONENT_TOKEN_MAP.values() for status, _ in tokens.values() if status == "covered")
-    assert covered == 224
+    assert covered == 204
     assert covered < sum(len(v) for v in COMPONENT_ACTIVE_TOKENS.values())
 
 

@@ -11,7 +11,8 @@
 ``package/es/theme/interface/components.d.ts`` 的 ``ComponentTokenMap`` 决定公开的
 ComponentToken 组件集合，``package/es/<component>/style`` 的 TypeScript 声明
 决定每个组件实际可传入的字段（``interface ComponentToken``，递归解析 extends，
-并移除 ``@deprecated`` 字段）。解析不加载 Node 包，因此不会因为本机 Node 版本
+并移除 ``@deprecated`` 字段）。``_strip_comments`` 必须保留逐行的废弃标记；
+否则接口解析器拿不到 JSDoc。解析不加载 Node 包，因此不会因为本机 Node 版本
 不能运行 antd 而漂移。
 
 本工具只产出“声明层面的活跃组件 token 名清单”；它是完整基线，不代表本仓已
@@ -44,7 +45,12 @@ ANTD_SHA512_INTEGRITY = (
 )
 #: npm registry ``dist.shasum``（sha1，仅辅助核对，主校验用 sha512）。
 ANTD_SHASUM = "efdd0397de161b52b853a56554cdcfa980c58229"
+ANTD_RELEASE_TARBALL_SHA256 = "8eb361740b62dc79762f21d036dea685d5e7c1d714315ea3247b9aa5d2269dfa"
 GENERATED_AT = "2026-12-23"
+#: 真正的废弃注释在此行留下标记；普通 JSDoc（含其中的 "@deprecated" 文字）不进入解析。
+_DEPRECATED_MARK = "__tiny_gui_antd_deprecated_field__"
+_DEPRECATED_BLOCK_TAG = re.compile(r"(?m)^[\t ]*(?:\*+|/\*+|//+)[\t ]*@deprecated\b")
+_DEPRECATED_LINE_TAG = re.compile(r"^[\t ]*//+[\t ]*@deprecated\b")
 
 
 class DeclarationError(ValueError):
@@ -74,6 +80,9 @@ def _strip_comments(text: str) -> str:
             continue
         if text.startswith("//", i):
             nl = text.find("\n", i)
+            end = len(text) if nl < 0 else nl
+            if _DEPRECATED_LINE_TAG.match(text[i:end]):
+                out.append(_DEPRECATED_MARK + "\n")
             if nl < 0:
                 break
             out.append("\n")
@@ -83,6 +92,9 @@ def _strip_comments(text: str) -> str:
             end = text.find("*/", i + 2)
             if end < 0:
                 raise DeclarationError("unterminated block comment")
+            if _DEPRECATED_BLOCK_TAG.search(text[i : end + 2]):
+                # 接口 regex 只接受声明行；只把语义标记交还解析器，不保留注释正文。
+                out.append(_DEPRECATED_MARK + "\n")
             out.append("\n" * text[i : end + 2].count("\n"))
             i = end + 2
             continue
@@ -271,12 +283,15 @@ def _parse_bases(raw: str) -> List[str]:
 
 
 def _parse_fields(body: str) -> List[FieldInfo]:
-    """提取 property signature；同一注释块里带 @deprecated 的字段剔除。"""
+    """提取 property signature；deprecated 由注释里的 @deprecated 标记。"""
     fields: List[FieldInfo] = []
     docs: List[str] = []
     for line in body.splitlines():
         stripped = line.strip()
         if not stripped:
+            continue
+        if stripped == _DEPRECATED_MARK:
+            docs.append("@deprecated")
             continue
         if stripped.startswith("/**"):
             docs = []
@@ -343,6 +358,11 @@ class PackageFS:
             return (self._root / rel).read_text(encoding="utf-8")
         assert self._es_dir is not None
         return (self._es_dir / rel[len("es/") :]).read_text(encoding="utf-8")
+
+    def read_bytes(self, rel: str) -> bytes:
+        root, relative = (self._root, rel) if self._root is not None else (self._es_dir, rel[len("es/") :])
+        assert root is not None
+        return (root / relative).read_bytes()
 
     def exists(self, rel: str) -> bool:
         if self._root is not None:
@@ -448,8 +468,13 @@ def fs_from_tgz(data: bytes) -> PackageFS:
                 files[member.name[len("package/") :]] = f.read()
     # Reuse PackageFS read interface through a small memory wrapper.
     class _MemoryFS(PackageFS):
+        _files = files
+
         def read_text(self, rel: str) -> str:
             return files[rel].decode("utf-8")
+
+        def read_bytes(self, rel: str) -> bytes:
+            return files[rel]
 
         def exists(self, rel: str) -> bool:
             return rel in files or any(k.startswith(rel.rstrip("/") + "/") for k in files)
@@ -460,7 +485,29 @@ def fs_from_tgz(data: bytes) -> PackageFS:
     return _MemoryFS()
 
 
-def render_baseline_py(tokens: Dict[str, Tuple[str, ...]], *, tarball_sha256: str) -> str:
+def package_fingerprint(fs: PackageFS) -> str:
+    """绑定 --from-es 的整个声明子树；这不是 npm tarball 哈希，也不认证来源。"""
+    root = fs._root / "es" if fs._root is not None else fs._es_dir
+    assert root is not None or hasattr(fs, "_files")
+    digest = hashlib.sha256()
+    if isinstance(fs, PackageFS) and hasattr(fs, "_files"):
+        # tgz 的 _files 键为 es/...；与 --from-es 落盘路径去掉同一前缀后绑定。
+        blobs = sorted((rel[3:], data) for rel, data in getattr(fs, "_files").items())
+    else:
+        assert root is not None
+        paths = sorted(p.relative_to(root).as_posix() for p in root.rglob("*.d.ts"))
+        blobs = [(rel, fs.read_bytes("es/" + rel)) for rel in paths]
+    for rel, data in blobs:
+        name = rel.encode("utf-8")
+        # Git/Windows 可能把声明转成 CRLF；绑定的是逻辑声明文本，不是工作区换行风格。
+        data = data.replace(b"\r\n", b"\n")
+        digest.update(len(name).to_bytes(8, "big") + name + len(data).to_bytes(8, "big") + data)
+    return digest.hexdigest()
+
+
+def render_baseline_py(
+    tokens: Dict[str, Tuple[str, ...]], *, tarball_sha256: str, fingerprint: str
+) -> str:
     lines = [
         '"""Ant Design 6.6.8 官方 ComponentTokenMap 的活跃字段静态基线（自动生成）。',
         "",
@@ -468,9 +515,11 @@ def render_baseline_py(tokens: Dict[str, Tuple[str, ...]], *, tarball_sha256: st
         "`es/theme/interface/components.d.ts` 的 ComponentTokenMap + 各组件",
         "`style/index.d.ts` 或 `style/token.d.ts` 的 ComponentToken 接口（递归合并继承，",
         "剔除带 `@deprecated` 的字段；不包含标为 `@private` 的 Wave）。",
+        "`@deprecated` 以官方声明注释为准；仍有兼容运行时逻辑的字段也不进入此基线。",
         "",
         "生成：`python tools/gen_antd_component_tokens.py --tgz <antd-6.6.8.tgz>`；",
         "校验：`python tools/gen_antd_component_tokens.py --from-es <package/es> --check`。",
+        "--from-es 只核对声明集合，不验证 npm 来源；生成基线必须用 --tgz（校验 sha512/sha1）。",
         "普通测试不运行 Node / npm / 网络，只消费本静态清单。",
         "",
         "范围：这是“声明层面完整”的官方活跃 token 名基线，不是本仓的可覆盖能力清单；",
@@ -481,6 +530,7 @@ def render_baseline_py(tokens: Dict[str, Tuple[str, ...]], *, tarball_sha256: st
         "",
         f'ANTD_VERSION = "{ANTD_VERSION}"',
         f'ANTD_TARBALL_SHA256 = "{tarball_sha256}"',
+        f'FROM_ES_DECLARATIONS_SHA256 = "{fingerprint}"',
         f'ANTD_SHA512_INTEGRITY = "{ANTD_SHA512_INTEGRITY}"',
         f'ANTD_SHASUM = "{ANTD_SHASUM}"',
         'GENERATED_BY = "tools/gen_antd_component_tokens.py"',
@@ -544,35 +594,63 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
     if args.tgz is not None:
         data = args.tgz.read_bytes()
-        sha256 = verify_tarball(data)
-        fs = fs_from_tgz(data)
+        try:
+            sha256 = verify_tarball(data)
+            fs = fs_from_tgz(data)
+        except (ValueError, tarfile.TarError, EOFError) as exc:
+            print(f"cannot use antd@{ANTD_VERSION} archive: {exc}", file=sys.stderr)
+            return 1
     else:
         if not (args.from_es / "theme" / "interface" / "components.d.ts").exists():
             parser.error("--from-es must point at antd's package/es directory")
         sha256 = ""
         fs = PackageFS(es_dir=args.from_es)
-        if args.check or not args.json:
-            # The tarball checksum binds generated artifacts to the pinned package.
-            # Source-tree extraction verifies declarations only; normal generation
-            # must use --tgz so the checksum is derived from the same bytes.
-            if args.check:
-                data = None
-                for node in ast.parse(args.output.read_text(encoding="utf-8")).body:
-                    if isinstance(node, ast.Assign) and any(
-                        getattr(t, "id", "") == "ANTD_TARBALL_SHA256" for t in node.targets
-                    ):
-                        sha256 = str(ast.literal_eval(node.value))
-            else:
-                print("use --tgz for generation so package integrity is verified", file=sys.stderr)
-                return 2
-    tokens = extract_component_tokens(fs)
+        if not args.check and not args.json:
+            # 无法证明解压目录来源；写产物必须走 --tgz。
+            print("use --tgz for generation so package integrity is verified", file=sys.stderr)
+            return 2
+    try:
+        tokens = extract_component_tokens(fs)
+    except DeclarationError as exc:
+        print(f"invalid antd component declarations: {exc}", file=sys.stderr)
+        return 1
     if args.json:
         print(json.dumps(tokens, ensure_ascii=False, indent=2))
         return 0
-    rendered = render_baseline_py(tokens, tarball_sha256=sha256)
+    fingerprint = package_fingerprint(fs)
+    if args.check and args.tgz is None:
+        if not args.output.exists():
+            print(f"missing {args.output}", file=sys.stderr)
+            return 1
+        current = _existing_baseline_tokens(args.output)
+        if current != tokens:
+            missing = {k: sorted(set(v) - set(current.get(k, ()))) for k, v in tokens.items()}
+            extra = {k: sorted(set(current.get(k, ())) - set(v)) for k, v in tokens.items()}
+            print("token baseline drift:", file=sys.stderr)
+            print(" missing:", {k: v for k, v in missing.items() if v}, file=sys.stderr)
+            print(" extra:", {k: v for k, v in extra.items() if v}, file=sys.stderr)
+            return 1
+        baseline_text = args.output.read_text(encoding="utf-8")
+        if f'ANTD_TARBALL_SHA256 = "{ANTD_RELEASE_TARBALL_SHA256}"' not in baseline_text:
+            print("baseline tarball pin does not match the generator release", file=sys.stderr)
+            return 1
+        if f'FROM_ES_DECLARATIONS_SHA256 = "{fingerprint}"' not in baseline_text:
+            print("source declarations differ from the bound --from-es fingerprint", file=sys.stderr)
+            return 1
+        print(
+            f"OK (declarations only; npm source/integrity not verified): "
+            f"{len(tokens)} components / {sum(len(v) for v in tokens.values())} active tokens; "
+            f"declarations sha256 {fingerprint}"
+        )
+        return 0
+    rendered = render_baseline_py(tokens, tarball_sha256=sha256, fingerprint=fingerprint)
     if args.check:
         if not args.output.exists():
             print(f"missing {args.output}", file=sys.stderr)
+            return 1
+        # `--check` 对照官方包；输出里的 tarball 哈希、声明指纹、自引用路径都不能决定结论。
+        if f'ANTD_TARBALL_SHA256 = "{ANTD_RELEASE_TARBALL_SHA256}"' not in args.output.read_text(encoding="utf-8"):
+            print("baseline tarball pin does not match the generator release", file=sys.stderr)
             return 1
         current = _existing_baseline_tokens(args.output)
         if current != tokens:
@@ -585,7 +663,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.output.read_text(encoding="utf-8") != rendered:
             print("baseline content differs from generated output", file=sys.stderr)
             return 1
-        print(f"OK: {len(tokens)} components / {sum(len(v) for v in tokens.values())} active tokens")
+        print(f"OK: {len(tokens)} components / {sum(len(v) for v in tokens.values())} active tokens; declarations sha256 {fingerprint}")
         return 0
     args.output.write_text(rendered, encoding="utf-8")
     print(f"wrote {args.output}: {len(tokens)} components / {sum(len(v) for v in tokens.values())} active tokens")

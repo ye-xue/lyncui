@@ -188,7 +188,7 @@ class TestTimelineMetrics:
         assert metrics["min_height"] == 50
 
         timeline = Timeline(items=[TimelineItem(title="T", content="C", timestamp="TS")])
-        assert timeline.get_preferred_size()[1] == 56.0
+        assert timeline.get_preferred_size()[1] == 52.0
         context = _render(timeline, 300, 200)
         default_y = {call["text"]: call["rect"].y for call in context.calls if call["method"] == "draw_text"}
         assert default_y["T"] == 0

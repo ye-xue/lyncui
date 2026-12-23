@@ -453,6 +453,8 @@ class Descriptions(Component):
     def _on_theme_changed(self, theme_name: str):
         self._apply_text_colors()
         self._apply_text_sizes()
+        # 自动文字色已刷新；label_bg 在布局阶段解析，主题切换须重新布局才能刷新表头 / 标签底。
+        # 仅重绘的失效通知不会触发该路径，这里保持 layout 失效契约。
         self.request_layout()
         self.request_repaint()
 

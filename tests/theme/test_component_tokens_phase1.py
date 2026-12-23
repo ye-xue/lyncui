@@ -220,10 +220,12 @@ def test_each_metric_public_token_overridable(component, size, theme_scope):
 def test_each_button_color_token_overridable(key, state, slot, theme_scope):
     """Button 12 个状态色 public token 都能被 ``components`` 覆盖。"""
     theme = theme_scope({"Button": {key: _OVERRIDE_COLOR}})
+    # State tokens drive non-solid roles; solid text uses its independent role token.
+    variant = "outlined"
     colors = button_colors(
         theme,
         "primary",
-        "solid",
+        variant,
         custom_color=None,
         state=state,
     )

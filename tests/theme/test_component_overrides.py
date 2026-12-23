@@ -86,14 +86,19 @@ def test_button_color_override(make_theme):
     theme = make_theme(
         {"Button": {"bg": "#123456", "bg_hover": "#654321", "text": "#ABCDEF"}}
     )
+    # solid 文字由角色 token 独立解析；普通 text 覆盖不再穿透实底按钮。
+    outlined = button_colors(theme, "default", "outlined", state="normal")
+    assert outlined.bg == Color.from_hex("#123456")
+    assert outlined.text == Color.from_hex("#ABCDEF")
     normal = button_colors(theme, "primary", "solid", state="normal")
     assert normal.bg == Color.from_hex("#123456")
-    assert normal.border == theme.primary
-    assert normal.text == Color.from_hex("#ABCDEF")
+    assert normal.text == theme.text_light_solid
+    normal_default = button_colors(theme, "default", "solid", state="normal")
+    assert normal_default.text == theme.text_light_solid
 
     hover = button_colors(theme, "primary", "solid", state="hover")
     assert hover.bg == Color.from_hex("#654321")
-    assert hover.text == theme.white
+    assert hover.text == theme.text_light_solid
 
     active = button_colors(theme, "primary", "solid", state="active")
     assert active.bg == theme.primary_active
@@ -102,7 +107,7 @@ def test_button_color_override(make_theme):
     assert btn._get_state_colors() == (
         Color.from_hex("#123456"),
         theme.primary,
-        Color.from_hex("#ABCDEF"),
+        theme.text_light_solid,
     )
 
 

@@ -268,6 +268,14 @@ class Button(FocusableMixin, Component):
             self.add_child(icon)
         return self._loading_icon
 
+    def _effective_loading_size(self) -> int:
+        """onlyIconSize 与 loading 槽同源；loading-only 用显式图标尺寸 > token > Spin 默认。"""
+        if self._is_icon_only():
+            only_icon = self._effective_only_icon_size()
+            if only_icon is not None:
+                return only_icon
+        return int(button_metrics(self._size)["loading_icon_size"])
+
     def _is_interaction_blocked(self) -> bool:
         return self._disabled or self._loading
 
@@ -719,7 +727,7 @@ class Button(FocusableMixin, Component):
     def _loading_lead_width(self, text_width: int) -> int:
         """loading 指示器槽宽度：指示器宽 + 与文字间距（文字为空时不保留间距）。"""
         metrics = button_metrics(self._size)
-        width = int(metrics["loading_icon_size"])
+        width = self._effective_loading_size()
         if text_width > 0:
             width += int(metrics["loading_gap"])
         return width
@@ -779,8 +787,7 @@ class Button(FocusableMixin, Component):
         if self._loading:
             icon = self._ensure_loading_icon()
             # loading 图标尺寸 / 间距逐轮读 token（存活实例随主题 / 覆盖刷新）
-            metrics = button_metrics(self._size)
-            icon_size = int(metrics["loading_icon_size"])
+            icon_size = self._effective_loading_size()
             composite = self._loading_lead_width(self._text_size[0]) + self._text_size[0]
             icon_x = max(0.0, (self.width - composite) / 2)
             icon_y = (self.height - icon_size) / 2
