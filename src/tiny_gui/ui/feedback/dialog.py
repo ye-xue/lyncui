@@ -388,12 +388,14 @@ class Modal(_AnimatedOverlayBase):
             Text(
                 text=self._title or "提示",
                 font_size=int(tokens["title_font_size"]),
+                line_height=float(tokens["title_line_height"]),
                 color=tokens["title"],
                 strong=True,
             )
         )
 
-        header = Row(children=header_children, spacing=0)
+        header: Component = Row(children=header_children, spacing=0)
+        header = Container(child=header, color=tokens["header_bg"])
 
         self._close_button = None
         if self._closable:
@@ -468,12 +470,12 @@ class Modal(_AnimatedOverlayBase):
             self._ok_button = Button(**ok_kwargs)
             footer_children.append(self._ok_button)
 
-            footer = Row(
+            footer: Component = Row(
                 children=footer_children,
                 spacing=0,
                 main_axis_align=MainAxisAlignment.END,
             )
-            children.append(footer)
+            children.append(Container(child=footer, color=tokens["footer_bg"]))
 
         if self._ok_button is not None and self._confirm_loading:
             self._ok_button.loading = True

@@ -569,7 +569,12 @@ class _PreviewActionButton(FocusableMixin, Component):
                 bg = cast(Color, tokens["preview_operation_bg_hover"])
             else:
                 bg = cast(Color, tokens["preview_operation_bg"])
-            icon_color = cast(Color, tokens["preview_operation_color"])
+            icon_color = cast(
+                Color,
+                tokens["preview_operation_hover_color"]
+                if self._hovered
+                else tokens["preview_operation_color"],
+            )
         else:
             bg = None
             icon_color = cast(Color, tokens["preview_operation_color_disabled"])
@@ -703,7 +708,7 @@ class _ImagePreviewPanel(Component):
         close_btn.box_size = box
         close_btn.radius = box / 2.0
         close_btn.color = tokens["preview_operation_color"]
-        close_btn.hover_color = tokens["preview_operation_color"]
+        close_btn.hover_color = tokens["preview_operation_hover_color"]
         close_btn.active_color = tokens["preview_operation_color"]
         close_btn.disabled_color = tokens["preview_operation_color_disabled"]
         close_btn.background = tokens["preview_operation_bg"]

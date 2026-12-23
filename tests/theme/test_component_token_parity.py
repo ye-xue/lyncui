@@ -312,6 +312,8 @@ _SELECT_EXTRA = {
     # antd `.ant-select-dropdown { padding: paddingXXS }` + item borderRadiusSM
     "panel_padding": 4,
     "option_border_radius": 4,
+    # antd optionPadding 垂直分档；默认 0 保持行高由 item_height 决定
+    "option_padding_y": 0,
 }
 _PICKER_EXTRA = {
     "preset_gap": 2,
@@ -476,6 +478,7 @@ def _expected_metrics(theme: Theme) -> Dict[str, Dict[ComponentSize, Dict[str, i
                 "label_gap": 8,
                 "border_radius": theme.border_radius_sm,
                 "border_width": theme.line_width,
+                "button_padding_x": theme.spacing_sm,
             },
             DEFAULT: {
                 "dot_size": 16,
@@ -483,6 +486,7 @@ def _expected_metrics(theme: Theme) -> Dict[str, Dict[ComponentSize, Dict[str, i
                 "label_gap": 8,
                 "border_radius": theme.border_radius_sm,
                 "border_width": theme.line_width,
+                "button_padding_x": theme.spacing_sm,
             },
             LARGE: {
                 "dot_size": 20,
@@ -490,6 +494,7 @@ def _expected_metrics(theme: Theme) -> Dict[str, Dict[ComponentSize, Dict[str, i
                 "label_gap": 8,
                 "border_radius": theme.border_radius_sm,
                 "border_width": theme.line_width,
+                "button_padding_x": theme.spacing_sm,
             },
         },
         "switch": {
@@ -502,6 +507,7 @@ def _expected_metrics(theme: Theme) -> Dict[str, Dict[ComponentSize, Dict[str, i
                 "label_gap": 8,
                 "border_width": theme.line_width,
                 "border_radius": theme.border_radius_sm,
+                "track_padding": 2,
             },
             DEFAULT: {
                 "width": 44,
@@ -511,6 +517,7 @@ def _expected_metrics(theme: Theme) -> Dict[str, Dict[ComponentSize, Dict[str, i
                 "label_gap": 8,
                 "border_width": theme.line_width,
                 "border_radius": theme.border_radius_sm,
+                "track_padding": 2,
             },
             LARGE: {
                 "width": 56,
@@ -520,6 +527,7 @@ def _expected_metrics(theme: Theme) -> Dict[str, Dict[ComponentSize, Dict[str, i
                 "label_gap": 8,
                 "border_width": theme.line_width,
                 "border_radius": theme.border_radius_sm,
+                "track_padding": 2,
             },
         },
         "slider": {
@@ -533,6 +541,7 @@ def _expected_metrics(theme: Theme) -> Dict[str, Dict[ComponentSize, Dict[str, i
                 "value_text_width": 80,
                 "mark_font_size": theme.font_size_base,
                 "thumb_border_width": theme.line_width_bold,
+                "thumb_border_width_hover": theme.line_width_bold + 1,
                 "font_size": theme.font_size_base,
             },
             DEFAULT: {
@@ -544,6 +553,7 @@ def _expected_metrics(theme: Theme) -> Dict[str, Dict[ComponentSize, Dict[str, i
                 "value_text_width": 80,
                 "mark_font_size": theme.font_size_base,
                 "thumb_border_width": theme.line_width_bold,
+                "thumb_border_width_hover": theme.line_width_bold + 1,
                 "font_size": theme.font_size_base,
             },
             LARGE: {
@@ -555,6 +565,7 @@ def _expected_metrics(theme: Theme) -> Dict[str, Dict[ComponentSize, Dict[str, i
                 "value_text_width": 80,
                 "mark_font_size": theme.font_size_base,
                 "thumb_border_width": theme.line_width_bold,
+                "thumb_border_width_hover": theme.line_width_bold + 1,
                 "font_size": theme.font_size_base,
             },
         },
@@ -562,26 +573,47 @@ def _expected_metrics(theme: Theme) -> Dict[str, Dict[ComponentSize, Dict[str, i
             SMALL: {
                 "star_size": 15,
                 "gap": 8,
+                "hover_scale_percent": 110,
                 "border_radius": theme.border_radius_sm,
                 "border_width": theme.line_width,
             },
             DEFAULT: {
                 "star_size": 20,
                 "gap": 8,
+                "hover_scale_percent": 110,
                 "border_radius": theme.border_radius_sm,
                 "border_width": theme.line_width,
             },
             LARGE: {
                 "star_size": 25,
                 "gap": 8,
+                "hover_scale_percent": 110,
                 "border_radius": theme.border_radius_sm,
                 "border_width": theme.line_width,
             },
         },
         "progress": {
-            SMALL: {"bar_height": 6, "circle_size": 60, "info_gap": 8, "info_pad": 4},
-            DEFAULT: {"bar_height": 8, "circle_size": 120, "info_gap": 8, "info_pad": 4},
-            LARGE: {"bar_height": 12, "circle_size": 160, "info_gap": 8, "info_pad": 4},
+            SMALL: {
+                "bar_height": 6,
+                "circle_size": 60,
+                "info_gap": 8,
+                "info_pad": 4,
+                "circle_text_font_size": 0,
+            },
+            DEFAULT: {
+                "bar_height": 8,
+                "circle_size": 120,
+                "info_gap": 8,
+                "info_pad": 4,
+                "circle_text_font_size": 0,
+            },
+            LARGE: {
+                "bar_height": 12,
+                "circle_size": 160,
+                "info_gap": 8,
+                "info_pad": 4,
+                "circle_text_font_size": 0,
+            },
         },
         "avatar": {
             # antd：方形圆角 sm=borderRadiusSM / md=borderRadius / lg=borderRadiusLG；
@@ -591,18 +623,21 @@ def _expected_metrics(theme: Theme) -> Dict[str, Dict[ComponentSize, Dict[str, i
                 "border_radius": theme.border_radius_sm,
                 "text_weight": theme.font_weight_strong,
                 "font_size": theme.font_size_base,
+                "icon_font_size": 0,
             },
             DEFAULT: {
                 "size": 32,
                 "border_radius": theme.border_radius,
                 "text_weight": theme.font_weight_strong,
                 "font_size": theme.font_size_base,
+                "icon_font_size": 0,
             },
             LARGE: {
                 "size": 40,
                 "border_radius": theme.border_radius_lg,
                 "text_weight": theme.font_weight_strong,
                 "font_size": theme.font_size_base,
+                "icon_font_size": 0,
             },
         },
         "pagination": {

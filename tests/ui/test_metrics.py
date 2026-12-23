@@ -67,6 +67,8 @@ SELECT_EXTRA = {
     # antd `.ant-select-dropdown { padding: paddingXXS }` + item borderRadiusSM
     "panel_padding": 4,
     "option_border_radius": 4,
+    # antd optionPadding 垂直档（默认 0 保持行高由 item_height 决定）
+    "option_padding_y": 0,
 }
 PICKER_EXTRA = {
     "preset_gap": 2,
@@ -142,6 +144,10 @@ MENU_EXTRA = {
     "font_weight": 400,
     "selected_font_weight": 400,
     "divider_width": 1,
+    "sub_menu_item_border_radius": 4,
+    "horizontal_item_border_radius": 8,
+    "active_bar_width": 0,
+    "collapsed_icon_size": 16,
     "indicator_height": 2,
 }
 TREE_EXTRA = {
@@ -190,6 +196,7 @@ TRANSFER_EXTRA = {
     "track_width": 2,
     "title_offset_y": 8,
     "thumb_min_size": 20,
+    "item_padding_block": 0,
 }
 MODAL_EXTRA = {
     # antd contentPadding = 20px 24px（竖 / 横两档）
@@ -205,6 +212,7 @@ MODAL_EXTRA = {
     "close_box_size": 32,
     # Phase 2 ComponentToken：字号 / 图标尺寸 / 表面圆角（Alias 派生）
     "title_font_size": 16,
+    "title_line_height": 22,
     "content_font_size": 14,
     # antd status icon = fontHeight = fontSize × lineHeight ≈ 22
     "icon_size": 22,
@@ -252,6 +260,7 @@ NOTIFICATION_EXTRA = {
 POPOVER_EXTRA = {
     # 0 = 内容驱动 max-content；显式 width 仍可固定
     "width": 0,
+    "title_min_width": 177,
     "title_gap": 8,
     # antd 默认无 titleBorderBottom；key 保留为可选额外间距
     "divider_gap": 0,
@@ -383,7 +392,7 @@ class TestFormMetrics:
         }
 
     def test_input_number(self):
-        assert input_number_metrics() == {"stepper_width": 22}
+        assert input_number_metrics() == {"stepper_width": 22, "handle_font_size": 8, "control_width": 160}
         assert COMPONENT_METRICS_SCHEMA["InputNumber"] == "input_number"
 
     def test_picker_panels(self):
@@ -422,22 +431,25 @@ class TestFormMetrics:
             "font_size": 12,
             "label_gap": 8,
             **box_extra,
+            "button_padding_x": 12,
         }
         assert radio_metrics(DEFAULT) == {
             "dot_size": 16,
             "font_size": 14,
             "label_gap": 8,
             **box_extra,
+            "button_padding_x": 12,
         }
         assert radio_metrics(LARGE) == {
             "dot_size": 20,
             "font_size": 16,
             "label_gap": 8,
             **box_extra,
+            "button_padding_x": 12,
         }
 
     def test_switch(self):
-        extra = {"border_width": 1, "border_radius": 4}
+        extra = {"border_width": 1, "border_radius": 4, "track_padding": 2}
         # antd：trackMinWidthSM = handleSizeSM(12)×2 + trackPadding(2)×2 = 28
         assert switch_metrics(SMALL) == {
             "width": 28,
@@ -473,12 +485,13 @@ class TestFormMetrics:
             "value_text_width": 80,
             "mark_font_size": 14,
             "thumb_border_width": 2,
+            "thumb_border_width_hover": 3,
             "font_size": 14,
         }
         for size in (SMALL, DEFAULT, LARGE):
             assert slider_metrics(size) == {"thumb_size": 10, "track_height": 4, **extra}
 
-        rate_extra = {"border_radius": 4, "border_width": 1}
+        rate_extra = {"border_radius": 4, "border_width": 1, "hover_scale_percent": 110}
         assert rate_metrics(SMALL) == {"star_size": 15, "gap": 8, **rate_extra}
         assert rate_metrics(DEFAULT) == {"star_size": 20, "gap": 8, **rate_extra}
         assert rate_metrics(LARGE) == {"star_size": 25, "gap": 8, **rate_extra}
@@ -487,14 +500,14 @@ class TestFormMetrics:
 class TestDisplayMetrics:
     def test_progress(self):
         # compact 补档（F-DA-28）：新增文案间距 info_gap / 最小高度内边距 info_pad
-        extra = {"info_gap": 8, "info_pad": 4}
+        extra = {"info_gap": 8, "info_pad": 4, "circle_text_font_size": 0}
         assert progress_metrics(SMALL) == {"bar_height": 6, "circle_size": 60, **extra}
         assert progress_metrics(DEFAULT) == {"bar_height": 8, "circle_size": 120, **extra}
         assert progress_metrics(LARGE) == {"bar_height": 12, "circle_size": 160, **extra}
 
     def test_avatar(self):
         # antd：方形圆角 sm=4 / md=6 / lg=8；三档文字字号统一 14
-        common = {"text_weight": 600, "font_size": 14}
+        common = {"text_weight": 600, "font_size": 14, "icon_font_size": 0}
         assert avatar_metrics(SMALL) == {"size": 24, "border_radius": 4, **common}
         assert avatar_metrics(DEFAULT) == {"size": 32, "border_radius": 6, **common}
         assert avatar_metrics(LARGE) == {"size": 40, "border_radius": 8, **common}
@@ -667,6 +680,7 @@ class TestScalarMetrics:
             "font_size": 12,
             "font_weight": 400,
             "padding": 4,
+            "status_size": 6,
         }
         assert tabs_metrics(DEFAULT)["indicator_height"] == 2
         assert transfer_metrics() == {"header_height": 40, "item_height": 32, **TRANSFER_EXTRA}

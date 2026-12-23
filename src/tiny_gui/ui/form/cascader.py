@@ -208,10 +208,15 @@ class _CascaderPanel(AnchoredPanel):
         row_padding_x = metrics["row_padding_x"]
         row_gap = metrics["row_gap"]
         row_h = float(metrics["item_height"])
+        option_pad_y = metrics["option_padding_y"]
         font_size = metrics["font_size"]
-        label_color = (
-            tokens["option_disabled_text"] if option.disabled else tokens["option_text"]
-        )
+        is_selected = checked if cascader.multiple else is_active
+        if option.disabled:
+            label_color = tokens["option_disabled_text"]
+        elif is_selected:
+            label_color = tokens["option_selected_color"]
+        else:
+            label_color = tokens["option_text"]
         row_children: List[Component] = []
         if show_checkbox:
             row_children.append(
@@ -221,7 +226,6 @@ class _CascaderPanel(AnchoredPanel):
                     disabled=option.disabled,
                 )
             )
-        is_selected = checked if cascader.multiple else is_active
         row_children.append(
             Text(
                 text=option.label,
@@ -231,6 +235,7 @@ class _CascaderPanel(AnchoredPanel):
                 strong=is_selected,
             )
         )
+
         has_children = bool(option.children) or (
             option.children is None
             and option.is_leaf is not True
@@ -250,7 +255,7 @@ class _CascaderPanel(AnchoredPanel):
             height=int(row_h),
             color=base_bg,
             border_radius=t.border_radius_sm,
-            padding=(row_padding_x, 0, row_padding_x, 0),
+            padding=(row_padding_x, option_pad_y, row_padding_x, option_pad_y),
             child=Row(
                 children=row_children,
                 spacing=row_gap,
@@ -323,7 +328,7 @@ class _CascaderPanel(AnchoredPanel):
             Text(
                 text=label,
                 font_size=metrics["font_size"],
-                color=tokens["option_text"],
+                color=tokens["option_selected_color"] if checked else tokens["option_text"],
                 selectable=False,
                 ellipsis=True,
                 strong=checked,
@@ -335,7 +340,12 @@ class _CascaderPanel(AnchoredPanel):
             height=int(metrics["item_height"]),
             color=base_bg,
             border_radius=t.border_radius_sm,
-            padding=(metrics["row_padding_x"], 0, metrics["row_padding_x"], 0),
+            padding=(
+                metrics["row_padding_x"],
+                metrics["option_padding_y"],
+                metrics["row_padding_x"],
+                metrics["option_padding_y"],
+            ),
             child=Row(
                 children=row_children,
                 spacing=metrics["row_gap"],

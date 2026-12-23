@@ -1886,9 +1886,11 @@ class Menu(FocusableMixin, Component):
         # 水平菜单激活态不铺底色，仅靠文字色与指示条区分。
         tokens = resolve_component_tokens("Menu")
         bg_color = tokens["bg"]
-        primary_color = tokens["item_selected_color"]
-        hover_bg = tokens["item_hover_bg"]
-        item_radius = float(tokens["item_border_radius"])
+        primary_color = tokens["horizontal_item_selected_color"]
+        hover_bg = tokens["horizontal_item_hover_bg"]
+        horizontal_radius = float(tokens["horizontal_item_border_radius"])
+        active_bar_width = float(tokens["active_bar_width"])
+        active_bg = tokens["horizontal_item_selected_bg"]
         font_size = int(tokens["font_size"])
         item_h = self._get_item_height()
         metrics = menu_metrics()
@@ -1932,26 +1934,47 @@ class Menu(FocusableMixin, Component):
                 context.draw_rectangle(
                     hover_rect,
                     fill_color=lerp_color(bg_color, hover_fill, hover_progress),
-                    radius=item_radius,
+                    radius=horizontal_radius,
+                )
+
+            if is_active and not item.disabled and not self.disabled and active_bg.a > 0:
+                context.draw_rectangle(
+                    Rect(bx, 0, bw, item_h),
+                    fill_color=active_bg,
+                    radius=horizontal_radius,
                 )
 
             # 激活项（自身或子孙被选中）：文字 primary + 底部 2px 指示条（antd 水平菜单语义）
             if self.disabled or item.disabled:
                 color_obj = tokens["item_disabled_color"]
             elif danger:
-                color_obj = tokens["item_danger_color"]
-            elif is_active or is_hovered or is_open:
-                color_obj = primary_color
+                if is_active:
+                    color_obj = tokens["danger_item_selected_color"]
+                elif is_hovered or is_open:
+                    color_obj = tokens["danger_item_hover_color"]
+                else:
+                    color_obj = tokens["item_danger_color"]
+            elif is_active:
+                color_obj = tokens["horizontal_item_selected_color"]
+            elif is_hovered or is_open:
+                color_obj = tokens["horizontal_item_hover_color"]
             else:
                 color_obj = tokens["item_color"]
 
             if is_active and not item.disabled and not self.disabled:
-                # antd 水平指示条 inset = itemPaddingInline（不占满整项）
+                # antd 水平指示条 inset = itemPaddingInline（不占满整项）；
+                # activeBarWidth > 0 时改用居中指定宽度
                 indicator_inset = menu_metrics()["item_pad_x"]
+                if active_bar_width > 0:
+                    indicator_x = bx + (bw - active_bar_width) / 2
+                    indicator_w = active_bar_width
+                else:
+                    indicator_x = bx + indicator_inset
+                    indicator_w = max(0.0, bw - indicator_inset * 2)
                 indicator_rect = Rect(
-                    bx + indicator_inset,
+                    indicator_x,
                     item_h - indicator_height,
-                    max(0.0, bw - indicator_inset * 2),
+                    indicator_w,
                     indicator_height,
                 )
                 context.draw_rectangle(indicator_rect, fill_color=primary_color)
@@ -2014,7 +2037,7 @@ class Menu(FocusableMixin, Component):
         hover_inset = float(metrics["hover_inset"])
         arrow_size = float(metrics["arrow_size"])
         # 收起态图标槽宽（antd `calc(50% - 8px - marginXXS)`：16 图标 + 4 外边距）
-        icon_slot_for_collapsed = 16.0
+        icon_slot_for_collapsed = float(tokens["collapsed_icon_size"])
         font_size_base = int(tokens["font_size"])
 
         bg_rect = Rect(0, 0, self.width, self.height)
@@ -2090,20 +2113,24 @@ class Menu(FocusableMixin, Component):
                         fill_color=divider_color,
                     )
 
-                # 激活项：primary_bg 圆角背景 + rounded corners
+                danger = is_danger_item(item)
+                # 激活项：primary_bg 圆角背景 + rounded corners（danger 用 danger 选中底）
                 if is_active:
                     active_rect = Rect(
                         hover_inset, iy + 2, self.width - 2 * hover_inset, item_h - 4
                     )
-                    context.draw_rectangle(active_rect, fill_color=active_bg, radius=item_radius)
+                    active_fill = tokens["danger_item_selected_bg"] if danger else active_bg
+                    context.draw_rectangle(active_rect, fill_color=active_fill, radius=item_radius)
 
-                # hover：fill_tertiary 圆角背景；danger 项使用 error_bg
-                danger = is_danger_item(item)
+                # hover：fill_tertiary 圆角背景；danger 项使用 error_bg；展开态用 activeBg
                 if (is_hovered or is_open) and not is_active and not item.disabled and not self.disabled:
                     hover_rect = Rect(
                         hover_inset, iy + 2, self.width - 2 * hover_inset, item_h - 4
                     )
-                    hover_fill = tokens["item_danger_hover_bg"] if danger else hover_bg
+                    if danger:
+                        hover_fill = tokens["danger_item_hover_bg"] if not is_open else tokens["danger_item_active_bg"]
+                    else:
+                        hover_fill = tokens["item_active_bg"] if is_open else hover_bg
                     hover_progress = 1.0 if is_open else max(
                         0.0, min(1.0, self._hover_motion.value)
                     )
@@ -2113,11 +2140,16 @@ class Menu(FocusableMixin, Component):
                         radius=item_radius,
                     )
 
-                # disabled：text_disabled；danger：error
+                # disabled：text_disabled；danger：error / hover / selected 分态
                 if self.disabled or item.disabled:
                     color_obj = tokens["item_disabled_color"]
                 elif danger:
-                    color_obj = tokens["item_danger_color"]
+                    if is_active:
+                        color_obj = tokens["danger_item_selected_color"]
+                    elif is_hovered or is_open:
+                        color_obj = tokens["danger_item_hover_color"]
+                    else:
+                        color_obj = tokens["item_danger_color"]
                 elif is_active or is_ancestor_active:
                     color_obj = primary_color
                 elif is_hovered or is_open:
@@ -2145,7 +2177,7 @@ class Menu(FocusableMixin, Component):
                         item.icon,
                         indent - 8,
                         iy + (item_h - font_size_base) / 2,
-                        16,
+                        icon_slot_for_collapsed,
                         font_size_base,
                         use_font,
                         color_obj,

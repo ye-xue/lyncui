@@ -482,6 +482,7 @@ class Card(FocusableMixin, Component):
             header_container = Container(
                 child=header_body,
                 padding=(header_h_pad, header_v_pad, header_h_pad, header_v_pad),
+                color=tokens["header_bg"],
             )
             column_children.append(header_container)
             # antd Card 头部分隔线与内容贴合，无上下间距
@@ -516,6 +517,7 @@ class Card(FocusableMixin, Component):
                         main_axis_size="max",
                     ),
                     padding=card_metrics()["actions_padding"],
+                    color=tokens["actions_bg"],
                 )
             )
 

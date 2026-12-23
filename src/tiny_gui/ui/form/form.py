@@ -1047,11 +1047,14 @@ class FormItem(Component):
         text = str(self._label_text.text)
         measured = False
         width = 0.0
+        # 以当前主题 token 取字号（而非 _label_text 上可能尚未随主题重建的旧字号），
+        # 保证主题切换时自动列宽即时重算（B3-6）。
+        label_font_size = int(tokens["label_font_size"])
         with self.measure_context() as ctx:
             if ctx is not None:
                 try:
                     label_font = Font(
-                        size=self._label_text.effective_font_size,
+                        size=label_font_size,
                         weight=theme.font_weight_normal,
                     )
                     width = float(ctx.measure_text(text, label_font)[0])
@@ -1066,7 +1069,6 @@ class FormItem(Component):
                 except Exception as exc:  # noqa: BLE001 - 测量失败与 Text 一致回退估算
                     logger.warning("[FormItem] 标签宽度测量失败，回退到估算: %s", exc)
         if not measured:
-            label_font_size = self._label_text.effective_font_size
             width = float(max(label_font_size, estimate_text_width(text, label_font_size)))
             if show_mark:
                 star_font_size = self._required_mark.effective_font_size
@@ -1105,6 +1107,9 @@ class FormItem(Component):
         # antd：label 后固定追加冒号（::after content ':'）；help / extra 与正文同字号，
         # 颜色 colorTextDescription(text_tertiary)。
         self._label_text.text = f"{self._label}:" if self._label is not None else ""
+        self._label_text.font_size = int(tokens["label_font_size"])
+        self._label_text.color = tokens["label_color"]
+        self._required_mark.color = tokens["required_mark_color"]
         help_font_size = int(tokens["help_font_size"])
         self._help_text.font_size = help_font_size
         self._help_text.color = "tertiary"

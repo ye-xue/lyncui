@@ -472,6 +472,7 @@ class Collapse(FocusableMixin, Component):
     def render(self, context: IGraphicsContext):
         header_h = self._get_header_height()
         content_pad = self._content_pad()
+        tokens = resolve_component_tokens("Collapse")
         y_offset = 0.0
 
         for i, item in enumerate(self._items):
@@ -480,9 +481,13 @@ class Collapse(FocusableMixin, Component):
             if item.children and item._progress > 0 and item.children.visible:
                 child_h = item.children.height
                 # antd collapse motion：height 与 opacity 同步过渡（0.3s）
+                content_h = (child_h + content_pad * 2) * item._progress
                 context.save_clip()
-                context.clip_rect(
-                    0, y_offset, self.width, (child_h + content_pad * 2) * item._progress
+                context.clip_rect(0, y_offset, self.width, content_h)
+                # antd：contentBg = colorBgContainer（内容区底色随组件 token 覆盖）
+                context.draw_rectangle(
+                    Rect(0, y_offset, self.width, content_h),
+                    fill_color=tokens["content_bg"],
                 )
                 context.save()
                 context.set_opacity(max(0.0, min(1.0, item._progress)))

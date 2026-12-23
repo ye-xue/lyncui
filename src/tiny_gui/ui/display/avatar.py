@@ -4,7 +4,7 @@ Avatar 头像组件
 """
 
 import os
-from typing import Optional, Tuple, Union, cast
+from typing import Any, Mapping, Optional, Tuple, Union, cast
 
 from ...core import Color, Font, Rect
 from ...core.logger import logger
@@ -339,12 +339,16 @@ class Avatar(Component):
             text_rect = Rect((s - tw) / 2, (s - th) / 2, tw, th)
             context.draw_text(display_char, text_rect, font, text_color)
         else:
-            self._render_placeholder_graphic(context, s)
+            self._render_placeholder_graphic(context, s, tokens)
 
-    def _render_placeholder_graphic(self, context: IGraphicsContext, s: float) -> None:
+    def _render_placeholder_graphic(
+        self, context: IGraphicsContext, s: float, tokens: Optional[Mapping[str, Any]] = None
+    ) -> None:
         """绘制人形占位图形（纯矢量、颜色取主题文字色，跨平台一致）。"""
         tint = self.effective_text_color
-        head_size = s * 0.30
+        token_map = tokens or resolve_component_tokens("Avatar", self._resolve_size_tier())
+        token_icon = int(token_map["icon_font_size"])
+        head_size = float(token_icon) if token_icon > 0 else s * 0.30
         context.draw_ellipse(
             Rect((s - head_size) / 2, s * 0.16, head_size, head_size),
             fill_color=tint,

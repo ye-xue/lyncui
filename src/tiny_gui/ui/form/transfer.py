@@ -75,7 +75,11 @@ class Transfer(FocusableMixin, Component):
 
     @property
     def _item_height(self) -> float:
-        return float(transfer_metrics()["item_height"])
+        tokens = resolve_component_tokens("Transfer")
+        return max(
+            float(transfer_metrics()["item_height"]),
+            float(tokens["font_size"]) + 2 * float(tokens["item_padding_block"]),
+        )
 
     @property
     def _gap_w(self) -> float:

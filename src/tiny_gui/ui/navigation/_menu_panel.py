@@ -801,7 +801,7 @@ class MenuPanel(OverlayComponent):
         metrics = menu_metrics()
         hover_inset = self._item_margin_x()
         arrow_size = float(tokens.get("arrow_size", metrics["arrow_size"]))
-        item_radius = float(tokens["item_border_radius"])
+        item_radius = float(tokens.get("sub_menu_item_border_radius", tokens["item_border_radius"]))
         margin_y = self._item_margin_y()
         pad_y = self._panel_pad_y()
         focus_rect: Optional[Rect] = None
@@ -871,27 +871,36 @@ class MenuPanel(OverlayComponent):
                         self.width - 2 * hover_inset,
                         row_h - bg_top,
                     )
+                    if is_active:
+                        highlight_fill = (
+                            tokens["danger_item_selected_bg"]
+                            if danger
+                            else tokens["item_selected_bg"]
+                        )
+                    else:
+                        highlight_fill = tokens["item_danger_hover_bg"] if danger else tokens["item_hover_bg"]
                     context.draw_rectangle(
                         highlight,
-                        fill_color=(
-                            tokens["item_selected_bg"]
-                            if is_active
-                            else (tokens["item_danger_hover_bg"] if danger else tokens["item_hover_bg"])
-                        ),
+                        fill_color=highlight_fill,
                         radius=item_radius,
                     )
                     if is_hovered:
                         focus_rect = highlight
 
                 # antd Menu token：itemHoverColor = colorText（hover 不改字色），
-                # itemSelectedColor = colorPrimary（仅选中/激活项）；
-                # danger 项始终 error，disabled 优先
+                # subMenuItemSelectedColor = colorPrimary（仅选中/激活项）；
+                # danger 项按 hover / selected 分态，disabled 优先
                 if item.disabled:
                     color_obj = tokens["item_disabled_color"]
                 elif danger:
-                    color_obj = tokens["item_danger_color"]
+                    if is_active:
+                        color_obj = tokens["danger_item_selected_color"]
+                    elif is_hovered:
+                        color_obj = tokens["danger_item_hover_color"]
+                    else:
+                        color_obj = tokens["item_danger_color"]
                 elif is_active:
-                    color_obj = tokens["item_selected_color"]
+                    color_obj = tokens["sub_menu_item_selected_color"]
                 else:
                     color_obj = tokens["item_color"]
 

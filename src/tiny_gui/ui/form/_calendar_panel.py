@@ -16,8 +16,7 @@ from ...core.logger import logger
 from ...platform.rendering import IGraphicsContext
 from ...platform.window import CursorType
 from ...theme import theme_manager
-from .._component_tokens import surface_colors
-from .._metrics import date_panel_metrics
+from .._metrics import date_panel_metrics, resolve_component_tokens
 from ..core import BoxConstraints, Component
 from ..display import Text
 from ..display.icon import Icon
@@ -594,6 +593,7 @@ class Calendar(ThemeListenerMixin):
 
     def _apply_cell_style(self, index: int):
         t = theme_manager.current_theme
+        tokens = resolve_component_tokens("Calendar")
         cell = self._cells[index]
         text = self._cell_texts[index]
         cell_date = self._cell_dates[index] if index < len(self._cell_dates) else None
@@ -606,13 +606,16 @@ class Calendar(ThemeListenerMixin):
         text.text = str(cell_date.day)
         adjacent = self._is_adjacent(cell_date)
         if self._is_disabled(cell_date):
+            disabled_bg = tokens["cell_bg_disabled"]
+            if disabled_bg.a > 0:
+                cell.bg_color = disabled_bg
             text.color = t.text_disabled
             return
         if adjacent:
             # antd 双月面板：溢出到当前月的相邻月格子不显示选中 / 区间 / 今天背景
             text.color = t.text_disabled
             if self._hovered == cell_date:
-                cell.bg_color = t.fill_tertiary
+                cell.bg_color = tokens["cell_hover_bg"]
             return
         is_today = cell_date == self._today
         if is_today:
@@ -626,10 +629,14 @@ class Calendar(ThemeListenerMixin):
             cell.bg_color = t.primary
             text.color = t.white
         elif self._in_range(cell_date) or self._in_hover_range(cell_date):
-            cell.bg_color = surface_colors(t).bg
+            cell.bg_color = (
+                tokens["cell_hover_with_range_bg"]
+                if self._in_hover_range(cell_date)
+                else tokens["cell_active_with_range_bg"]
+            )
             text.color = t.text
         elif self._hovered == cell_date:
-            cell.bg_color = t.fill_tertiary
+            cell.bg_color = tokens["cell_hover_bg"]
             text.color = t.text
         elif is_today:
             text.color = t.primary

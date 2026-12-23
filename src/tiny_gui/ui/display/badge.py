@@ -588,8 +588,9 @@ class Badge(Component, Animatable):
             BadgeStatus.ERROR: t.error,
             BadgeStatus.WARNING: t.warning,
         }.get(self._status, t.text_quaternary)
+        tokens = resolve_component_tokens("Badge")
         font_size = self.effective_font_size
-        dot_size = float(badge_metrics()["dot_size"])
+        dot_size = float(tokens["status_size"])
         gap = float(theme_manager.current_theme.spacing_xs)
         cy = self.height / 2
         if self._status is BadgeStatus.PROCESSING:
@@ -600,7 +601,7 @@ class Badge(Component, Animatable):
         )
         status_text = self._effective_status_text()
         if status_text:
-            font = Font(size=font_size, weight=theme_manager.current_theme.font_weight_normal)
+            font = Font(size=font_size, weight=int(tokens["font_weight"]))
             _, text_h = context.measure_text(status_text, font)
             context.draw_text(
                 status_text,

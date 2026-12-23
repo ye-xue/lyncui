@@ -207,6 +207,9 @@ class Progress(Component):
         """
         if self.font_size is not None:
             return int(self.font_size)
+        token_font = int(resolve_component_tokens("Progress", self.size)["circle_text_font_size"])
+        if token_font > 0:
+            return token_font
         return progress_info_font_size(self.effective_circle_size)
 
     @property

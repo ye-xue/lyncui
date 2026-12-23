@@ -77,6 +77,7 @@ class _TabTitle(Component):
         self._padding_x = padding_x
         self._min_width = min_width
         self._hovered = False
+        self._pressed = False
         self._icon = icon
         self._closable = closable
         self._close_hovered = False
@@ -107,6 +108,8 @@ class _TabTitle(Component):
         self.on(EventType.MOUSE_ENTER, self._handle_mouse_enter)
         self.on(EventType.MOUSE_LEAVE, self._handle_mouse_leave)
         self.on(EventType.MOUSE_MOVE, self._handle_mouse_move)
+        self.on(EventType.MOUSE_DOWN, self._handle_mouse_down)
+        self.on(EventType.MOUSE_UP, self._handle_mouse_up)
 
     def _is_disabled(self) -> bool:
         """标题自身或整个 Tabs 禁用：整体 disabled 时不显示手型光标（F-NAV-25）。"""
@@ -122,9 +125,22 @@ class _TabTitle(Component):
 
     def _handle_mouse_leave(self, event):
         self._hovered = False
+        self._pressed = False
         self._close_hovered = False
         self._hover_motion.set_target(0.0)
         self._close_motion.set_target(0.0)
+        self.request_repaint()
+
+    def _handle_mouse_down(self, event):
+        if self._is_disabled() or self._pressed:
+            return
+        self._pressed = True
+        self.request_repaint()
+
+    def _handle_mouse_up(self, event):
+        if not self._pressed:
+            return
+        self._pressed = False
         self.request_repaint()
 
     def _sync_motion_targets(self) -> None:
@@ -327,13 +343,16 @@ class _TabTitle(Component):
         self._sync_motion_targets()
         if self._disabled:
             color = tokens["item_disabled_color"]
+        elif self._pressed:
+            # antd `&:active { color: itemActiveColor }`（按压态优先于 hover / selected）
+            color = tokens["item_active_color"]
         elif self._is_active:
             color = self._tabs_ref.effective_color
         else:
             color = tokens["item_color"]
         # hover 文字色过渡（0.3s）：从基础态插值到 colorPrimaryHover（禁用态不动）
         hover_progress = max(0.0, min(1.0, self._hover_motion.value))
-        if not self._disabled and hover_progress > 0.0:
+        if not self._disabled and not self._pressed and hover_progress > 0.0:
             color = lerp_color(color, self._tabs_ref.effective_hover_color, hover_progress)
 
         _, text_h = self.get_preferred_size()

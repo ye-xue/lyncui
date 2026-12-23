@@ -2064,13 +2064,27 @@ class VirtualTableRenderMixin:
                 cx += col_widths[i]
                 continue
 
+            # 排序列表头底色：已排序 / 悬停排序列表头（antd headerSortActiveBg / HoverBg）
+            tokens = self._tokens()
+            if col.sorter:
+                if any(sk == col.key for sk, _order in self._sort_states):
+                    context.draw_rectangle(
+                        Rect(cx, header_y, col_widths[i], row_height),
+                        fill_color=tokens["header_sort_active_bg"],
+                    )
+                elif self._hovered_col == i:
+                    context.draw_rectangle(
+                        Rect(cx, header_y, col_widths[i], row_height),
+                        fill_color=tokens["header_sort_hover_bg"],
+                    )
+
             self._render_single_col_title(
                 context, col, cx, header_y, col_widths[i], row_height, font, text_color, i
             )
 
             # 列间垂直分割线
             if i > start_col and self._border:
-                context.draw_line(cx, header_y, cx, header_bottom, border_color, 1)
+                context.draw_line(cx, header_y, cx, header_bottom, self._tokens()["header_split"], 1)
 
             # 排序指示器
             self._render_sort_indicator(context, col, cx, col_widths[i], header_y, row_height)
@@ -2245,6 +2259,8 @@ class VirtualTableRenderMixin:
         # 行背景宽度覆盖全部列宽（水平滚动时背景应填充所有列）—— 在循环外计算一次
         total_content_w = sum(col_widths)
         row_bg_width = max(self.width, total_content_w)
+        sorted_keys = {sk for sk, _order in self._sort_states}
+        body_sort_bg = self._tokens()["body_sort_bg"]
 
         for row_idx in range(start_row, end_row + 1):
             if row_idx >= total:
@@ -2278,6 +2294,11 @@ class VirtualTableRenderMixin:
                 cell_width = col_widths[i]
                 # 展开行：单元格仍以基础行高垂直居中，详情区在基础行下方绘制
                 cell_height = self._get_row_base_height(row_idx)
+                if col.key in sorted_keys:
+                    context.draw_rectangle(
+                        Rect(cx, row_y, cell_width, cell_height),
+                        fill_color=body_sort_bg,
+                    )
 
                 # 空文本单元格：仅普通文本列（自定义 render / 内部列 / 非文本类型
                 # 的既有渲染路径不变）。
@@ -2328,10 +2349,14 @@ class VirtualTableRenderMixin:
 
         # 选中优先于悬停；悬停须与斑马纹可区分（斑马纹用更弱一档的填充）
         tokens = self._tokens()
+        is_hovered = not self.disabled and row_idx == self._hovered_row
         if row_selected:
-            context.draw_rectangle(row_rect, fill_color=tokens["row_selected_bg"])
-        elif not self.disabled and row_idx == self._hovered_row:
+            selected_fill = tokens["row_selected_hover_bg"] if is_hovered else tokens["row_selected_bg"]
+            context.draw_rectangle(row_rect, fill_color=selected_fill)
+        elif is_hovered:
             context.draw_rectangle(row_rect, fill_color=tokens["row_hover_bg"])
+        elif self._is_row_expanded_at(row_idx):
+            context.draw_rectangle(row_rect, fill_color=tokens["row_expanded_bg"])
         elif self._stripe and row_idx % 2 == 1:
             context.draw_rectangle(row_rect, fill_color=tokens["stripe_bg"])
 

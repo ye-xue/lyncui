@@ -113,6 +113,7 @@ class Timeline(Component):
             h += float(tokens["content_font_size"]) + metrics["row_gap"]
         if self.show_timestamp and item.timestamp:
             h += float(tokens["time_font_size"]) + metrics["row_gap"]
+        h += float(tokens["item_padding_bottom"])
         return max(h, metrics["min_height"])
 
     def get_preferred_size(self) -> Tuple[float, float]:
@@ -139,9 +140,11 @@ class Timeline(Component):
         item_gap = metrics["item_gap"]
         row_gap = metrics["row_gap"]
         dot_offset_y = float(tokens["dot_offset_y"])
+        dot_border_width = float(tokens["dot_border_width"])
+        item_padding_bottom = float(tokens["item_padding_bottom"])
         # 局部坐标：line_x 即 left_margin，y 起始为 0
         line_x = left_margin
-        y = 0
+        y = 0.0
 
         title_size = int(tokens["title_font_size"])
         content_size = int(tokens["content_font_size"])
@@ -161,7 +164,19 @@ class Timeline(Component):
             dot_color = self._get_item_color(item)
 
             dot_rect = Rect(line_x - dot_r, y + dot_offset_y, dot_r * 2, dot_r * 2)
-            context.draw_ellipse(dot_rect, fill_color=dot_color)
+            if dot_border_width > 0:
+                # antd dotBorderWidth：外环取 tail 色，内芯取节点色（默认 0 不改变现状）
+                inner_r = max(0.0, dot_r - dot_border_width)
+                context.draw_ellipse(dot_rect, fill_color=border_color)
+                inner_rect = Rect(
+                    line_x - inner_r,
+                    y + dot_offset_y + dot_border_width,
+                    inner_r * 2,
+                    inner_r * 2,
+                )
+                context.draw_ellipse(inner_rect, fill_color=dot_color)
+            else:
+                context.draw_ellipse(dot_rect, fill_color=dot_color)
 
             if i < len(self._items) - 1:
                 item_h = self._get_item_height(item) + item_gap
@@ -191,4 +206,4 @@ class Timeline(Component):
                 context.draw_text(item.timestamp, time_rect, font_time, time_color)
                 y += time_size + row_gap
 
-            y += item_gap
+            y += item_gap + item_padding_bottom

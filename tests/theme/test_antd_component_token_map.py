@@ -1,6 +1,8 @@
 """antd 组件 token parity 矩阵的可执行校验（antd 6.6.8）。
 
 - 版本锁定：``ANTD_VERSION`` 与 ``antd_reference_data.ANTD_VERSION`` 一致；
+- 真实性：parity 表引用的每个 token 必须是 6.6.8 的活跃 ``ComponentToken``
+  （``COMPONENT_ACTIVE_TOKENS`` 基线，防止混入旧版 / 已废弃 / alias token）；
 - 结构：每个 antd token 只出现一次，状态合法；
 - 映射：``components.X.key`` 必须能在 ``TOKEN_META`` 找到，``alias:name``
   必须是当前主题上的 Color token；
@@ -17,6 +19,12 @@ from tiny_gui.theme import theme_manager
 from tiny_gui.ui._token_meta import TOKEN_META
 
 from .antd_component_token_map import ANTD_VERSION, COMPONENT_TOKEN_MAP, STATUSES
+from .antd_component_tokens_668 import (
+    ANTD_VERSION as TOKENS_ANTD_VERSION,
+)
+from .antd_component_tokens_668 import (
+    COMPONENT_ACTIVE_TOKENS,
+)
 from .antd_reference_data import ANTD_VERSION as REFERENCE_ANTD_VERSION
 
 _COMPONENT_TARGET = "components."
@@ -45,7 +53,12 @@ def _resolve_target(target: str) -> None:
 
 
 def test_antd_version_is_locked():
-    assert ANTD_VERSION == REFERENCE_ANTD_VERSION == "6.6.8"
+    assert ANTD_VERSION == REFERENCE_ANTD_VERSION == TOKENS_ANTD_VERSION == "6.6.8"
+
+
+def test_canonical_tokens_have_no_duplicates():
+    for component, tokens in COMPONENT_ACTIVE_TOKENS.items():
+        assert len(tokens) == len(set(tokens)), f"{component} 活跃 token 重复"
 
 
 def test_mapped_components_exist_in_token_meta():
@@ -53,9 +66,20 @@ def test_mapped_components_exist_in_token_meta():
 
 
 @pytest.mark.parametrize("component", sorted(COMPONENT_TOKEN_MAP))
+def test_mapped_tokens_are_antd_668_active_component_tokens(component):
+    """parity 表只能引用 6.6.8 真实存活的 ``ComponentToken``（禁止旧版/废弃/alias）。"""
+    assert component in COMPONENT_ACTIVE_TOKENS, f"{component} 不在 6.6.8 基线"
+    active = set(COMPONENT_ACTIVE_TOKENS[component])
+    invalid = sorted(set(COMPONENT_TOKEN_MAP[component]) - active)
+    assert not invalid, (
+        f"{component} parity 引用了 6.6.8 不存在的 ComponentToken: {invalid}"
+    )
+
+
+@pytest.mark.parametrize("component", sorted(COMPONENT_TOKEN_MAP))
 def test_tokens_are_unique_and_statuses_valid(component):
     tokens = COMPONENT_TOKEN_MAP[component]
-    assert tokens, f"{component} 没有 parity 数据"
+    assert set(tokens) <= set(COMPONENT_ACTIVE_TOKENS[component])
     for antd_token, (status, target) in tokens.items():
         assert status in STATUSES, f"{component}.{antd_token} 状态非法: {status}"
         if status in ("missing", "n/a"):
@@ -67,9 +91,9 @@ def test_tokens_are_unique_and_statuses_valid(component):
 
 @pytest.mark.parametrize("component", sorted(COMPONENT_TOKEN_MAP))
 def test_component_has_at_least_one_covered_token(component):
-    if component == "Checkbox":
-        # antd Checkbox 自身没有 ComponentToken（空对象），本仓 schema 是扩展
-        assert {status for status, _t in COMPONENT_TOKEN_MAP[component].values()} == {"n/a"}
+    if not COMPONENT_ACTIVE_TOKENS[component]:
+        # antd 6.6.8 该组件 ComponentToken 为空（如 Checkbox），本仓 schema 是扩展
+        assert COMPONENT_TOKEN_MAP[component] == {}
         return
     statuses = {status for status, _target in COMPONENT_TOKEN_MAP[component].values()}
     assert statuses & {"covered", "renamed", "derived", "partial"}, (
@@ -87,8 +111,8 @@ def test_overall_coverage_floor():
     actionable = sum(
         counter[status] for status in ("covered", "renamed", "derived", "partial")
     )
-    assert total >= 150
-    assert actionable / total >= 0.6, f"parity 覆盖率下降: {counter}"
+    assert total >= 500
+    assert actionable / total >= 0.75, f"parity 覆盖率下降: {counter}"
 
 
 def test_parity_breakdown_is_documented_shape():

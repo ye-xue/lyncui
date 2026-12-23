@@ -525,7 +525,8 @@ class Rate(FocusableMixin, Component):
         font = Font(size=star_size, weight=theme_manager.current_theme.font_weight_normal)
         # hover 星 scale(1.1) 由 _hover_scale 进度驱动（绘制期变换，围绕星中心）
         hovered_index = self._hovered_star_index() if self.enabled and not self.read_only else -1
-        hover_scale = 1.0 + (_HOVER_SCALE - 1.0) * max(
+        hover_target = float(rate_metrics(self.size)["hover_scale_percent"]) / 100.0
+        hover_scale = 1.0 + (hover_target - 1.0) * max(
             0.0, min(1.0, self._hover_scale.value)
         )
 

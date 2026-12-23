@@ -683,38 +683,61 @@ parity 数据在 [tests/theme/antd_component_token_map.py](../tests/theme/antd_c
 | `missing` | 本仓暂无对应 token |
 | `n/a` | antd token 在本仓渲染模型下不适用（CSS / DOM / 无对应能力） |
 
-**量化（antd 6.6.8，21 个组件 / 183 个代表 token）**：
+**量化（antd 6.6.8，44 个组件 / 506 个代表 token）**：
 
 | 组件 | covered | renamed | derived | partial | missing | n/a |
 |:---|---:|---:|---:|---:|---:|---:|
-| Button | 13 | 0 | 2 | 4 | 5 | 0 |
-| Input | 6 | 0 | 1 | 0 | 2 | 0 |
-| Select | 9 | 0 | 0 | 1 | 4 | 0 |
-| Table | 7 | 3 | 1 | 0 | 8 | 0 |
-| Card | 2 | 1 | 0 | 0 | 4 | 0 |
-| Menu | 7 | 0 | 1 | 1 | 3 | 0 |
-| Tabs | 11 | 1 | 0 | 0 | 1 | 0 |
-| Modal | 4 | 0 | 0 | 0 | 3 | 0 |
-| Drawer | 2 | 1 | 0 | 1 | 1 | 1 |
-| Tag | 3 | 0 | 0 | 0 | 1 | 0 |
-| Alert | 0 | 0 | 0 | 1 | 3 | 0 |
-| Steps | 0 | 1 | 1 | 1 | 2 | 0 |
-| Timeline | 3 | 1 | 0 | 0 | 1 | 0 |
-| Pagination | 4 | 1 | 0 | 0 | 3 | 0 |
-| Checkbox | 0 | 0 | 0 | 0 | 0 | 1 |
-| Progress | 2 | 1 | 1 | 0 | 1 | 0 |
-| Switch | 8 | 0 | 0 | 0 | 0 | 0 |
-| Slider | 8 | 0 | 0 | 1 | 7 | 0 |
-| Segmented | 4 | 0 | 0 | 0 | 3 | 0 |
-| Tooltip | 2 | 0 | 0 | 0 | 0 | 1 |
-| Skeleton | 4 | 2 | 0 | 0 | 0 | 0 |
-| **合计** | **99** | **12** | **7** | **10** | **52** | **3** |
+| Alert | 2 | 0 | 0 | 2 | 0 | 0 |
+| Avatar | 2 | 1 | 0 | 6 | 0 | 3 |
+| Badge | 4 | 2 | 0 | 2 | 0 | 1 |
+| Breadcrumb | 5 | 0 | 0 | 1 | 1 | 0 |
+| Button | 17 | 0 | 2 | 8 | 6 | 3 |
+| Card | 4 | 1 | 0 | 0 | 8 | 0 |
+| Cascader | 2 | 4 | 1 | 1 | 0 | 0 |
+| Checkbox | 0 | 0 | 0 | 0 | 0 | 0 |
+| Collapse | 3 | 0 | 0 | 3 | 2 | 2 |
+| DatePicker | 11 | 8 | 2 | 8 | 1 | 9 |
+| Descriptions | 6 | 1 | 1 | 0 | 2 | 0 |
+| Divider | 0 | 2 | 0 | 0 | 1 | 0 |
+| Drawer | 2 | 0 | 0 | 0 | 0 | 2 |
+| Dropdown | 0 | 1 | 0 | 0 | 0 | 1 |
+| Form | 4 | 1 | 0 | 0 | 2 | 3 |
+| Image | 3 | 1 | 0 | 0 | 0 | 2 |
+| Input | 8 | 2 | 1 | 6 | 0 | 0 |
+| InputNumber | 14 | 3 | 1 | 7 | 0 | 1 |
+| Menu | 28 | 3 | 2 | 2 | 4 | 16 |
+| Message | 1 | 0 | 0 | 1 | 0 | 1 |
+| Modal | 6 | 0 | 0 | 0 | 0 | 0 |
+| Notification | 1 | 0 | 0 | 0 | 5 | 1 |
+| Pagination | 8 | 1 | 0 | 2 | 0 | 1 |
+| Popover | 1 | 0 | 0 | 0 | 0 | 1 |
+| Progress | 3 | 1 | 2 | 0 | 0 | 0 |
+| Radio | 2 | 9 | 1 | 2 | 0 | 0 |
+| Rate | 2 | 2 | 0 | 2 | 0 | 0 |
+| Segmented | 7 | 0 | 0 | 0 | 1 | 0 |
+| Select | 14 | 1 | 0 | 4 | 4 | 1 |
+| Skeleton | 2 | 4 | 0 | 0 | 0 | 0 |
+| Slider | 14 | 4 | 0 | 0 | 0 | 0 |
+| Spin | 2 | 0 | 0 | 2 | 0 | 0 |
+| Splitter | 1 | 1 | 1 | 0 | 0 | 0 |
+| Statistic | 1 | 1 | 0 | 0 | 0 | 0 |
+| Steps | 0 | 0 | 1 | 1 | 5 | 4 |
+| Switch | 6 | 0 | 4 | 3 | 0 | 0 |
+| Table | 15 | 3 | 2 | 6 | 0 | 5 |
+| Tabs | 11 | 1 | 2 | 10 | 0 | 2 |
+| Tag | 2 | 0 | 0 | 0 | 1 | 0 |
+| Timeline | 5 | 1 | 0 | 0 | 0 | 0 |
+| Tooltip | 1 | 0 | 0 | 0 | 0 | 1 |
+| Transfer | 5 | 0 | 0 | 0 | 0 | 1 |
+| Tree | 4 | 3 | 0 | 0 | 0 | 2 |
+| TreeSelect | 4 | 3 | 0 | 0 | 0 | 0 |
+| **合计** | **233** | **65** | **23** | **79** | **43** | **63** |
 
-- 可覆盖比例（covered + renamed + derived + partial）**128 / 183 ≈ 70%**，测试锁定
-  下限 60%，防止 parity 表只增 `missing`。
-- 主要 gap：阴影 / 字重（Button）、status 颜色（Input）、选中行悬停（Table）、
-  分档 padding / font（Table / Button）、图标尺寸（Alert / Steps）、hover 色
-  （Menu / Slider / Segmented）。
+- 可覆盖比例（covered + renamed + derived + partial）**400 / 506 ≈ 79%**，测试锁定
+  下限 75%，防止 parity 表只增 `missing`。
+- 主要 gap：阴影（Button / Card）、多值 DatePicker（`multiple*`，本仓以 RangePicker
+  建模）、Menu 分组标题与 dark 模式（`dark*` 统一 `n/a`）、Table 筛选下拉 / 吸附滚动条
+  （当前无对应功能）、次要组件字号分档（`*SM` / `*LG` 由 size 档承担 → `partial`）。
 - **扩展方式**：在 `COMPONENT_TOKEN_MAP` 增加 `antd_token → (status, target)`；
   `target` 必须是 `components.<组件>.<key>`（测试会校验 `TOKEN_META`）、
   `alias:<token>` 或 `instance:<param>`；新增 antd 版本先改 `ANTD_VERSION`。

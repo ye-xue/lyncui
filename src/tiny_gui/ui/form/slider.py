@@ -519,9 +519,15 @@ class Slider(FocusableMixin, Component):
             thumb_fill = tokens["disabled_thumb"]
             thumb = thumb_idle
         else:
-            track_bg_color = tokens["rail"]
+            # antd：悬停时轨道底 / 已选轨道分别过渡到 railHoverBg / trackHoverBg
+            track_bg_color = lerp_color(tokens["rail"], tokens["rail_hover"], progress)
             # antd：已选轨道 = colorPrimaryBorder；实例 color 是用户显式覆盖，直接用于轨道
-            track_fill_color = theme_color if self.color is not None else tokens["track"]
+            base_track = tokens["track"]
+            track_fill_color = (
+                theme_color
+                if self.color is not None
+                else lerp_color(base_track, tokens["track_hover"], progress)
+            )
             # antd：handle 恒为「浅底 + 主色系描边」，hover / drag 时**放大**而非换色
             hover_size = float(tokens["thumb_size_hover"])
             thumb = thumb_idle + (hover_size - thumb_idle) * progress
@@ -571,10 +577,15 @@ class Slider(FocusableMixin, Component):
                 # 描边宽度与 handle 的 box-shadow 环同源（lineWidth + 1）
                 dot = float(tokens["dot_size"])
                 line_w = float(tokens["thumb_border_width"])
+                dot_border = (
+                    tokens["dot_active_border"]
+                    if float(value) <= self._single()
+                    else tokens["mark_dot_border"]
+                )
                 # draw_ellipse 只支持「填充 + 描边同色」，用两层椭圆等效 1px 描边
                 context.draw_ellipse(
                     Rect(x - dot / 2, mark_y, dot, dot),
-                    fill_color=tokens["mark_dot_border"],
+                    fill_color=dot_border,
                 )
                 context.draw_ellipse(
                     Rect(
@@ -601,9 +612,10 @@ class Slider(FocusableMixin, Component):
         # `outline 6px colorPrimary@0.2` 淡色外带。两者都按进度外扩，先画淡带再画实环，
         # 最后由 handle 覆盖内部形成环（绘制期属性，不触发重排）。
         if self.enabled and progress > 0.0:
+            outline_color = tokens["thumb_outline"]
             for value in values:
                 cx = self._thumb_x_for(value)
-                # 淡色外带（outline 6px @ 20%）
+                # 淡色外带（antd handleActiveOutlineColor，默认 primary @ 20%）
                 outer_radius = thumb / 2 + _RING_SPREAD * 2.0 * progress
                 context.draw_ellipse(
                     Rect(
@@ -612,7 +624,9 @@ class Slider(FocusableMixin, Component):
                         outer_radius * 2,
                         outer_radius * 2,
                     ),
-                    fill_color=theme_color.with_alpha(int(round(_RING_ALPHA * progress))),
+                    fill_color=outline_color.with_alpha(
+                        int(round(outline_color.a * progress))
+                    ),
                 )
                 # 实心环（box-shadow 0 0 0 3px colorPrimary）
                 ring_radius = thumb / 2 + _RING_SPREAD * 0.5 * progress
@@ -626,6 +640,9 @@ class Slider(FocusableMixin, Component):
                     fill_color=theme_color.with_alpha(int(round(255 * progress))),
                 )
 
+        border_width_idle = float(tokens["thumb_border_width"])
+        border_width_hover = float(tokens["thumb_border_width_hover"])
+        thumb_border_width = border_width_idle + (border_width_hover - border_width_idle) * progress
         for value in values:
             thumb_x = self._thumb_x_for(value)
             thumb_rect = Rect(thumb_x - thumb / 2, thumb_y - thumb / 2, thumb, thumb)
@@ -633,7 +650,7 @@ class Slider(FocusableMixin, Component):
                 thumb_rect,
                 fill_color=thumb_fill,
                 border_color=thumb_border,
-                border_width=float(tokens["thumb_border_width"]) if thumb_border is not None else 0,
+                border_width=thumb_border_width if thumb_border is not None else 0,
                 radius=thumb / 2,
             )
 

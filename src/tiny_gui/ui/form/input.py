@@ -2678,17 +2678,17 @@ class Input(Component):
             ring_progress = 0.0
         else:
             theme = theme_manager.current_theme
-            bg_color = tokens["bg"]
-            text_color = tokens["text"]
             hover_progress = self._hover_progress.value
             focus_progress = self._focus_progress.value
+            bg_color = lerp_color(tokens["bg"], tokens["hover_bg"], hover_progress)
+            text_color = tokens["text"]
             if self._status == ValidateStatus.ERROR:
                 # antd：error 态保持语义色，hover / focus 深化到 colorErrorHover
                 border_color = lerp_color(theme.error, theme.error_hover, max(hover_progress, focus_progress))
-                ring_color = theme.error
+                ring_color = tokens["ring_error"]
             elif self._status == ValidateStatus.WARNING:
                 border_color = lerp_color(theme.warning, theme.warning_hover, max(hover_progress, focus_progress))
-                ring_color = theme.warning
+                ring_color = tokens["ring_warning"]
             else:
                 # 边框色：normal → hover → focus 两段插值（全部走组件 token）
                 border_color = lerp_color(tokens["border"], tokens["border_hover"], hover_progress)

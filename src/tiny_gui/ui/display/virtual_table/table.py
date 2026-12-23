@@ -9,6 +9,7 @@
 
 from typing import Any, Callable, Dict, List, Mapping, Optional, Set, Tuple, Union, cast
 
+from ....core import Rect
 from ....core.events import EventType
 from ....libs.lru_cache import LruCache
 from ....platform.rendering import IGraphicsContext
@@ -943,6 +944,7 @@ class Table(
         body = self._body_clip()
         start_row, end_row = self._get_visible_row_range()
         color = self._tokens()["muted"]
+        expand_bg = self._tokens()["expand_icon_bg"]
         context.save_clip()
         context.clip_rect(clip_left, body[1], clip_right - clip_left, body[3])
         for row_idx in range(start_row, end_row + 1):
@@ -952,6 +954,16 @@ class Table(
             base_h = self._get_row_base_height(row_idx)
             cy = row_y + base_h / 2
             expanded = self._is_row_expanded_at(row_idx)
+            if expand_bg.a > 0:
+                context.draw_rectangle(
+                    Rect(
+                        caret_x0 - 2.0,
+                        cy - half_height - 2.0,
+                        icon_width + 4.0,
+                        (half_height + 2.0) * 2.0,
+                    ),
+                    fill_color=expand_bg,
+                )
             if expanded:
                 points = [
                     (caret_x0, cy - top_offset),

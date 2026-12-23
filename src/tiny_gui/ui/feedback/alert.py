@@ -394,7 +394,7 @@ class Alert(Component):
             color=colors["bg"],
             border_color=colors["border"],
             border_width=0 if self._banner else 1,
-            border_radius=0 if self._banner else theme.border_radius_lg,
+            border_radius=0 if self._banner else int(metrics["border_radius"]),
         )
         if old_root is not None and old_root in self._children:
             # 运行期重建：旧 root 走卸载（on_unmount / 绑定清理），新 root 立即挂载

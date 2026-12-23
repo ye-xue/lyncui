@@ -244,11 +244,13 @@ class _MultiValueView(Component):
             return
 
         enabled = self._select.enabled
-        text_color = tokens["chip_text"] if enabled else tokens["disabled_text"]
+        text_color = tokens["chip_text"] if enabled else tokens["chip_disabled_text"]
         for index, (display, x, y, w, h) in enumerate(self._chips):
             context.draw_rectangle(
                 Rect(x, y, w, h),
-                fill_color=tokens["chip_bg"],
+                fill_color=tokens["chip_bg"] if enabled else tokens["chip_disabled_bg"],
+                border_color=tokens["chip_border"] if enabled else tokens["chip_disabled_border"],
+                border_width=float(theme_manager.current_theme.line_width),
                 radius=int(tokens["chip_radius"]),
             )
             _, text_h = context.measure_text(display, font)
@@ -268,7 +270,7 @@ class _MultiValueView(Component):
                     radius=int(size // 2 + 2),
                 )
             if not enabled:
-                icon_color = tokens["disabled_text"]
+                icon_color = tokens["chip_disabled_text"]
             elif index == self._close_hovered:
                 icon_color = tokens["chip_icon_active"]
             else:
@@ -532,6 +534,7 @@ class _SelectOverlay(AnchoredPanel):
         item_height = select.effective_item_height
         option_metrics = select_metrics(select.size)
         option_padding_x = option_metrics["option_padding_x"]
+        option_padding_y = option_metrics["option_padding_y"]
         group_indent = option_metrics["group_indent"]
 
         if loading:
@@ -582,9 +585,19 @@ class _SelectOverlay(AnchoredPanel):
                     hovered=idx == select._hovered_index,
                     # 组内子选项左侧缩进，与组标题形成层级（标题/无分组选项保持基准内边距）
                     padding=(
-                        (option_padding_x + group_indent, 0, option_padding_x, 0)
+                        (
+                            option_padding_x + group_indent,
+                            option_padding_y,
+                            option_padding_x,
+                            option_padding_y,
+                        )
                         if opt._group_label is not None
-                        else (option_padding_x, 0, option_padding_x, 0)
+                        else (
+                            option_padding_x,
+                            option_padding_y,
+                            option_padding_x,
+                            option_padding_y,
+                        )
                     ),
                 )
                 option_widgets.append(opt_container)

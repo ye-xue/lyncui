@@ -103,6 +103,18 @@ class Spin(_LoadingBase):
         # 延迟期内不绘制指示器 / 遮罩（两种模式一致；有 child 时同样生效）
         self._delay_elapsed_flag = self.delay <= 0
 
+    @property
+    def effective_size(self) -> int:
+        """最终生效尺寸：用户值 > ``dot_size``（>0）> ``size`` 组件 token。"""
+        if self.size is not None:
+            return int(self.size)
+        tokens = resolve_component_tokens(self.token_component)
+        if self.token_component == "Spin":
+            dot = int(tokens["dot_size"])
+            if dot > 0:
+                return dot
+        return int(tokens["size"])
+
     # ==================== 遮罩不透明度 ====================
 
     @property
@@ -203,6 +215,10 @@ class Spin(_LoadingBase):
 
     def _indicator_extent(self):
         base = super()._indicator_extent()
+        if self.token_component == "Spin":
+            content_height = float(resolve_component_tokens("Spin")["content_height"])
+            if content_height > 0:
+                base = (base[0], max(base[1], content_height))
         if not self.tip:
             return base
         gap = float(loading_metrics()["gap"])

@@ -532,12 +532,12 @@ class TestRenderRowBackgroundStatePrecedence:
         assert ctx.draw_rectangle.called
         return ctx.draw_rectangle.call_args.kwargs["fill_color"]
 
-    def test_selected_beats_hover(self):
+    def test_selected_hover_uses_selected_hover_token(self):
         t = _make_table()
         t.row_selection = {"type": "checkbox"}
         t._selected_keys = {0}
         t._hovered_row = 0
-        assert self._bg_color(t, 0) == theme_manager.current_theme.primary_bg
+        assert self._bg_color(t, 0) == theme_manager.current_theme.primary_bg_hover
 
     def test_hover_uses_fill_quaternary(self):
         # antd：rowHoverBg = colorFillAlterSolid（2%）

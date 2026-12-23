@@ -62,6 +62,9 @@ class ButtonColors:
     bg_disabled: Optional[Color]
     border_disabled: Optional[Color]
     text_disabled: Optional[Color]
+    # antd 扩展 token：solid 文本色 / link 悬停底（None = 沿用状态矩阵默认）
+    solid_text_color: Optional[Color] = None
+    link_hover_bg: Optional[Color] = None
 
     def state_colors(self, state: str) -> StateColors:
         if state == "normal":
@@ -116,6 +119,9 @@ class InputColors:
     """Input 静态配色（状态色由组件按 hover / focus / disabled 进度组合）。"""
 
     bg: Color
+    hover_bg: Color
+    ring_error: Color
+    ring_warning: Color
     text: Color
     border: Color
     border_hover: Color
@@ -146,6 +152,8 @@ class CardColors:
     border_hover: Color
     disabled_bg: Color
     disabled_border: Color
+    header_bg: Color
+    actions_bg: Color
 
 
 @dataclass(frozen=True)
@@ -165,6 +173,14 @@ class TableColors:
     progress_track: Color
     muted: Color
     empty: Color
+    # antd 6.6.8 Table 扩展：排序表头 / 选中悬停 / 展开行 / 表头分隔线 / 展开图标底
+    header_sort_active_bg: Color
+    header_sort_hover_bg: Color
+    body_sort_bg: Color
+    row_selected_hover_bg: Color
+    row_expanded_bg: Color
+    header_split: Color
+    expand_icon_bg: Color
 
 
 @dataclass(frozen=True)
@@ -195,6 +211,10 @@ class SelectColors:
     chip_icon_active: Color
     chip_close_bg: Color
     chip_plus_text: Color
+    chip_border: Color
+    chip_disabled_bg: Color
+    chip_disabled_text: Color
+    chip_disabled_border: Color
 
 
 _SURFACE_ROLES = ("primary", "success", "warning", "error", "info")
@@ -428,6 +448,29 @@ def _button_matrix(
     )
 
 
+def button_palette(
+    theme: Theme,
+    color: Any,
+    variant: str = "outlined",
+    *,
+    custom_color: Optional[Color] = None,
+) -> ButtonColors:
+    """解析 Button 完整颜色矩阵（含 solid/link 扩展 token，已应用组件覆盖）。"""
+    matrix = _button_matrix(theme, color, variant, custom_color=custom_color)
+    if custom_color is None:
+        matrix = _apply_color_overrides(theme, "Button", matrix)
+    if variant == "solid" and matrix.solid_text_color is not None:
+        matrix = replace(
+            matrix,
+            text=matrix.solid_text_color,
+            text_hover=matrix.solid_text_color,
+            text_active=matrix.solid_text_color,
+        )
+    if variant == "link" and matrix.link_hover_bg is not None and matrix.link_hover_bg.a > 0:
+        matrix = replace(matrix, bg_hover=matrix.link_hover_bg)
+    return matrix
+
+
 def button_colors(
     theme: Theme,
     color: Any,
@@ -441,10 +484,7 @@ def button_colors(
     ``color`` 接受 ``ButtonColor`` / 字符串 / ``None``（default）；自定义
     ``Color`` 通过 ``custom_color`` 传入并按 AntD 色板派生。
     """
-    matrix = _button_matrix(theme, color, variant, custom_color=custom_color)
-    if custom_color is None:
-        matrix = _apply_color_overrides(theme, "Button", matrix)
-    return matrix.state_colors(state)
+    return button_palette(theme, color, variant, custom_color=custom_color).state_colors(state)
 
 
 def tag_colors(
@@ -679,6 +719,9 @@ def _default_input_colors(theme: Theme) -> InputColors:
     """Input 静态配色默认值（零视觉迁移：与迁移前组件直读 Alias 的值一致）。"""
     return InputColors(
         bg=theme.bg_container,
+        hover_bg=theme.bg_container,
+        ring_error=theme.error,
+        ring_warning=theme.warning,
         text=theme.text,
         border=theme.border,
         border_hover=surface_colors(theme).border_hover,
@@ -711,6 +754,9 @@ def _default_card_colors(theme: Theme) -> CardColors:
         border_hover=surface_colors(theme).border_hover,
         disabled_bg=theme.fill_quaternary,
         disabled_border=theme.border_disabled,
+        # antd Card：headerBg 默认 transparent；actionsBg = colorBgContainer
+        header_bg=Color(0, 0, 0, 0),
+        actions_bg=theme.bg_container,
     )
 
 
@@ -741,6 +787,13 @@ def _default_table_colors(theme: Theme) -> TableColors:
         progress_track=theme.fill_secondary,
         muted=theme.text_secondary,
         empty=theme.text_tertiary,
+        header_sort_active_bg=theme.fill_secondary,
+        header_sort_hover_bg=theme.fill_tertiary,
+        body_sort_bg=theme.fill_quaternary,
+        row_selected_hover_bg=theme.primary_bg_hover,
+        row_expanded_bg=theme.fill_quaternary,
+        header_split=theme.border_secondary,
+        expand_icon_bg=Color(0, 0, 0, 0),
     )
 
 
@@ -774,6 +827,10 @@ def _default_select_colors(theme: Theme) -> SelectColors:
         chip_icon_active=theme.text_secondary,
         chip_close_bg=theme.fill,
         chip_plus_text=theme.text_secondary,
+        chip_border=Color(0, 0, 0, 0),
+        chip_disabled_bg=theme.fill_tertiary,
+        chip_disabled_text=theme.text_disabled,
+        chip_disabled_border=theme.border_disabled,
     )
 
 
@@ -844,10 +901,19 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "item_hover_bg": "fill_secondary",
         "item_hover_color": "text",
         "horizontal_item_hover_color": "primary",
+        "horizontal_item_selected_color": "primary",
+        "sub_menu_item_selected_color": "primary",
+        "horizontal_item_hover_bg": "fill_secondary",
+        "horizontal_item_selected_bg": _transparent,
         "item_selected_bg": _surface_bg(),
+        "item_active_bg": _surface_bg(),
         "item_selected_color": "primary",
         "item_disabled_color": "text_disabled",
         "item_danger_color": "error",
+        "danger_item_hover_color": "error_hover",
+        "danger_item_selected_color": "error",
+        "danger_item_active_bg": _surface_bg("error"),
+        "danger_item_selected_bg": _surface_bg("error"),
         "item_danger_hover_bg": _surface_bg("error"),
         "divider": "border_secondary",
         "arrow": "text_tertiary",
@@ -862,6 +928,7 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "item_color": "text",
         "item_selected_color": "primary",
         "item_hover_color": "primary_hover",
+        "item_active_color": "primary_active",
         "item_disabled_color": "text_disabled",
         "close_color": "text_tertiary",
         "close_hover_color": "text",
@@ -882,6 +949,9 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "close_bg": "fill_secondary",
         "close_bg_active": "fill",
         "mask": "bg_mask",
+        # antd Modal：headerBg / footerBg 默认 transparent
+        "header_bg": _transparent,
+        "footer_bg": _transparent,
     },
     "Drawer": {
         "bg": "bg_elevated",
@@ -940,6 +1010,12 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "item_border": _transparent,
         "item_color": "text",
         "item_active_color": "primary",
+        "item_active_bg": "bg_container",
+        "item_active_color_hover": "primary_hover",
+        "item_link_bg": "bg_container",
+        "item_active_bg_disabled": "fill_tertiary",
+        # AGENTS §6 / §12：disabled 只禁交互，不覆盖活跃页 primary 语义色
+        "item_active_color_disabled": "primary",
         "item_hover_color": "primary",
         "item_disabled_color": "text_disabled",
         "total_color": "text_secondary",
@@ -953,6 +1029,7 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "disabled_text": "text_disabled",
         "arrow": "text_tertiary",
         "hover_bg": "fill_tertiary",
+        "hover_color": "text",
         "selected_bg": _surface_bg(),
         "check_border": "border",
         "check_border_disabled": "border_disabled",
@@ -1024,9 +1101,38 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "preview_operation_bg": _preview_operation_bg,
         "preview_operation_bg_hover": _preview_operation_bg_hover,
         "preview_operation_color": "text_light_solid",
+        # antd previewOperationHoverColor = colorTextLightSolid @ 85%
+        "preview_operation_hover_color": lambda theme: theme.text_light_solid.with_alpha(217),
         "preview_operation_color_disabled": _preview_operation_color_disabled,
     },
     "Fullscreen": {"bg": "bg_layout"},
+    # antd InputNumber handler：handleBg=colorBgContainer、handleActiveBg=colorFillAlter、
+    # filledHandleBg≈colorFillSecondary、hover 箭头=colorPrimary、分隔线=colorBorder
+    "InputNumber": {
+        "handle_bg": "bg_container",
+        "handle_active_bg": "fill_tertiary",
+        "handle_hover_color": "primary",
+        "handle_border_color": "border",
+    },
+    # antd FormItem：labelColor=colorTextHeading、labelRequiredMarkColor=colorError
+    "FormItem": {
+        "label_color": "text",
+        "required_mark_color": "error",
+    },
+    # antd Descriptions：labelColor=colorTextTertiary、title/content=colorText
+    "Descriptions": {
+        "label_color": "text_tertiary",
+        "content_color": "text",
+        "title_color": "text",
+        "label_bg": "fill_quaternary",
+    },
+    # antd DatePicker 单元格状态色（Calendar 面板消费）
+    "Calendar": {
+        "cell_hover_bg": "fill_tertiary",
+        "cell_active_with_range_bg": _surface_bg(),
+        "cell_hover_with_range_bg": _surface_bg(),
+        "cell_bg_disabled": _transparent,
+    },
     # ==================== Phase 3：剩余组件（原先只有实例参数入口） ====================
     "Svg": {"color": "text"},
     "Spin": {"color": "primary", "mask": "bg_mask"},
@@ -1065,6 +1171,7 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "panel_bg": "bg_elevated",
         "panel_divider": "border_secondary",
         "option_text": "text",
+        "option_selected_color": "text",
         "option_disabled_text": "text_disabled",
         "option_selected_bg": _surface_bg(),
         "option_hover_bg": "fill_tertiary",
@@ -1108,6 +1215,7 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "button_text": "text",
         "button_checked_bg": "primary",
         "button_checked_bg_active": _surface_active(),
+        "button_solid_hover_bg": _surface_hover(),
         "button_checked_text": "white",
         "button_disabled_bg": "fill_tertiary",
         "button_disabled_checked_bg": "fill_secondary",
@@ -1120,6 +1228,8 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "track_checked": "primary",
         "track_checked_hover": _surface_hover(),
         "thumb": "white",
+        # antd handleShadow 的投影色（复用主题 light 阴影色；blur/offset 仍走主题阴影令牌）
+        "handle_shadow": "shadow_light_color",
         "inner_text": "white",
         "loading_icon": "text_tertiary",
         "label": "text",
@@ -1129,8 +1239,13 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "rail": "fill_tertiary",
         # antd：trackBg = colorPrimaryBorder（不是主色本身）
         "track": "primary_border",
+        # antd：railHoverBg = colorFillSecondary、trackHoverBg = colorPrimaryBorderHover
+        "rail_hover": "fill_secondary",
+        "track_hover": "primary_border_hover",
         # 组件强调色（handle 激活 / 光圈）；antd handleActiveColor = colorPrimary
         "accent": "primary",
+        # antd handleActiveOutlineColor = colorPrimary @ 20%
+        "thumb_outline": lambda theme: theme.primary.with_alpha(51),
         # antd：handle 为 colorBgElevated 底 + `0 0 0 2px handleColor(colorPrimaryBorder)`；
         # hover/active 时 `0 0 0 3px colorPrimary` + `outline 6px colorPrimary@0.2`
         "thumb_bg": "bg_elevated",
@@ -1139,6 +1254,8 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "mark_label": "text_tertiary",
         "mark_dot": "bg_elevated",
         "mark_dot_border": "border_secondary",
+        # antd dotActiveBorderColor = colorPrimaryBorder
+        "dot_active_border": "primary_border",
         "value_text": "text",
         "disabled_rail": "fill_tertiary",
         "disabled_track": "fill_tertiary",
@@ -1175,6 +1292,8 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "arrow": "text_tertiary",
         # antd：border = colorBorder（不是 colorBorderSecondary）
         "border": "border",
+        # antd：contentBg = colorBgContainer
+        "content_bg": "bg_container",
     },
     "Divider": {"line": "border_secondary", "title": "text"},
     "Carousel": {
@@ -1272,6 +1391,7 @@ __all__ = [
     "TableColors",
     "SelectColors",
     "COLOR_SCHEMAS",
+    "button_palette",
     "button_colors",
     "tag_colors",
     "tag_close_hover_bg",

@@ -250,6 +250,11 @@ def test_color_schemas_cover_component_fields():
         "SimpleLoading",
         "DotLoading",
         "ModalMask",
+        # antd 对齐补充：FormItem / Descriptions / InputNumber 颜色 token
+        "FormItem",
+        "Descriptions",
+        "InputNumber",
+        "Calendar",
     }
     assert set(COLOR_SCHEMAS) == phase1 | phase2 | phase3
     assert set(COLOR_SCHEMAS["Button"]) == {f.name for f in fields(ButtonColors)}

@@ -14,7 +14,7 @@ from ...platform.rendering import IGraphicsContext
 from ...platform.window import CursorType
 from ...theme import theme_manager
 from .._hit_area import contains_hit, expand_hit_rect
-from .._metrics import input_number_metrics
+from .._metrics import input_number_metrics, resolve_component_tokens
 from ..core import BoxConstraints, Component
 from ..enums import ComponentSize, InputVariant, ValidateStatus
 from ..layouts import Row, SizedBox
@@ -593,7 +593,8 @@ class InputNumber(Component):
     # ==================== 布局 / 渲染 ====================
 
     def get_preferred_size(self) -> Tuple[float, float]:
-        return (160.0, float(self._input.effective_height))
+        width = float(resolve_component_tokens("InputNumber", self._input.size)["control_width"])
+        return (width, float(self._input.effective_height))
 
     def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
         pref_w, pref_h = self.get_preferred_size()
@@ -618,29 +619,38 @@ class InputNumber(Component):
             context.set_opacity(progress)
         try:
             t = theme_manager.current_theme
+            tokens = resolve_component_tokens("InputNumber", self._input.size)
+            metrics = input_number_metrics()
             x, y, w, h = self._stepper_rects()[0]
             wrap_w = max(0.0, self.width - x - 1)  # 右侧留出 1px 边框
             wrap_h = max(0.0, self.height - 2)
             if self.variant != InputVariant.BORDERLESS:
-                # antd：handler-wrap 背景 colorBgContainer + 左侧竖线与上下分隔线 colorBorder
+                # antd：handler-wrap 背景 handleBg
+                # + 左侧竖线与上下分隔线 handleBorderColor
+                wrap_bg = tokens["handle_bg"]
                 context.draw_rectangle(
                     Rect(x, y, wrap_w, wrap_h),
-                    fill_color=t.bg_container,
+                    fill_color=wrap_bg,
                     radius=max(0.0, self._input.border_radius - 1),
                 )
-                context.draw_line(x, y, x, y + wrap_h, t.border, 1)
-                context.draw_line(x, y + wrap_h / 2, x + wrap_w, y + wrap_h / 2, t.border, 1)
+                border_color = tokens["handle_border_color"]
+                context.draw_line(x, y, x, y + wrap_h, border_color, 1)
+                context.draw_line(x, y + wrap_h / 2, x + wrap_w, y + wrap_h / 2, border_color, 1)
+            half = float(metrics["handle_font_size"]) / 2
             for index, (rx, ry, rw, rh) in enumerate(self._stepper_rects()):
                 enabled = self._can_step(1 if index == 0 else -1)
+                if index == self._stepper_hovered and enabled:
+                    context.draw_rectangle(
+                        Rect(rx, ry, rw, rh), fill_color=tokens["handle_active_bg"]
+                    )
                 if not enabled:
                     color = t.text_disabled
                 elif index == self._stepper_hovered:
-                    color = t.primary  # antd：handler 悬停时箭头转主色
+                    color = tokens["handle_hover_color"]
                 else:
                     color = t.text_tertiary
                 cx = rx + rw / 2
                 cy = ry + rh / 2
-                half = 4.0
                 if index == 0:
                     points = [(cx - half, cy + 2), (cx + half, cy + 2), (cx, cy - 2)]
                 else:

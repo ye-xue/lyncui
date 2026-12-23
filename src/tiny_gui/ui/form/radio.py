@@ -555,7 +555,8 @@ class Radio(FocusableMixin, Component):
     def get_preferred_size(self) -> Tuple[float, float]:
         fs = self.effective_font_size
         if self._effective_button():
-            return (self._label_width(fs) + 24, float(max(fs + 12, 28)))
+            pad_x = int(radio_metrics(self._resolve_size())["button_padding_x"])
+            return (self._label_width(fs) + pad_x * 2, float(max(fs + 12, 28)))
         dot = self.effective_dot_size
         label_gap = radio_metrics(self._resolve_size())["label_gap"]
         h: float = max(dot, fs + 4)
@@ -597,7 +598,12 @@ class Radio(FocusableMixin, Component):
                 text_color = tokens["button_disabled_text"]
             elif self.checked:
                 if solid:
-                    bg = active_color if self._pressed else color
+                    if self._pressed:
+                        bg = active_color
+                    elif self._hovered and not has_custom:
+                        bg = tokens["button_solid_hover_bg"]
+                    else:
+                        bg = color
                     border = bg
                     text_color = tokens["button_checked_text"]
                 else:

@@ -59,6 +59,8 @@ _BADGE_BASELINE = {
     # antd Badge textFontWeight = 'normal'(400)
     "font_weight": 400,
     "padding": 4,
+    # antd Badge statusSize
+    "status_size": 6,
 }
 _EMPTY_BASELINE = {
     "icon_size": 100,
@@ -153,6 +155,7 @@ class TestNonCompactBaseline:
             "border_radius",
             "text_weight",
             "font_size",
+            "icon_font_size",
         }
         assert avatar_metrics(_SMALL)["border_radius"] == 4
         assert avatar_metrics(_MEDIUM)["border_radius"] == 6

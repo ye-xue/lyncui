@@ -86,6 +86,12 @@ class _PopoverBubble(_AnchoredBubbleBase):
                 ),
             )
             width = min(max(1.0, natural + padding_h * 2), max_width)
+            if popover.title:
+                # antd titleMinWidth 仅作用于内容驱动宽度（max-content），
+                # 显式 width 覆盖保持优先
+                title_min_width = float(padding["title_min_width"])
+                if title_min_width > 0.0:
+                    width = min(max(width, title_min_width), max_width)
         title_h = (
             title_font_size + padding["title_gap"] + padding["divider_gap"]
             if popover.title

@@ -31,7 +31,9 @@ _LOADING_ICON_LINE_WIDTH = 1
 _SHADOW_LAYERS = 4
 
 
-def _paint_thumb_shadow(context: IGraphicsContext, thumb: Rect) -> None:
+def _paint_thumb_shadow(
+    context: IGraphicsContext, thumb: Rect, color: Optional[Color] = None
+) -> None:
     """绘制开关拇指投影（圆形同心椭圆近似，同档成组取 ``light`` 阴影色）。
 
     antd 的 ``handleShadow`` 是 ``0 2px 4px 0 rgba(0,35,11,.2)``；渲染接口
@@ -39,7 +41,8 @@ def _paint_thumb_shadow(context: IGraphicsContext, thumb: Rect) -> None:
     打乱轨道 / 滑块的绘制顺序（分层渲染仍按组件整体脏区归因）。
     """
     theme = theme_manager.current_theme
-    color = theme.shadow_light_color
+    if color is None:
+        color = theme.shadow_light_color
     if color.a <= 0:
         return
     blur = max(0.0, float(theme.shadow_light_blur))
@@ -358,6 +361,9 @@ class Switch(FocusableMixin, Component):
     def _estimate_text_width(self, text: str, font_size: int) -> float:
         return estimate_text_width(text, font_size)
 
+    def _track_padding(self) -> float:
+        return float(resolve_component_tokens("Switch", self.size)["track_padding"])
+
     def _calculate_inner_text_switch_width(self) -> float:
         if not self.checked_children and not self.un_checked_children:
             return 0
@@ -367,8 +373,7 @@ class Switch(FocusableMixin, Component):
         text_w = self._estimate_text_width(max_text, inner_font_size)
 
         thumb = self.effective_thumb_size
-        sh = self.effective_height
-        padding = (sh - thumb) / 2
+        padding = self._track_padding()
         min_sw = padding * 2 + thumb + text_w + 8
         return min_sw
 
@@ -412,7 +417,7 @@ class Switch(FocusableMixin, Component):
         sh = self.effective_height
         thumb = self.effective_thumb_size
         icon_size = self._loading_icon_size
-        padding = (sh - thumb) / 2
+        padding = self._track_padding()
         track_y = (self.height - sh) / 2
         thumb_x = (sw - thumb - padding) if self.checked else padding
         icon.layout(BoxConstraints.tight(icon_size, icon_size))
@@ -467,7 +472,7 @@ class Switch(FocusableMixin, Component):
             radius=sh / 2,
         )
 
-        padding = (sh - thumb) / 2
+        padding = self._track_padding()
         # thumb 平移：绘制期按进度插值（0.2s ease-in-out），动画帧不重排
         thumb_x = padding + (sw - thumb - padding * 2) * self._position.value
         thumb_y = track_y + padding
@@ -483,7 +488,7 @@ class Switch(FocusableMixin, Component):
         thumb_rect = Rect(thumb_x, thumb_y, thumb_w, thumb)
         # antd `handleShadow`（`0 2px 4px 0` 深绿 20%）：拇指投影按 light 档成组取色，
         # 用同心椭圆近似（圆形手柄不用矩形阴影，避免与轨道/滑块绘制序混淆）。
-        _paint_thumb_shadow(context, thumb_rect)
+        _paint_thumb_shadow(context, thumb_rect, tokens["handle_shadow"])
         context.draw_rectangle(
             thumb_rect,
             fill_color=thumb_fill,

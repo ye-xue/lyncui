@@ -698,7 +698,7 @@ class Button(FocusableMixin, Component):
         with self.measure_context() as mctx:
             if mctx:
                 try:
-                    font = Font(size=font_size, weight=theme_manager.current_theme.font_weight_normal)
+                    font = Font(size=font_size, weight=int(button_tokens(self._size)["font_weight"]))
                     measured_width, measured_height = mctx.measure_text(text_str, font)
                     return (int(measured_width), int(measured_height))
                 except Exception:
@@ -766,7 +766,9 @@ class Button(FocusableMixin, Component):
             return (0, 0)
         raw_size = getattr(icon, "size", None)
         if not isinstance(raw_size, (int, float)):
-            raw_size = self.effective_font_size
+            # antd onlyIconSize 默认 inherit（0 = 继承字号），可覆盖为固定图标尺寸
+            only_icon = int(button_tokens(self._size)["only_icon_size"])
+            raw_size = only_icon if only_icon > 0 else self.effective_font_size
         size = max(0, int(raw_size))
         return (size, size)
 
@@ -842,7 +844,7 @@ class Button(FocusableMixin, Component):
         # 绘制文本（尺寸来自布局缓存；未经过布局时用估算，render 不做平台测量）
         text_str = str(self.text)
         font_size = self.effective_font_size
-        font = Font(size=font_size, weight=theme_manager.current_theme.font_weight_normal)
+        font = Font(size=font_size, weight=int(button_tokens(self._size)["font_weight"]))
 
         if self._text_size is not None:
             text_width, text_height = self._text_size

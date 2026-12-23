@@ -7,10 +7,10 @@
 
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
-from ...core import Rect
+from ...core import Color, Rect
 from ...platform.rendering import IGraphicsContext
 from ...theme import theme_manager
-from .._metrics import descriptions_metrics
+from .._metrics import descriptions_metrics, resolve_component_tokens
 from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
 from ..enums import ComponentSize, DescriptionsLayout
@@ -146,7 +146,7 @@ class Descriptions(Component):
         self._owned: List[Text] = []
         self._user_children: List[Component] = []
         self._extra_child: Optional[Component] = None
-        self._bands: List[Tuple[float, float, float, float, str]] = []
+        self._bands: List[Tuple[float, float, float, float, Color]] = []
         self._cell_rects: List[Tuple[float, float, float, float]] = []
         self._filler_rects: List[Tuple[float, float, float, float]] = []
 
@@ -302,13 +302,16 @@ class Descriptions(Component):
         self, value: str, kind: str, styles: Tuple[Optional[Dict[str, Any]], ...]
     ) -> Text:
         metrics = descriptions_metrics(self._size)
+        tokens = resolve_component_tokens("Descriptions", self._size)
+        color_key = "label_color" if kind == "label" else "content_color"
         kwargs: Dict[str, Any] = {
             "wrap": True,
             "font_size": metrics[_FONT_SIZE_KEYS[kind]],
+            "color": tokens[color_key],
         }
         if kind == "label":
-            # antd：labelColor = colorTextTertiary
-            kwargs["type"] = "tertiary"
+            # 保留语义 type 标注（颜色仍由 label_color token 决定）
+            kwargs["type"] = "secondary"
         for style in styles:
             if style:
                 kwargs.update(style)
@@ -410,8 +413,12 @@ class Descriptions(Component):
                     self._managed.remove(widget)
             return
         if self._title_text is None:
+            tokens = resolve_component_tokens("Descriptions", self._size)
             self._title_text = Text(
-                text=self._title, font_size=metrics["title_font_size"], strong=True
+                text=self._title,
+                font_size=metrics["title_font_size"],
+                color=tokens["title_color"],
+                strong=True,
             )
             self._texts.append((self._title_text, "title"))
             self._owned.append(self._title_text)
@@ -492,15 +499,17 @@ class Descriptions(Component):
             return (0.0, 0.0)
 
         metrics = descriptions_metrics(self._size)
+        tokens = resolve_component_tokens("Descriptions", self._size)
         pad_h = float(metrics["padding_h"])
         pad_v = float(metrics["padding_v"])
         label_gap = float(metrics["label_gap"])
         row_gap = float(metrics["row_gap"])
+        title_margin_bottom = float(tokens["title_margin_bottom"])
 
         cols = self._effective_column()
         horizontal = self.layout_mode == DescriptionsLayout.HORIZONTAL
         theme = theme_manager.current_theme
-        vertical_gap = float(theme.spacing_xxs)
+        vertical_gap = float(tokens["item_padding_bottom"])
 
         # 宽度：每个单元格「标签 + 间距 + 内容」按跨度折算到单列，取最宽者
         max_cell_w = 0.0
@@ -522,7 +531,7 @@ class Descriptions(Component):
         header_h = max(title_h, extra_h)
         height = header_h
         if header_h > 0 and self._cells:
-            height += float(theme.spacing_md)
+            height += title_margin_bottom
 
         cells_by_key = {cell["item"].key: cell for cell in self._cells}
         rows = self._group_rows(cols)
@@ -548,6 +557,9 @@ class Descriptions(Component):
     def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
         t = theme_manager.current_theme
         metrics = descriptions_metrics(self._size)
+        tokens = resolve_component_tokens("Descriptions", self._size)
+        title_margin_bottom = float(tokens["title_margin_bottom"])
+        item_padding_bottom = float(tokens["item_padding_bottom"])
         pad_v = float(metrics["padding_v"])
         pad_h = float(metrics["padding_h"])
         label_gap = float(metrics["label_gap"])
@@ -597,7 +609,7 @@ class Descriptions(Component):
                 )
             y += header_h
             if self._cells:
-                y += float(t.spacing_md)
+                y += title_margin_bottom
 
         # ---- 行分组与列标签宽度（horizontal）----
         rows = self._group_rows(cols)
@@ -624,7 +636,7 @@ class Descriptions(Component):
             row_h = 0.0
             placed: List[Tuple[Component, float, float, float, float]] = []
             row_cells: List[Tuple[float, float]] = []
-            row_bands: List[Tuple[float, float, float, str]] = []
+            row_bands: List[Tuple[float, float, float, Any]] = []
             for item, col_start, span in row:
                 cell = items_by_key[item.key]
                 cell_x = col_start * col_w
@@ -656,7 +668,7 @@ class Descriptions(Component):
                             (content, cell_x + content_x, row_y + pad_v, content_avail, content_h)
                         )
                     if self.bordered:
-                        row_bands.append((cell_x, pad_h + label_w + label_gap, 0.0, "fill_quaternary"))
+                        row_bands.append((cell_x, pad_h + label_w + label_gap, 0.0, tokens["label_bg"]))
                 else:
                     inner_w = max(1.0, cell_w - 2 * pad_h)
                     label_h = 0.0
@@ -665,7 +677,7 @@ class Descriptions(Component):
                     content_h = 0.0
                     if content is not None:
                         _, content_h = content.layout(BoxConstraints(0, inner_w, 0, float("inf")))
-                    gap = float(t.spacing_xxs) if (label is not None and content is not None) else 0.0
+                    gap = item_padding_bottom if (label is not None and content is not None) else 0.0
                     cell_h = 2 * pad_v + label_h + gap + content_h
                     if label is not None:
                         placed.append((label, cell_x + pad_h, row_y + pad_v, inner_w, label_h))
@@ -682,7 +694,7 @@ class Descriptions(Component):
                     if self.bordered and label is not None:
                         # 标签带只覆盖标签区，下边界停在内容起始位置，避免压住内容文字
                         row_bands.append(
-                            (cell_x, cell_w, pad_v + label_h + gap, "fill_quaternary")
+                            (cell_x, cell_w, pad_v + label_h + gap, tokens["label_bg"])
                         )
 
                 row_h = max(row_h, cell_h)
@@ -728,8 +740,8 @@ class Descriptions(Component):
                         border_width=theme_manager.current_theme.line_width,
                         radius=float(t.border_radius_lg),
                     )
-                for x, y, w, h, token in self._bands:
-                    context.draw_rectangle(Rect(x, y, w, h), fill_color=getattr(t, token))
+                for x, y, w, h, band_color in self._bands:
+                    context.draw_rectangle(Rect(x, y, w, h), fill_color=band_color)
 
             if self._title_text is not None:
                 self._title_text.paint(context)

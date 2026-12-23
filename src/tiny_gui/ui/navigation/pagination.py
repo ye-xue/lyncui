@@ -1038,14 +1038,20 @@ class Pagination(FocusableMixin, Component):
             )
 
             if is_active:
-                # EP 语义：激活 = 文字主色 + 加粗，无实底；
+                # antd：激活项用 itemActiveBg / itemActiveColor（悬停转 itemActiveColorHover）；
                 # disabled 只禁交互、不覆盖语义色（F-NAV-24 / AGENTS §6）
-                bg_color = tokens["item_bg"]
-                text_color = primary_color
+                bg_color = (
+                    tokens["item_active_bg_disabled"] if is_disabled else tokens["item_active_bg"]
+                )
+                if is_disabled:
+                    text_color = tokens["item_active_color_disabled"]
+                elif is_hovered:
+                    text_color = tokens["item_active_color_hover"]
+                else:
+                    text_color = primary_color
                 btn_font = active_font
             elif is_hovered and not is_disabled:
-                # EP 语义：悬停 = 文字主色，无背景/边框变化
-                bg_color = tokens["item_bg"]
+                bg_color = tokens["item_link_bg"]
                 text_color = tokens["item_hover_color"]
                 btn_font = font
             elif is_disabled:

@@ -1095,7 +1095,13 @@ class Tree(FocusableMixin, Component):
 
             text_x = wrapper.x + content_pad_x
             label_color = (
-                primary_color if node.key in self._selected_keys else (disabled_color if node.disabled else text_color)
+                primary_color
+                if node.key in self._selected_keys
+                else (
+                    disabled_color
+                    if node.disabled
+                    else (tokens["hover_color"] if node == self._hovered_node else text_color)
+                )
             )
             text_y = row_y + (self.effective_row_height - text_height) / 2.0
             label_rect = Rect(text_x, text_y, max(0.0, wrapper.width - content_pad_x * 2.0), text_height)
