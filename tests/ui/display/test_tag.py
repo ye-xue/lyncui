@@ -109,7 +109,7 @@ class TestTagVariants:
         colors = t._get_colors()
         theme = theme_manager.current_theme
         assert colors["bg"] == theme.primary
-        assert colors["text"] == theme.white
+        assert colors["text"] == theme.text_light_solid
 
     def test_custom_color_filled_uses_antd_palette(self):
         c = Color.from_hex("#123456")
@@ -126,7 +126,7 @@ class TestTagVariants:
         """修复：自定义 color 的实底标签文字必须是白色，不能被基色覆盖。"""
         t = Tag(text="x", color=Color.from_hex("#123456"), variant="solid")
         colors = t._get_colors()
-        assert colors["text"] == theme_manager.current_theme.white
+        assert colors["text"] == theme_manager.current_theme.text_light_solid
 
     def test_close_hover_bg(self):
         theme = theme_manager.current_theme

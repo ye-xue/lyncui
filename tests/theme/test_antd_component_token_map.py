@@ -158,10 +158,10 @@ def test_representative_sample_scope_and_floor():
         counter[status] for status in ("covered", "renamed", "derived", "partial")
     )
     assert total == 506
-    # InputNumber / DatePicker 新增 4 个独立 hoverBg/activeBg 行为覆盖。
-    assert actionable == 400, f"代表样本映射进度未同步: {counter}"
+    # InputNumber / DatePicker 独立 host colors、Tag.solidTextColor（可覆盖映射 401）。
+    assert actionable == 401, f"代表样本映射进度未同步: {counter}"
     assert counter == Counter({
-        "covered": 208, "partial": 112, "renamed": 63, "n/a": 63, "missing": 43, "derived": 17,
+        "covered": 209, "partial": 112, "renamed": 63, "n/a": 63, "missing": 42, "derived": 17,
     }), counter
 
 
@@ -225,7 +225,7 @@ def test_deprecated_compat_members_are_excluded_from_active_map():
 def test_representative_map_remains_bounded_to_selected_samples():
     """完整性由生成清单覆盖；代表表无义务把所有活跃 token 标为 covered。"""
     covered = sum(1 for tokens in COMPONENT_TOKEN_MAP.values() for status, _ in tokens.values() if status == "covered")
-    assert covered == 208
+    assert covered == 209
     assert covered < sum(len(v) for v in COMPONENT_ACTIVE_TOKENS.values())
 
 

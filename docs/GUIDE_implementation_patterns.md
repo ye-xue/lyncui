@@ -701,6 +701,7 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
   通过 Input 协作入口渲染但不被 `components["Input"]` 污染。其余继承的边框、字号、padding 等
   仍保持 partial/missing，不借默认值宣称完整覆盖。Calendar 本身在 antd 6.6.8 有独立 `ComponentToken`，映射中的日期单元格字段通过 `Calendar.*` 进入对应日期的
   日历/日期选择器绘制；状态记为 `renamed`（窗口键名不同），未把 Calendar 整个组件计作已覆盖。
+- **Tag 实底文字色独立**：`Tag.solid_text_color` 默认取 `Theme.text_light_solid`，独立于 `text`；solid 与选中态实底文字由角色 token 控制，`None` 恢复 light-solid，非 solid 不受影响。
 - **Switch 的 `handleShadow` 是部分覆盖**：本仓 `handle_shadow` 只控制 `handleShadow` 的投影颜色，
   模糊 / 纵向偏移仍取主题 `shadow_light_*` 阴影令牌，不能替代完整 CSS `box-shadow` 字符串，标为 `partial`。
 - **可选颜色覆盖**：`None` 表示恢复对应字段的派生默认；对所有颜色组件覆盖 key 契约一致，校验器允许 `None`、
@@ -751,21 +752,21 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 | Switch | 5 | 0 | 4 | 4 | 0 | 0 |
 | Table | 13 | 3 | 0 | 10 | 0 | 5 |
 | Tabs | 10 | 0 | 1 | 13 | 0 | 2 |
-| Tag | 2 | 0 | 0 | 0 | 1 | 0 |
+| Tag | 3 | 0 | 0 | 0 | 0 | 0 |
 | Timeline | 3 | 0 | 0 | 3 | 0 | 0 |
 | Tooltip | 1 | 0 | 0 | 0 | 0 | 1 |
 | Transfer | 5 | 0 | 0 | 0 | 0 | 1 |
 | Tree | 4 | 2 | 0 | 1 | 0 | 2 |
 | TreeSelect | 0 | 0 | 0 | 7 | 0 | 0 |
-| **合计** | **208** | **63** | **17** | **112** | **43** | **63** |
+| **合计** | **209** | **63** | **17** | **112** | **42** | **63** |
 
-- `covered + renamed + derived + partial = 400 / 506 ≈ 79%` 只描述**所选代表样本**中已登记了某种映射路径的比例；
+- `covered + renamed + derived + partial = 401 / 506 ≈ 79%` 只描述**所选代表样本**中已登记了某种映射路径的比例；
   它不表示其余官方活跃 token 已覆盖，也不表示全部 `covered` 都经过完整语义审计。测试锁定样本数 506、
-  可覆盖映射 400 及稳定性计数，防止把映射退化成 `missing`；同时单独校验 69 / 585 的未标 deprecated 声明基线。
+  可覆盖映射 401 及稳定性计数，防止把映射退化成 `missing`；同时单独校验 69 / 585 的未标 deprecated 声明基线。
   完整基线与代表样本的未评估字段差分属于未纳入评估，而不是 covered。降级不改变可覆盖映射总数，不能借降级表示完成率提升。
 - 已知缺口举例：Button/Card 阴影、多值 DatePicker、Menu 分组标题与 dark 模式、Table 筛选下拉与吸附滚动条、
   多档变体仅在代表样本里选主档统计（`*SM / *LG` 多标 `partial`）。
-- `tests/theme/test_component_override_behavior.py` 的 `COVERED_REGRESSION_INDEX` 显式绑定当前 208 个 `covered` 到具体行为用例；
+- `tests/theme/test_component_override_behavior.py` 的 `COVERED_REGRESSION_INDEX` 显式绑定当前 209 个 `covered` 到具体行为用例；
   `test_every_covered_mapping_has_a_registered_behavior_regression` 校验无遗漏、无过期绑定、测试函数存在且包含绘制 / 布局 / 边界调用。
   这只是“有行为回归登记”的门槛，不代替逐项语义审计，也不代表其余 partial/missing 已实现。
   注意：部分登记的行为测试是针对性绘制/测量探针，不保证覆盖 antd token 的全部子项（例如多层状态、全路径、跨主题边界）；partial/missing 仍保持保守分类。

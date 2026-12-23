@@ -211,7 +211,7 @@ def _expected_tag_colors(
     transparent = Color(0, 0, 0, 0)
     if custom is None and color in (None, "default"):
         if variant == "solid":
-            return {"bg": theme.fill, "border": theme.fill, "text": theme.white}
+            return {"bg": theme.fill, "border": theme.fill, "text": theme.text_light_solid}
         if variant == "outlined":
             # antd 中性 outlined：defaultBg(fill_tertiary) + colorBorder
             return {"bg": theme.fill_tertiary, "border": theme.border, "text": theme.text}
@@ -234,7 +234,7 @@ def _expected_tag_colors(
         }
 
     if variant == "solid":
-        return {"bg": base, "border": base, "text": theme.white}
+        return {"bg": base, "border": base, "text": theme.text_light_solid}
     if variant == "outlined":
         # 语义色 outlined：色板 1 档底 + X3 边框
         return {"bg": variants["bg"], "border": variants["border"], "text": base}

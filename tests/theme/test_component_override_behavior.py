@@ -24,6 +24,7 @@ from tiny_gui.ui import (
     InputNumber,
     Rate,
     Switch,
+    Tag,
     Timeline,
 )
 from tiny_gui.ui._component_tokens import button_colors
@@ -227,6 +228,7 @@ COVERED_REGRESSION_INDEX: Dict[str, str] = {
     "Tabs.cardGutter": "tests/theme/test_component_override_behavior.py::test_tabs_covered_tokens",
     "Tag.defaultBg": "tests/theme/test_component_override_behavior.py::test_tag_default_colors",
     "Tag.defaultColor": "tests/theme/test_component_override_behavior.py::test_tag_default_colors",
+    "Tag.solidTextColor": "tests/theme/test_component_override_behavior.py::test_tag_solid_text_roles_and_theme_switch",
     "Timeline.tailColor": "tests/theme/test_component_override_behavior.py::test_timeline_tail_and_dot_colors_and_dot_offset_draw",
     "Timeline.tailWidth": "tests/theme/test_component_override_behavior.py::test_timeline_tail_and_dot_colors_and_dot_offset_draw",
     "Timeline.dotBorderWidth": "tests/theme/test_component_override_behavior.py::test_timeline_tail_and_dot_colors_and_dot_offset_draw",
@@ -263,7 +265,7 @@ def validate_covered_regression_index(
     assert set(index) == expected, (
         f"unbound covered: {sorted(expected - set(index))}; stale bindings: {sorted(set(index) - expected)}"
     )
-    assert len(index) == len(expected) == 208
+    assert len(index) == len(expected) == 209
     root = Path(__file__).resolve().parents[2]
     cache: Dict[str, ast.Module] = {}
     for key, node in index.items():
@@ -1810,3 +1812,44 @@ def test_independent_form_control_state_backgrounds_priority_theme_and_none(swit
     widget.render(ctx)
     assert any(c.get("fill") == Color.from_hex("#112233") for c in ctx.calls if c["method"] == "draw_rectangle")
     assert own.bg_container != Color.from_hex("#010203")
+
+def test_tag_solid_text_roles_and_theme_switch(switch_theme):
+    from tiny_gui.ui.motion import set_motion_tier
+
+    set_motion_tier("off")
+    first = switch_theme(
+        {"Tag": {"solid_text_color": "#112233", "text": "#445566", "bg": "#778899"}},
+        token_overrides={"white": "#ABCDEF", "text_light_solid": "#010203"},
+    )
+    for color, expected in (("primary", "#112233"), ("danger", "#112233"), ("success", "#112233"), (None, "#112233")):
+        tag = Tag(text="T", color=color, variant="solid")
+        tag.layout(BoxConstraints.loose(250, 100))
+        label = next(c for c in _draw(tag).calls if c["method"] == "draw_text" and c.get("text") == "T")
+        assert label["color"] == _fill(first, expected)
+    # Default neutral solid and semantic solid both use light-solid when no role override exists.
+    plain = switch_theme({}, token_overrides={"white": "#ABCDEF", "text_light_solid": "#010203"})
+    for color in ("primary", "danger", "success", "warning", "info", None):
+        tag = Tag(text="T", color=color, variant="solid")
+        tag.layout(BoxConstraints.loose(250, 100))
+        label = next(c for c in _draw(tag).calls if c["method"] == "draw_text" and c.get("text") == "T")
+        assert label["color"] == _fill(plain, "#010203")
+    # Non-solid variants keep their independent text role.
+    outlined = Tag(text="T", color="primary", variant="outlined")
+    outlined.layout(BoxConstraints.loose(250, 100))
+    assert next(c for c in _draw(outlined).calls if c["method"] == "draw_text" and c.get("text") == "T")["color"] == plain.primary
+    custom = Tag(text="T", color=Color.from_hex("#334455"), variant="solid")
+    custom.layout(BoxConstraints.loose(250, 100))
+    assert next(c for c in _draw(custom).calls if c["method"] == "draw_text" and c.get("text") == "T")["color"] == _fill(plain, "#010203")
+    # Theme switch updates both default role and normal semantic color paths.
+    second = switch_theme({"Tag": {"solid_text_color": "#223344"}}, token_overrides={"white": "#010203", "text_light_solid": "#AABBCC"})
+    semantic = Tag(text="T", color="success", variant="solid")
+    semantic.layout(BoxConstraints.loose(250, 100))
+    assert next(c for c in _draw(semantic).calls if c["method"] == "draw_text" and c.get("text") == "T")["color"] == _fill(second, "#223344")
+    # Explicit None resets solid text to light-solid, not hard-coded white.
+    reset = switch_theme({"Tag": {"solid_text_color": None}}, token_overrides={"white": "#010203", "text_light_solid": "#AABBCC"})
+    tag = Tag(text="T", color="primary", variant="solid")
+    tag.layout(BoxConstraints.loose(250, 100))
+    assert next(c for c in _draw(tag).calls if c["method"] == "draw_text" and c.get("text") == "T")["color"] == _fill(reset, "#AABBCC")
+    assert reset.components["Tag"]["solid_text_color"] is None
+    with pytest.raises(ValueError, match="must be Color"):
+        switch_theme({"Tag": {"solid_text_color": 12}})

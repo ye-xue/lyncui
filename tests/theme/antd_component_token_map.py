@@ -613,7 +613,7 @@ COMPONENT_TOKEN_MAP: Dict[str, Dict[str, Tuple[str, str]]] = {
     "Tag": {
         "defaultBg": ("covered", "components.Tag.bg"),
         "defaultColor": ("covered", "components.Tag.text"),
-        "solidTextColor": ("missing", ""),
+        "solidTextColor": ("covered", "components.Tag.solid_text_color"),
     },
     "Timeline": {
         "tailColor": ("covered", "components.Timeline.tail"),

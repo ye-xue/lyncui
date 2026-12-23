@@ -86,12 +86,13 @@ class ButtonColors:
 
 @dataclass(frozen=True)
 class TagColors:
-    """Tag 三效果颜色（bg / border / text）与关闭钮悬停底。"""
+    """Tag 三效果颜色（bg / border / text）、关闭钮悬停底与实底文字角色。"""
 
     bg: Color
     border: Color
     text: Color
     close_hover_bg: Color
+    solid_text_color: Optional[Color] = None
 
 
 @dataclass(frozen=True)
@@ -623,8 +624,13 @@ def tag_colors(
                 close_hover_bg=theme.fill_secondary,
             )
 
+    if colors.solid_text_color is None:
+        colors = replace(colors, solid_text_color=theme.text_light_solid)
     if custom_color is None:
         colors = _apply_color_overrides(theme, "Tag", colors)
+    # solid 文字由独立角色 token 控制，未覆盖 / None 恢复 light-solid；非 solid 变体不受影响。
+    if variant == "solid" and colors.solid_text_color is not None:
+        colors = replace(colors, text=colors.solid_text_color)
     return colors
 
 
