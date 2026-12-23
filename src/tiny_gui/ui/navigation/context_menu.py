@@ -21,7 +21,7 @@ from typing import Callable, List, Optional, Sequence, Tuple
 from ...core.events import EventType
 from ...platform.window import CursorType
 from ...theme import theme_manager
-from .._metrics import context_menu_metrics
+from .._metrics import context_menu_metrics, menu_metrics
 from ..core import Component
 from ..overlay.placement import OverlayPlacement, OverlaySide
 from ._menu_items import MenuItem, menu_text_width
@@ -133,6 +133,16 @@ class ContextMenu(MenuPanel):
     def menu_item_pad_x(self) -> float:
         """ContextMenu 的左右内边距：与宽度计算同源（padding_x token）。"""
         return float(context_menu_metrics()["padding_x"])
+
+    def menu_item_margin_y(self) -> float:
+        """ContextMenu 行间距沿用 Menu 色彩/几何模板（antd ``itemMarginBlock`` = 4）。"""
+        return float(menu_metrics()["item_margin_y"])
+
+    def menu_panel_pad_y(self) -> float:
+        return float(menu_metrics()["item_margin_y"])
+
+    def menu_divider_height(self) -> float:
+        return float(menu_metrics()["divider_height"])
 
     def menu_icon_slot(self, font_size: float) -> float:
         """面板行图标槽宽（context_menu schema ``icon_slot_extra``）。"""

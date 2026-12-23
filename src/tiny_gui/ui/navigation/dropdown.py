@@ -3,6 +3,8 @@
 - child: 触发器组件；menu: 菜单项列表（或 ``{"items": [...]}``）
 - trigger: 触发方式，接受 ``"click"`` / ``"hover"`` 或其序列（多触发）
 - menu items: MenuItem（danger / disabled / divided / children 级联子菜单）
+- 几何走独立 ``dropdown`` schema（对齐 antd Dropdown：32px 紧凑行高、面板上下留白 4、
+  行间距 0、行内缩 4、item 圆角 4），不复用 Menu 的 40px 行高与 4px 行间距
 - 根面板与各级子菜单都是同一个 ``MenuPanel``：行绘制、hover / danger / disabled、
   选中配色、滚动条与进出场动效不再经过内嵌 Menu 的第二套绘制
 - 根面板由 ``MenuPanelController`` 显式采用：悬停父项向右弹出级联子面板，
@@ -18,7 +20,8 @@ from typing import Any, Callable, FrozenSet, List, Optional, Tuple, Union, cast
 
 from ...core.events import EventType
 from ...platform.rendering import IGraphicsContext
-from .._metrics import apply_component_overrides, menu_metrics, overlay_metrics
+from ...theme import theme_manager
+from .._metrics import dropdown_metrics, overlay_metrics, resolve_component_tokens
 from .._trigger_modes import TriggerSelection, normalize_trigger_modes
 from ..core import BoxConstraints, Component
 from ..enums import TriggerMode
@@ -874,6 +877,17 @@ class Dropdown(Component):
     def menu_item_pad_x(self) -> float:
         return float(self._panel_metrics()["item_pad_x"])
 
+    def menu_item_margin_y(self) -> float:
+        """相邻行间距：antd Dropdown 菜单项 margin 为 0（紧凑连续行）。"""
+        return float(self._panel_metrics()["item_margin_y"])
+
+    def menu_panel_pad_y(self) -> float:
+        """面板上下留白：antd Dropdown ``dropdownEdgeChildPadding = paddingXXS`` = 4。"""
+        return float(self._panel_metrics()["panel_pad_y"])
+
+    def menu_divider_height(self) -> float:
+        return float(self._panel_metrics()["divider_height"])
+
     def menu_icon_slot(self, font_size: float) -> float:
         return float(self._panel_metrics()["icon_slot"])
 
@@ -882,13 +896,17 @@ class Dropdown(Component):
 
     @staticmethod
     def _panel_metrics() -> dict:
-        """本次布局的 Menu 几何 + 可选的 Dropdown 专属覆盖（与 Menu 默认同一来源）。"""
-        return apply_component_overrides(dict(menu_metrics()), "Dropdown")
+        """本次布局的 Dropdown 专属几何（独立 ``dropdown`` schema，含组件覆盖）。"""
+        return dropdown_metrics()
 
     def menu_panel_width(self, items: List[MenuItem]) -> float:
         from ._menu_panel import menu_panel_width
 
-        return menu_panel_width(items)
+        return menu_panel_width(
+            items,
+            tokens=self.menu_panel_tokens(),
+            metrics=self._panel_metrics(),
+        )
 
     def menu_label_width(self, label: str) -> float:
         return _text_width(label, float(self._panel_metrics()["font_size"]))
@@ -903,12 +921,24 @@ class Dropdown(Component):
         return self._controller
 
     def menu_panel_tokens(self) -> dict:
-        """共享 MenuPanel 的绘制 token：默认继承 Menu；Dropdown 专属覆盖最后生效。"""
-        from .._metrics import resolve_component_tokens
+        """共享 MenuPanel 的绘制 token。
 
-        tokens = dict(resolve_component_tokens("Menu"))
-        tokens.update(self._panel_metrics())
-        tokens = apply_component_overrides(tokens, "Dropdown")
+        几何来自独立 ``dropdown`` schema（antd Dropdown 32px 紧凑菜单，不沿用 Menu 的
+        行高 / 间距 / 覆盖）；颜色默认与 Menu 同色板，未在 ``Dropdown`` 下显式覆盖的
+        颜色仍沿用 ``Menu`` 的已解析值（0.23.2 兼容）。
+        """
+        from .._component_tokens import COLOR_SCHEMAS
+        from .._metrics import COMPONENT_OVERRIDE_ALIASES
+
+        tokens = dict(resolve_component_tokens("Dropdown"))
+        theme = theme_manager.current_theme
+        overrides = theme.components.get("Dropdown") or {}
+        aliases = COMPONENT_OVERRIDE_ALIASES.get("Dropdown", {})
+        explicit = {aliases.get(key, key) for key in overrides}
+        menu_tokens = resolve_component_tokens("Menu")
+        for key in COLOR_SCHEMAS.get("Dropdown", ()):
+            if key not in explicit and key in menu_tokens:
+                tokens[key] = menu_tokens[key]
         return tokens
 
     def menu_on_panel_hover(self, panel: MenuPanel, item: Optional[MenuItem]) -> None:

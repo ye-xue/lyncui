@@ -1130,6 +1130,14 @@ antd 的四个价值观不是口号，可以直接转成所有组件的评审问
 > 首项到上边框的距离明显小于左右；现首行 / 末行到边框、相邻行之间均为 4px
 > （metrics `item_margin_y`，Menu 与 ContextMenu 共用）。
 
+> 2026-12-23 Dropdown 独立几何（对齐 antd Dropdown，`es/dropdown/style/index.js`）：
+> `item_height` = `controlHeight` 32（compact 28）、`panel_pad_y` = `paddingXXS` 4、
+> `item_margin_y` 0（行连续）、`hover_inset` 4、`item_pad_x` = `controlPaddingHorizontal` 12、
+> `item_border_radius` = `borderRadiusSM` 4、`panel_border_radius` = `borderRadiusLG` 8、
+> 分割线 `1px + 上下 marginXXS(4)` = 9；根面板与级联子面板同源。Menu 仍保持
+> `item_height` 40 + `item_margin_y` 4（vertical / inline 弹层 40，水平栏 46），
+> 两者不再共享几何 schema。
+
 > 2026-12-14 Tree 行结构：高亮背景是 `node-content-wrapper` 自身（`paddingInline` 8 +
 > 圆角 6），位于 `indent → switcher(24) → checkbox(16)` 之后，默认随内容宽度收缩；
 > 不再按整行内缩 8px 绘制（会切到箭头 / 勾选框）。switcher / checkbox 的

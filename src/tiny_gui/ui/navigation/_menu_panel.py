@@ -50,12 +50,12 @@ def menu_panel_content_height(host: "MenuPanelHost", items: List[MenuItem]) -> f
     """菜单项列表的完整内容高度（含上下留白与行间距，未按可用高度裁剪）。"""
     if not items:
         return 0.0
-    margin_y = float(menu_metrics()["item_margin_y"])
-    divider_h = float(menu_metrics()["divider_height"])
+    pad_y = float(host.menu_panel_pad_y())
+    gap_y = float(host.menu_item_margin_y())
+    divider_h = float(host.menu_divider_height())
     item_h = host.menu_item_height()
     rows_h = sum(divider_h if is_divider_item(item) else item_h for item in items)
-    # antd itemMarginBlock：首行 / 末行到面板边缘留白 = 相邻行间距（margin 合并）
-    return 2 * margin_y + rows_h + margin_y * (len(items) - 1)
+    return 2 * pad_y + rows_h + gap_y * (len(items) - 1)
 
 
 def menu_panel_width(
@@ -63,15 +63,16 @@ def menu_panel_width(
     *,
     show_icon: bool = True,
     tokens: Optional[Mapping[str, Any]] = None,
+    metrics: Optional[Mapping[str, int]] = None,
 ) -> float:
     """菜单浮层的自然宽度（Menu 弹层与 Dropdown 级联子面板共用）。
 
     容纳最长标签、图标列、快捷键列与级联箭头列，并收敛到
-    ``menu_metrics()["popup_min_width" .. "popup_max_width"]``。Dropdown 根面板
+    ``metrics["popup_min_width" .. "popup_max_width"]``。Dropdown 根面板
     的固定 ``menu_width`` 由 ``MenuPanel.preferred_width`` 单独覆盖，不走此估算。
     """
     resolved = resolve_component_tokens("Menu") if tokens is None else tokens
-    metrics = menu_metrics()
+    m: Mapping[str, int] = menu_metrics() if metrics is None else metrics
     has_icon = any(item.checked is not None for item in items) or (
         show_icon and any(item.icon for item in items)
     )
@@ -80,9 +81,9 @@ def menu_panel_width(
         (menu_text_width(item.label, int(resolved["font_size"])) for item in items),
         default=0.0,
     )
-    width = metrics["item_pad_x"] * 2 + label_w
+    width = m["item_pad_x"] * 2 + label_w
     if has_icon:
-        width += float(metrics["icon_slot"]) + float(metrics["icon_gap"])
+        width += float(m["icon_slot"]) + float(m["icon_gap"])
     shortcut_w = max(
         (
             menu_text_width(item.shortcut, int(resolved["shortcut_font_size"]))
@@ -92,11 +93,11 @@ def menu_panel_width(
         default=0.0,
     )
     if shortcut_w:
-        width += shortcut_w + float(metrics["shortcut_gap"])
+        width += shortcut_w + float(m["shortcut_gap"])
     if has_arrow:
-        width += float(metrics["arrow_size"]) + 8
-    width = max(width, float(metrics["popup_min_width"]))
-    return min(width, float(metrics["popup_max_width"]))
+        width += float(m["arrow_size"]) + 8
+    width = max(width, float(m["popup_min_width"]))
+    return min(width, float(m["popup_max_width"]))
 
 
 def vertical_fit(
@@ -136,6 +137,12 @@ class MenuPanelHost(Protocol):
     def menu_item_height(self) -> float: ...
 
     def menu_item_pad_x(self) -> float: ...
+
+    def menu_item_margin_y(self) -> float: ...
+
+    def menu_panel_pad_y(self) -> float: ...
+
+    def menu_divider_height(self) -> float: ...
 
     def menu_icon_slot(self, font_size: float) -> float: ...
 
@@ -477,19 +484,27 @@ class MenuPanel(OverlayComponent):
         return divider_h if is_divider_item(item) else self.item_height
 
     def _item_margin_y(self) -> float:
-        """弹层行上下留白 / 相邻行间距（antd ``itemMarginBlock`` = 4）。
+        """相邻行间距（Menu antd ``itemMarginBlock`` = 4；Dropdown 行 margin = 0）。
 
-        与 hover 背景左右内缩 ``hover_inset``（antd ``itemMarginInline``）同值：
-        首行背景到面板上边框的距离与到左右边框的距离一致（此前行贴面板顶边、
-        hover 背景只留 1px，视觉上「上小下大」）。
+        Menu / ContextMenu 同时把它当作首末行到面板边缘的留白（与 hover 背景左右
+        内缩 ``hover_inset``（antd ``itemMarginInline``）同值）；声明了独立
+        ``panel_pad_y`` 的宿主（Dropdown）则用该键承担上下留白。
         """
         metrics = menu_metrics()
         return float(self._tokens().get("item_margin_y", metrics["item_margin_y"]))
 
+    def _panel_pad_y(self) -> float:
+        """面板内容区上下留白（Dropdown antd ``paddingXXS`` = 4；未声明时回退行间距）。"""
+        tokens = self._tokens()
+        if "panel_pad_y" in tokens:
+            return float(tokens["panel_pad_y"])
+        return self._item_margin_y()
+
     def row_top(self, index: int) -> float:
         """第 index 行的顶部 y（含上下留白与行间距，分割线行更矮）。"""
+        pad_y = self._panel_pad_y()
         margin_y = self._item_margin_y()
-        return margin_y + sum(self._row_height(it) for it in self.items[:index]) + margin_y * index
+        return pad_y + sum(self._row_height(it) for it in self.items[:index]) + margin_y * index
 
     def _item_margin_x(self) -> float:
         return float(self._tokens().get("hover_inset", menu_metrics()["hover_inset"]))
@@ -526,7 +541,7 @@ class MenuPanel(OverlayComponent):
             return 0.0
         margin_y = self._item_margin_y()
         rows_h = sum(self._row_height(it) for it in self.items)
-        return 2 * margin_y + rows_h + margin_y * (len(self.items) - 1)
+        return 2 * self._panel_pad_y() + rows_h + margin_y * (len(self.items) - 1)
 
     @property
     def max_scroll(self) -> float:
@@ -599,7 +614,7 @@ class MenuPanel(OverlayComponent):
         if content_y < 0 or content_y > self.content_height:
             return -1
         margin_y = self._item_margin_y()
-        top = margin_y
+        top = self._panel_pad_y()
         for i, item in enumerate(self.items):
             bottom = top + self._row_height(item)
             if top <= content_y < bottom:
@@ -788,6 +803,7 @@ class MenuPanel(OverlayComponent):
         arrow_size = float(tokens.get("arrow_size", metrics["arrow_size"]))
         item_radius = float(tokens["item_border_radius"])
         margin_y = self._item_margin_y()
+        pad_y = self._panel_pad_y()
         focus_rect: Optional[Rect] = None
 
         # 弹层表面 = colorBgElevated + 次级阴影 + 表面圆角（浮层语言统一：阴影表达
@@ -809,8 +825,8 @@ class MenuPanel(OverlayComponent):
         context.save_clip()
         context.clip_rect(0, 0, self.width, self.height)
         try:
-            # 首行距面板顶边 = 行上下留白（与 hover 背景左右内缩同值）
-            row_y = margin_y - self.scroll_offset
+            # 首行距面板顶边 = 面板上下留白（Dropdown paddingXXS / Menu 行间距）
+            row_y = pad_y - self.scroll_offset
             for i, item in enumerate(self.items):
                 if row_y >= self.height:
                     break

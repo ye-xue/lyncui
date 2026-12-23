@@ -584,7 +584,7 @@ def test_breadcrumb_reads_tokens(theme_scope):
 
 
 def test_dropdown_reads_tokens(theme_scope):
-    from tiny_gui.ui._metrics import menu_metrics
+    from tiny_gui.ui._metrics import dropdown_metrics, menu_metrics
     from tiny_gui.ui.navigation._menu_panel import MenuPanel, resolve_component_tokens
 
     theme_scope(
@@ -607,10 +607,12 @@ def test_dropdown_reads_tokens(theme_scope):
     assert panel._tokens()["item_selected_bg"] == Color.from_hex("#020202")
     assert panel._tokens()["item_selected_color"] == Color.from_hex("#030303")
     assert resolve_component_tokens("Menu")["panel_bg"] == Color.from_hex("#050505")
-    # 除显式覆盖的面板圆角外，其余几何 / 排版 token 与 Menu 同源。
-    for key, value in menu_metrics().items():
+    # 几何来自独立 dropdown schema（antd Dropdown 32px 紧凑），不再与 Menu 同源。
+    for key, value in dropdown_metrics().items():
         expected = 12 if key == "panel_border_radius" else value
         assert panel._tokens()[key] == expected, key
+    assert panel._tokens()["item_height"] == 32
+    assert menu_metrics()["item_height"] == 40
 
 
 def test_tooltip_reads_tokens(theme_scope):

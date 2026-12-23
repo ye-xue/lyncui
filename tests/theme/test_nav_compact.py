@@ -145,13 +145,25 @@ class TestNonCompactBaseline:
         assert metrics["separator_margin_x"] == _BREADCRUMB_BASELINE["separator_margin_x"]
 
     def test_dropdown_baseline_unchanged(self, default_theme):
-        # Dropdown 根 / 级联统一由 MenuPanel 绘制：几何默认与 Menu 的 menu schema 同源。
-        metrics = dropdown_metrics()
+        # Dropdown 集中对齐 antd Dropdown 独立几何：controlHeight 32 / paddingXXS 4 /
+        # 行间距 0 / item 圆角 borderRadiusSM 4 / 面板圆角 borderRadiusLG 8。
         from tiny_gui.ui._metrics import menu_metrics
 
-        assert metrics == menu_metrics()
+        metrics = dropdown_metrics()
+        assert set(metrics) == set(_SCHEMA_KEYS["dropdown"])
+        assert metrics != menu_metrics()
+        assert metrics["item_height"] == default_theme.height_default == 32
+        assert metrics["item_pad_x"] == default_theme.control_padding_horizontal == 12
+        assert metrics["panel_pad_y"] == 4
+        assert metrics["item_margin_y"] == 0
+        assert metrics["hover_inset"] == 4
+        assert metrics["item_border_radius"] == default_theme.border_radius_sm == 4
         assert metrics["panel_border_radius"] == default_theme.border_radius_lg == 8
-        assert metrics["item_margin_y"] == 4
+        assert metrics["font_size"] == default_theme.font_size_base == 14
+        assert metrics["divider_height"] == 9
+        # Menu 保持 antd vertical 40px 行高 + 4px 行间距，不受 Dropdown 影响。
+        assert menu_metrics()["item_height"] == 40
+        assert menu_metrics()["item_margin_y"] == 4
 
 
 # ==================== compact 收缩 ====================
@@ -279,12 +291,12 @@ class TestCompactBreadcrumb:
 class TestCompactDropdown:
     def test_compact_dropdown_shrinks(self, compact_theme):
         metrics = dropdown_metrics()
-        assert set(metrics) == set(_SCHEMA_KEYS["menu"])
-        # Dropdown 直接复用 Menu 的面板几何（compact 通过字号 / 行高收敛，不另造 padding）。
-        assert metrics["item_height"] == 32
-        assert metrics["item_height"] < 40
+        assert set(metrics) == set(_SCHEMA_KEYS["dropdown"])
+        # compact：antd controlHeight 32 → 28；面板留白 4 / 行间距 0 / 水平 padding 12 不变。
+        assert metrics["item_height"] == compact_theme.height_default == 28
         assert metrics["font_size"] == 12
-        assert metrics["item_margin_y"] == 4
+        assert metrics["panel_pad_y"] == 4
+        assert metrics["item_margin_y"] == 0
 
 
 # ==================== key 集合稳定性 ====================
@@ -297,9 +309,10 @@ def test_nav_metrics_keys_stable_across_themes(default_theme, compact_theme):
         ("breadcrumb", breadcrumb_metrics),
     ):
         assert set(getter()) == set(_SCHEMA_KEYS[schema]), schema
-    # Dropdown 不再维护第二套几何：值随共享 Menu 几何（含 compact）。
+    # Dropdown 独立 dropdown schema：几何不再随 Menu，key 集合与声明一致。
     from tiny_gui.ui._metrics import menu_metrics
 
-    assert dropdown_metrics() == menu_metrics()
+    assert set(dropdown_metrics()) == set(_SCHEMA_KEYS["dropdown"])
+    assert dropdown_metrics() != menu_metrics()
     for size in _SIZES:
         assert set(pagination_metrics(size)) == set(_SCHEMA_KEYS["pagination"])

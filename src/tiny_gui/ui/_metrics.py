@@ -328,6 +328,30 @@ _SCHEMA_KEYS: Dict[str, Tuple[str, ...]] = {
         "divider_width",
         "indicator_height",
     ),
+    # Dropdown 独立几何（antd Dropdown 弹层：controlHeight 32px 行高、面板 padding 4、
+    # 行间 margin 0、item 圆角 borderRadiusSM、面板圆角 borderRadiusLG；与 Menu 分离）。
+    "dropdown": (
+        "item_height",
+        "item_pad_x",
+        "panel_pad_y",
+        "item_margin_y",
+        "hover_inset",
+        "icon_gap",
+        "icon_slot",
+        "shortcut_gap",
+        "popup_min_width",
+        "popup_max_width",
+        "arrow_size",
+        "divider_height",
+        # Phase 2 ComponentToken：字号 / 字重 / 圆角 / 描边（Alias 派生）
+        "font_size",
+        "shortcut_font_size",
+        "item_border_radius",
+        "panel_border_radius",
+        "font_weight",
+        "selected_font_weight",
+        "divider_width",
+    ),
     "context_menu": (
         "item_height",
         "padding_x",
@@ -893,7 +917,7 @@ COMPONENT_METRICS_SCHEMA: Dict[str, str] = {
     "Tabs": "tabs",
     "Menu": "menu",
     "ContextMenu": "context_menu",
-    "Dropdown": "menu",
+    "Dropdown": "dropdown",
     "Breadcrumb": "breadcrumb",
     "Tree": "tree",
     "Badge": "badge",
@@ -956,9 +980,9 @@ COMPONENT_METRICS_SCHEMAS.update(
         "TreeSelect": ("tree_select", "control"),
         "Console": ("console", "control"),
         "Skeleton": ("skeleton", "control"),
-        # Dropdown 根 / 级联菜单统一由 MenuPanel 绘制：组件覆盖直接消费 menu schema，
-        # 保留自己的公开入口，与 Menu 同名同义（独立调优，默认完全同源）。
-        "Dropdown": ("menu",),
+        # Dropdown 根 / 级联菜单由 MenuPanel 绘制，但几何走独立 dropdown schema
+        # （antd Dropdown 32px 紧凑菜单），不再复用 menu schema 的 40px 行高。
+        "Dropdown": ("dropdown",),
     }
 )
 
@@ -1698,6 +1722,28 @@ def _build(theme: Theme) -> Dict[str, _Metrics]:
                 "shortcut_gap": 16,
             }
         },
+        # antd Dropdown（es/dropdown/style/index.js）：菜单 ul padding = paddingXXS(4)、
+        # 行高 controlHeight(32，由 paddingBlock 5 + lineHeight 22 推出)、行间 margin 0、
+        # item 水平 padding = controlPaddingHorizontal(12)、图标槽 minWidth fontSize(14)
+        # + marginInlineEnd marginXS(8)、分割线 1px + 上下 marginXXS(4) = 9。
+        "dropdown": {
+            medium: {
+                "item_height": theme.height_default,
+                "item_pad_x": theme.control_padding_horizontal,
+                "panel_pad_y": theme.spacing_xxs,
+                "item_margin_y": 0,
+                "hover_inset": theme.spacing_xxs,
+                "icon_gap": theme.spacing_xs,
+                "icon_slot": theme.font_size_base,
+                "shortcut_gap": theme.spacing_md,
+                # antd dropdownWidth(160)；弹层上限沿用 Menu 的 360 收口
+                "popup_min_width": 160,
+                "popup_max_width": 360,
+                # antd Dropdown 子菜单展开图标 fontSize = fontSizeIcon = fontSizeSM(12)
+                "arrow_size": theme.font_size_sm,
+                "divider_height": theme.line_width + 2 * theme.spacing_xxs,
+            }
+        },
         # Breadcrumb：行高走 line_height_sm 令牌（原 ``font_size_base + 4`` 字面量 18，
         # F-NAV-22）；分隔符左右留白对齐 antd ``margin: 0 8px``
         "breadcrumb": {
@@ -2351,6 +2397,16 @@ def _build(theme: Theme) -> Dict[str, _Metrics]:
             "divider_width": theme.line_width,
             "indicator_height": theme.line_width_bold,
         },
+        "dropdown": {
+            "font_size": theme.font_size_base,
+            "shortcut_font_size": theme.font_size_sm,
+            # antd Dropdown item borderRadius: borderRadiusSM(4)；面板 borderRadiusLG(8)
+            "item_border_radius": theme.border_radius_sm,
+            "panel_border_radius": theme.border_radius_lg,
+            "font_weight": theme.font_weight_normal,
+            "selected_font_weight": theme.font_weight_normal,
+            "divider_width": theme.line_width,
+        },
         "tabs": {
             "font_weight": theme.font_weight_normal,
             # antd：选中项只改颜色（itemSelectedColor），不改字重
@@ -2515,6 +2571,8 @@ def _apply_compact_tables(tables: Dict[str, _Metrics], theme: Theme) -> None:
     tables["context_menu"] = {
         medium: {**tables["context_menu"][medium], "item_height": 28, "padding_x": 10, "min_width": 140}
     }
+    # Dropdown 不需要单独覆盖：dropdown schema 的 item_height 直接派生自
+    # theme.height_default（compact 32 → 28），字号 / 图标槽随 compact 字阶自动跟随。
     tables["tree"] = {medium: {**tables["tree"][medium], "indent": 20}}
     tables["transfer"] = {medium: {**tables["transfer"][medium], "header_height": 32, "item_height": 24}}
     tables["tooltip"] = {medium: {**tables["tooltip"][medium], "padding_v": 4, "padding_h": 6}}
@@ -3355,8 +3413,9 @@ def context_menu_metrics() -> Dict[str, int]:
 
 
 def dropdown_metrics() -> Dict[str, int]:
-    """Dropdown 菜单面板的最终几何 = MenuPanel 的 ``menu`` schema（含 Dropdown 覆盖 / compact）。"""
-    return _table("menu", "Dropdown")[_MEDIUM]
+    """Dropdown 独立几何（antd Dropdown：item_height 32 / 面板 padding 4 / 行间距 0 /
+    item 圆角 4；含 Dropdown 覆盖与 compact，默认 32 → compact 28）。"""
+    return _table("dropdown", "Dropdown")[_MEDIUM]
 
 
 def breadcrumb_metrics() -> Dict[str, int]:

@@ -1643,6 +1643,17 @@ class Menu(FocusableMixin, Component):
     def menu_item_pad_x(self) -> float:
         return float(menu_metrics()["item_pad_x"])
 
+    def menu_item_margin_y(self) -> float:
+        """相邻行间距（Menu antd ``itemMarginBlock`` = 4，margin 合并见首选高度）。"""
+        return float(menu_metrics()["item_margin_y"])
+
+    def menu_panel_pad_y(self) -> float:
+        """Menu 弹层上下留白 = 行间距（antd itemMarginBlock 首末行合并）。"""
+        return float(menu_metrics()["item_margin_y"])
+
+    def menu_divider_height(self) -> float:
+        return float(menu_metrics()["divider_height"])
+
     def menu_icon_slot(self, font_size: float) -> float:
         """面板行图标槽宽（menu schema ``icon_slot``，默认 = font_size_base + 4）。"""
         return float(menu_metrics()["icon_slot"])

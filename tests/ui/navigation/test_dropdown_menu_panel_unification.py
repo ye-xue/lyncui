@@ -10,7 +10,7 @@ from tiny_gui.core.events import EventType
 from tiny_gui.platform.headless import HeadlessRunner
 from tiny_gui.theme import SeedTokens, Theme, theme_manager
 from tiny_gui.ui import Button, Dropdown, MenuItem, Text
-from tiny_gui.ui._metrics import menu_metrics
+from tiny_gui.ui._metrics import dropdown_metrics, menu_metrics
 from tiny_gui.ui.navigation._menu_panel import MenuPanel
 
 
@@ -113,7 +113,23 @@ def test_cascade_children_are_plain_menu_panels_without_embedded_menu():
         runner.teardown()
 
 
-def test_hover_row_painting_matches_menu_geometry_and_radius():
+def test_dropdown_uses_antd_compact_menu_geometry():
+    """antd Dropdown 独立 32px 紧凑菜单：行高 32、面板留白 4、行间距 0、item 圆角 4。"""
+    metrics = dropdown_metrics()
+    menu = menu_metrics()
+    assert metrics["item_height"] == 32
+    assert metrics["item_margin_y"] == 0
+    assert metrics["panel_pad_y"] == 4
+    assert metrics["item_pad_x"] == 12
+    assert metrics["hover_inset"] == 4
+    assert metrics["item_border_radius"] == 4
+    assert metrics["panel_border_radius"] == 8
+    assert metrics["divider_height"] == 9
+    assert metrics["item_height"] < menu["item_height"] == 40
+    assert metrics["item_margin_y"] < menu["item_margin_y"] == 4
+
+
+def test_hover_row_painting_matches_dropdown_geometry_and_radius():
     dropdown = Dropdown(child=Button(text="操作"), menu=_items())
     win, runner = _mount(dropdown)
     try:
@@ -123,7 +139,7 @@ def test_hover_row_painting_matches_menu_geometry_and_radius():
         win.focus_manager.note_input("pointer")
         runner.move_mouse(*_row_point(root, 1))
         ctx = runner.pump_frame()
-        metrics = menu_metrics()
+        metrics = dropdown_metrics()
         tokens = root._tokens()
         rows = [
             call
@@ -134,12 +150,12 @@ def test_hover_row_painting_matches_menu_geometry_and_radius():
         ]
         hover = [call for call in rows if call["fill"] == tokens["item_hover_bg"]]
         assert hover, "Dropdown 行 hover 应使用 MenuPanel 的 hover token"
-        assert hover[0]["radius"] == tokens["item_border_radius"]
+        assert hover[0]["radius"] == tokens["item_border_radius"] == theme_manager.current_theme.border_radius_sm
         assert hover[0]["rect"].x == metrics["hover_inset"]
         assert hover[0]["rect"].y == root.row_top(1)
-        # 行间距 / 行高 / 面板表面 / 圆角全部来自同一 menu 几何。
+        # 行间距 / 行高 / 面板表面 / 圆角全部来自独立 dropdown 几何。
         assert root.content_height == pytest.approx(
-            2 * metrics["item_margin_y"]
+            2 * metrics["panel_pad_y"]
             + len(root.items) * metrics["item_height"]
             + (len(root.items) - 1) * metrics["item_margin_y"]
         )
@@ -239,15 +255,21 @@ def test_dropdown_tokens_are_enabled_by_default_and_overridden_independently():
         default = Dropdown(child=Text("T"), menu=_items())
         panel = default._build_root_panel()
         default._panel = panel
-        # 未覆盖时每个绘制 token 都与 Menu 完全一致（同色 / 同字体 / 同圆角 / 同尺寸）。
-        assert panel._tokens() == dict(resolve_component_tokens("Menu"))
+        # 未覆盖时绘制 token = 独立 dropdown 几何（antd 32px）+ Dropdown 色板（同 Menu 默认色）。
+        assert panel._tokens() == dict(resolve_component_tokens("Dropdown"))
+        assert panel._tokens()["item_height"] == dropdown_metrics()["item_height"] == 32
+        assert resolve_component_tokens("Menu")["item_height"] == 40
         name = "_dd_shared_menu_panel_test"
         theme_manager.register(
             Theme(
                 SeedTokens(
                     name=name,
                     components={
-                        "Menu": {"panel_bg": "#101010", "item_hover_bg": "#111111"},
+                        "Menu": {
+                            "panel_bg": "#101010",
+                            "item_hover_bg": "#111111",
+                            "item_height": 48,
+                        },
                         "Dropdown": {"panel_bg": "#202020", "border_radius": 12},
                     },
                 )
@@ -256,12 +278,15 @@ def test_dropdown_tokens_are_enabled_by_default_and_overridden_independently():
         theme_manager.set_theme(name)
         tokens = panel._tokens()
         assert tokens["panel_bg"] == Color.from_hex("#202020")
-        # 没写的 Dropdown 键继承 Menu 的覆盖（独立覆盖仅对显式键生效）。
+        # 没写的 Dropdown 颜色键继承 Menu 的覆盖（独立覆盖仅对显式键生效）。
         assert tokens["item_hover_bg"] == Color.from_hex("#111111")
         assert tokens["panel_border_radius"] == 12
+        # 几何独立：Menu.item_height 覆盖不串改 Dropdown 面板（仍为 antd 32px）。
+        assert tokens["item_height"] == 32
         assert resolve_component_tokens("Menu")["panel_bg"] != tokens["panel_bg"]
         assert resolve_component_tokens("Dropdown")["panel_bg"] == tokens["panel_bg"]
         assert resolve_component_tokens("Dropdown")["panel_border_radius"] == 12
+        assert resolve_component_tokens("Dropdown")["item_height"] == 32
         panel.preferred_width = 240.0
         assert panel.get_preferred_size()[0] == 240.0
     finally:

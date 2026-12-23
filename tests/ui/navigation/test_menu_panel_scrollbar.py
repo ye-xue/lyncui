@@ -20,6 +20,7 @@ from tiny_gui.platform.headless import HeadlessRunner
 from tiny_gui.theme import SeedTokens, Theme, theme_manager
 from tiny_gui.ui import Button, ContextMenu, Dropdown, MenuItem, Window
 from tiny_gui.ui._metrics import (
+    dropdown_metrics,
     menu_metrics,
     resolve_component_tokens,
     scrollbar_metrics,
@@ -451,8 +452,10 @@ def test_scrollbar_tokens_and_layout_follow_theme_and_overrides():
                             "thumb": "#112233",
                             "thumb_hover": "#445566",
                         },
-                        # 改 Menu.panel_border 不应再改变滚动条颜色。
-                        "Menu": {"panel_border": "#abcdef", "panel_border_radius": 14},
+                        # 改 Menu.panel_border 不应再改变滚动条颜色；Dropdown 面板圆角
+                        # 走独立 dropdown schema（不再继承 Menu 的几何覆盖）。
+                        "Menu": {"panel_border": "#abcdef"},
+                        "Dropdown": {"panel_border_radius": 14},
                     },
                 )
             )
@@ -462,7 +465,7 @@ def test_scrollbar_tokens_and_layout_follow_theme_and_overrides():
         tokens = _scrollbar_tokens()
         assert bar.fixed_size == 12.0 and bar.min_thumb_size == 40.0
         assert bar.width == 12.0 and bar.height == panel.height - 2 * 14.0
-        assert bar.offset_x == panel.width - 12.0 - menu_metrics()["hover_inset"]
+        assert bar.offset_x == panel.width - 12.0 - dropdown_metrics()["hover_inset"]
         assert bar.offset_y == 14.0
         ctx = runner.pump_frame()
         draws = _thumb_draws(ctx, width=12.0)

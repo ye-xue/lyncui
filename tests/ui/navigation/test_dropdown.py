@@ -358,7 +358,9 @@ class TestDropdownSubmenu:
             controller = dropdown._controller
             sub = controller.deepest_panel
             sx, sy = sub.get_absolute_position()
-            runner.move_mouse(int(sx + 10), int(sy + 68))
+            runner.move_mouse(
+                int(sx + 10), int(sy + sub.row_top(1) + sub.item_height / 2)
+            )
             runner.pump_frame()
             assert len(controller.panels) == 3
             assert controller.panels[2].parent_item.key == "deep"
@@ -542,8 +544,10 @@ class TestDropdownTitleClick:
             controller = dropdown._controller
             sub = controller.deepest_panel
             rx, ry = sub.get_absolute_position()
-            # 级联根面板第二行「深层」：margin(4) + 首行(40) + margin(4) → 行中心 y≈68
-            runner.click(int(rx + 10), int(ry + 68))
+            # 级联面板第二行「深层」：按 Dropdown 几何动态定位行中心（行高 32 / 行间距 0）。
+            runner.click(
+                int(rx + 10), int(ry + sub.row_top(1) + sub.item_height / 2)
+            )
             runner.pump_frame()
 
             assert [info["key"] for info in clicks] == ["more", "deep"]
