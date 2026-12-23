@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### 主题组件令牌：活跃基线、行为回归与兼容性说明
+
+- **antd 6.6.8 基线只包含未标 `@deprecated` 的字段**：生成脚本保留官方 JSDoc 的废弃标记，完整基线为 69 个入口 / 585 个字段（全声明 626，其中 41 个由官方注释标为 deprecated，另有空入口不计字段）。Popover `width/minWidth`、Button `paddingBlock*` 与 `contentLineHeight*` 仍可被 antd 兼容迁移，但不再列为活跃字段。`--from-es --check` 只核对声明集合，不验证 npm 来源；写产物必须用 `--tgz`。
+- **Button solid 文字改按角色独立**：新增 `Button.success_solid_text_color`、`warning_solid_text_color`、`info_solid_text_color`，与既有的 `solid_text_color`、`primary_solid_text_color`、`danger_solid_text_color` 各自独立。六者默认取 `Theme.text_light_solid`，不再依赖 `theme.white` 碰巧相同；显式 `None` 恢复派生默认。默认 neutral solid 采用实底 neutral 状态矩阵；disabled 文本使用 `text_disabled`。
+- **Button 图标尺寸**：无文字且存在图标／loading 的 icon-only 按钮应用 `only_icon_size`；`0` 表示沿用 Icon 自身默认（默认主题 16、compact 14），不再解释为继承按钮字号。loading-only 默认 Spin 槽也应用该 token；带文字按钮的 loading 槽仍读独立 `loading_icon_size`。显式 `Icon.size`（含 0）优先。非 `Icon` 自定义组件只读取其 `size`，不套用 `onlyIconSize`。
+- **内置图标工厂默认值变化**：[icons.py](src/tiny_gui/ui/display/icons.py)所有工厂默认 `size=None`，未指定时随当前主题派生；默认主题仍为 16，compact 为 14，而旧版本未指定时实际以显式 16 创建会冻结尺寸。直接依赖旧“未指定也固定 16”的调用应显式传 `size=16`；需要跟随主题的不变。详见[迁移说明](docs/MIGRATION_component_tokens.md)。
+- **Input 和 Button 颜色覆盖**：`Input.active_bg` 独立参与 normal < hover < focus 的背景优先级；所有 Input 静态颜色均支持 `None` 恢复派生默认。`Button.link_hover_bg` 显式全透明时会抑制链接悬停背景；文本按钮仍由 `text` 与 `bg_hover` 控制。
+- **Timeline 几何同源**：preferred size、布局与绘制统一读取 `_get_item_metrics()` 的行位置／高度／步进，修复 `item_padding_bottom` 覆盖时末尾间距、相邻条目位置与首选高度漂移；内描边仍夹到节点半径。
+- **代表性 parity 状态更保守**：Source 路径审计后降级过宽的 covered（例如 DatePicker/InputNumber 共享 Input 状态、Input 单行纵向 padding、Table expanded/sort/border 子项、Tabs cardHeight/padding、Timeline dotBg、Tree/TreeSelect switcherSize 等）。当前代表样本 506 项：covered 204 / renamed 63 / derived 17 / partial 116 / missing 43 / n/a 63；可覆盖映射仍为 400/506，**不代表全量对齐或每项已有独立行为回归**。InputNumber/DatePicker 的 `hover_bg/active_bg` 仍为 partial，需设置内部共享入口 `components["Input"]`，无独立组件覆盖。
+
 ## 0.24.0 - 2026-12-22
 
 > 本版聚焦虚拟表格：`TableColumn.cell_style` 扩展为完整单元格样式入口（语义色背景 / 边框 /

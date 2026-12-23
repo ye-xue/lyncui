@@ -1,0 +1,28 @@
+# 迁移到 Unreleased：组件令牌与图标默认尺寸
+
+> 状态：本地 `main`，未发布。适用自 `0.24.0` 之后的主题令牌改动；包含 `4392ddb3` 及后续工作树改动。
+> 背景与完整条目见 [CHANGELOG](../CHANGELOG.md#unreleased)。
+
+## 1. Built-in Icon 工厂：省略 size 不再固定为 16
+
+`tiny_gui.ui.display.icons` 的内置工厂（如 `Search()`）和 `create_icon(name)` 的默认 `size` 从固定值改为 `None`：不指定时跟随当前主题的 Icon 默认。默认主题为 `theme.font_size_base + 2` = 16；compact 主题下为 14。`Icon(size=16)` 或 `Search(size=16)` 是显式固定值，切换主题后仍保持 16；`size=0` 仍是合法显式零尺寸，不会被当作未指定。
+
+- 需要旧“未指定也固定 16”的代码：显式传入 `size=16`。
+- 需要在主题切换／compact 下自动缩放：保持省略 `size`，不要缓存旧实际尺寸到自身代码里。
+- 行为影响的只为“未指定但实际显式 16”的调用；默认主题外观不变。
+
+## 2. Button.only_icon_size 与 loading-only
+
+无文字且存在 `icon` 或 `loading` 的按钮为 icon-only。`Button.only_icon_size > 0` 时应用到内置 `Icon` 继承尺寸以及默认 loading Spin 槽；显式 `Icon.size` 优先（包含 0）。`Button.only_icon_size = 0` 恢复 Icon 主题默认（默认 16／compact 14）；旧注释写的“0 = 继承字号”不再适用。
+
+- 仅带 loading 的按钮使用 `only_icon_size`；带文字的按钮其 loading 槽仍使用 `loading_icon_size`，不要用 `only_icon_size` 推断 loading 与文字间距。
+- 非内置 `Icon` 的自定义组件仅消费其公开 `size`，不保证跟随 `onlyIconSize`。需要此行为时传内置 `Icon`/工厂实例或显式设置尺寸。
+- 默认 neutral solid、各颜色角色 solid（含新增 success/warning/info 文字角色）、disabled 语义与 `link_hover_bg` 显式透明见 CHANGELOG；需要旧行为的项目应显式覆盖对应角色 token，而不是依赖未覆盖默认。
+
+## 3. 仍需使用 `components["Input"]` 的场景
+
+`InputNumber` / `DatePicker` 内部的输入框委托给 `Input` 组件。它们的 `hover_bg`、`active_bg` 目前没有独立组件覆盖路径，parity 保持 `partial`；设置 `components["Input"]` 才会影响内部输入框。InputNumber 的 `addonBg` 当前没有可观察入口，parity 为 missing。未将这些间接项算作全量对齐。
+
+## 4. antd 6.6.8 兼容声明与活跃基线
+
+官方声明里带 `@deprecated` 的成员仍可能被 antd 运行时兼容迁移（如 Popover `width/minWidth` → `titleMinWidth`），但不列入本仓活跃基线。要对照全部声明请查看官方锁定 tarball 的 `es/` 类型，不要把 69 / 585 活跃字段读作本仓已经支持全部组件 token。维护命令与离线校验边界见 [GUIDE_implementation_patterns §6.4.4](GUIDE_implementation_patterns.md#644-antd-组件-token-parity锁定-668)。

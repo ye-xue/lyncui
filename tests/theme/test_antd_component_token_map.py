@@ -165,6 +165,16 @@ def test_representative_sample_scope_and_floor():
     }), counter
 
 
+def test_every_covered_mapping_has_a_registered_behavior_regression():
+    """Coverage is not self-certified by a resolver key: bind each covered entry to behavior tests."""
+    from .test_component_override_behavior import (
+        COVERED_REGRESSION_INDEX,
+        validate_covered_regression_index,
+    )
+
+    validate_covered_regression_index(COMPONENT_TOKEN_MAP, COVERED_REGRESSION_INDEX)
+
+
 def test_mapping_completeness_subset_is_not_all_antd_tokens():
     """完整清单 ↔ 代表样本之间的差集明确存在，不能被误读为 100% 对齐。"""
     evaluated = {(component, token) for component, tokens in COMPONENT_TOKEN_MAP.items() for token in tokens}

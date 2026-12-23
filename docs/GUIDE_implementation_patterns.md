@@ -765,8 +765,10 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
   完整基线与代表样本的未评估字段差分属于未纳入评估，而不是 covered。降级不改变可覆盖映射总数，不能借降级表示完成率提升。
 - 已知缺口举例：Button/Card 阴影、多值 DatePicker、Menu 分组标题与 dark 模式、Table 筛选下拉与吸附滚动条、
   多档变体仅在代表样本里选主档统计（`*SM / *LG` 多标 `partial`）。
-- 已完成一轮全量 `covered` 的源码路径审计；未实证的 key 已降级为 partial/missing，不能把本表读作完整覆盖或逐项自动化通过。
-  审计清单是对账依据：显示“路径已审”的 covered 仍可能缺少独立行为用例，不通过恢复 covered 来抬高比例。
+- `tests/theme/test_component_override_behavior.py` 的 `COVERED_REGRESSION_INDEX` 显式绑定当前 204 个 `covered` 到具体行为用例；
+  `test_every_covered_mapping_has_a_registered_behavior_regression` 校验无遗漏、无过期绑定、测试函数存在且包含绘制 / 布局 / 边界调用。
+  这只是“有行为回归登记”的门槛，不代替逐项语义审计，也不代表其余 partial/missing 已实现。
+  注意：部分登记的行为测试是针对性绘制/测量探针，不保证覆盖 antd token 的全部子项（例如多层状态、全路径、跨主题边界）；partial/missing 仍保持保守分类。
 - 已确认并修正的过宽声明：Input 的 `activeBg` 独立入口、Button 的 solid 颜色角色、Switch 的阴影仅颜色子项。
   新增或更正映射须同时补行为回归（验证实际布局 / 绘制 / 边界或主题切换），不能仅以“目标 key 存在”认定 covered。
 
