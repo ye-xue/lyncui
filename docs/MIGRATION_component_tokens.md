@@ -21,7 +21,7 @@
 
 ## 3. InputNumber / DatePicker 状态底色和仍共享的几何
 
-`InputNumber` / `DatePicker` 内部的输入框委托给 `Input` 组件，但现在二者拥有独立的宿主 `hover_bg` / `active_bg` 覆盖字段（默认均与 `bg_container` 派生默认相同）；独立覆盖只影响宿主控件，不再被 `components["Input"]` 的同名覆盖污染。仍为 `partial`/`missing` 的是其它共享几何/颜色语义：边框 hover/focus、字号/纵向 padding、addon 等，它们通过内部 Input 的路径或没有独立入口，未将这些间接项算作全量对齐。InputNumber 的 `addonBg` 当前没有可观察入口，parity 为 missing。Tag 的 `solid_text_color` 现为独立角色，默认 `text_light_solid`；显式 `None` 恢复该默认。
+`InputNumber` / `DatePicker` 内部的输入框委托给 `Input` 组件，但现在二者拥有独立的宿主 `hover_bg` / `active_bg` 覆盖字段（默认均与 `bg_container` 派生默认相同）；独立覆盖只影响宿主控件，不再被 `components["Input"]` 的同名覆盖污染。仍为 `partial`/`missing` 的是其它共享几何/颜色语义：边框 hover/focus、字号/纵向 padding、addon 等，它们通过内部 Input 的路径或没有独立入口，未将这些间接项算作全量对齐。InputNumber 的 `addonBg` 当前没有可观察入口，parity 为 missing。Tag 的 `solid_text_color` 现为独立角色，默认 `text_light_solid`；显式 `None` 恢复该默认。Image 预览计数和操作件均使用 `PreviewGroup.preview_operation_color`（原 `preview_text` 兼容字段仍保留）。
 
 ## 4. antd 6.6.8 兼容声明与活跃基线
 

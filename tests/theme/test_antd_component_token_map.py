@@ -159,9 +159,10 @@ def test_representative_sample_scope_and_floor():
     )
     assert total == 506
     # InputNumber / DatePicker 独立 host colors、Tag.solidTextColor（可覆盖映射 401）。
+    # Image.previewOperationColor 以 renamed 覆盖 PreviewGroup 操作件/计数路径。
     assert actionable == 401, f"代表样本映射进度未同步: {counter}"
     assert counter == Counter({
-        "covered": 209, "partial": 112, "renamed": 63, "n/a": 63, "missing": 42, "derived": 17,
+        "covered": 209, "partial": 111, "renamed": 64, "n/a": 63, "missing": 42, "derived": 17,
     }), counter
 
 

@@ -702,6 +702,7 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
   仍保持 partial/missing，不借默认值宣称完整覆盖。Calendar 本身在 antd 6.6.8 有独立 `ComponentToken`，映射中的日期单元格字段通过 `Calendar.*` 进入对应日期的
   日历/日期选择器绘制；状态记为 `renamed`（窗口键名不同），未把 Calendar 整个组件计作已覆盖。
 - **Tag 实底文字色独立**：`Tag.solid_text_color` 默认取 `Theme.text_light_solid`，独立于 `text`；solid 与选中态实底文字由角色 token 控制，`None` 恢复 light-solid，非 solid 不受影响。
+- **Image 预览底栏和操作件**：`PreviewGroup.preview_operation_color` 现在同时驱动计数、上一张/下一张和关闭件常态颜色（映射标 `renamed`，不冒充同名 `Image.*` 覆盖入口）；`preview_text` 仍保留为内部兼容字段，不纳入 antd 的公开 token 名。
 - **Switch 的 `handleShadow` 是部分覆盖**：本仓 `handle_shadow` 只控制 `handleShadow` 的投影颜色，
   模糊 / 纵向偏移仍取主题 `shadow_light_*` 阴影令牌，不能替代完整 CSS `box-shadow` 字符串，标为 `partial`。
 - **可选颜色覆盖**：`None` 表示恢复对应字段的派生默认；对所有颜色组件覆盖 key 契约一致，校验器允许 `None`、
@@ -729,7 +730,7 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 | Drawer | 2 | 0 | 0 | 0 | 0 | 2 |
 | Dropdown | 0 | 1 | 0 | 0 | 0 | 1 |
 | Form | 4 | 1 | 0 | 0 | 2 | 3 |
-| Image | 2 | 1 | 0 | 1 | 0 | 2 |
+| Image | 2 | 2 | 0 | 0 | 0 | 2 |
 | Input | 7 | 2 | 1 | 7 | 0 | 0 |
 | InputNumber | 7 | 3 | 0 | 13 | 2 | 1 |
 | Menu | 28 | 3 | 2 | 2 | 4 | 16 |
@@ -758,7 +759,7 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 | Transfer | 5 | 0 | 0 | 0 | 0 | 1 |
 | Tree | 4 | 2 | 0 | 1 | 0 | 2 |
 | TreeSelect | 0 | 0 | 0 | 7 | 0 | 0 |
-| **合计** | **209** | **63** | **17** | **112** | **42** | **63** |
+| **合计** | **209** | **64** | **17** | **111** | **42** | **63** |
 
 - `covered + renamed + derived + partial = 401 / 506 ≈ 79%` 只描述**所选代表样本**中已登记了某种映射路径的比例；
   它不表示其余官方活跃 token 已覆盖，也不表示全部 `covered` 都经过完整语义审计。测试锁定样本数 506、

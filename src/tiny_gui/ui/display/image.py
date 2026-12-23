@@ -21,6 +21,7 @@ from ..enums import ImageFit
 from ..layouts import Wrap
 from .close_button import CloseButton
 from .icon import Icon
+from .text import Text
 
 
 class Image(Component):
@@ -703,6 +704,8 @@ class _ImagePreviewPanel(Component):
         if not isinstance(close_btn, CloseButton):
             return
         tokens = resolve_component_tokens("PreviewGroup")
+        if isinstance(self._counter, Text):
+            self._counter.color = tokens["preview_operation_color"]
         box = float(tokens["preview_control_size"])
         close_btn.size = float(tokens["preview_control_icon_size"])
         close_btn.box_size = box
@@ -782,7 +785,7 @@ def _show_image_preview(
     image = Image(src=sources[state["index"]], fit="contain")
     counter = Text(
         text=f"{state['index'] + 1} / {len(sources)}",
-        color=tokens["preview_text"],
+        color=tokens["preview_operation_color"],
     )
 
     def apply(index: int):

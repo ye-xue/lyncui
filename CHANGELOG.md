@@ -10,7 +10,7 @@
 - **内置图标工厂默认值变化**：[icons.py](src/tiny_gui/ui/display/icons.py)所有工厂默认 `size=None`，未指定时随当前主题派生；默认主题仍为 16，compact 为 14，而旧版本未指定时实际以显式 16 创建会冻结尺寸。直接依赖旧“未指定也固定 16”的调用应显式传 `size=16`；需要跟随主题的不变。详见[迁移说明](docs/MIGRATION_component_tokens.md)。
 - **Input 和 Button 颜色覆盖**：`Input.active_bg` 独立参与 normal < hover < focus 的背景优先级；所有 Input 静态颜色均支持 `None` 恢复派生默认。`InputNumber` / `DatePicker` 新增独立宿主 `hover_bg` / `active_bg`（默认同 Input，互不污染内部 Input 覆盖），四项 parity 从 partial 升为 covered。`Button.link_hover_bg` 显式全透明时会抑制链接悬停背景；文本按钮仍由 `text` 与 `bg_hover` 控制。`Tag.solid_text_color` 新增独立实底文字角色（默认 `Theme.text_light_solid`，`None` 恢复默认），不再硬编码 `theme.white`。
 - **Timeline 几何同源**：preferred size、布局与绘制统一读取 `_get_item_metrics()` 的行位置／高度／步进，修复 `item_padding_bottom` 覆盖时末尾间距、相邻条目位置与首选高度漂移；内描边仍夹到节点半径。
-- **代表性 parity 状态更保守**：Source 路径审计后降级过宽的 covered（例如 DatePicker/InputNumber 共享 Input 状态、Input 单行纵向 padding、Table expanded/sort/border 子项、Tabs cardHeight/padding、Timeline dotBg、Tree/TreeSelect switcherSize 等）。当前代表样本 506 项：covered 209 / renamed 63 / derived 17 / partial 112 / missing 42 / n/a 63；可覆盖映射为 401/506，**不代表全量对齐或每项已有独立行为回归**。InputNumber/DatePicker 的 `hover_bg/active_bg` 已升级为独立宿主字段并通过行为回归；其它继承的边框、字号、padding 等仍保持 partial/missing。
+- **代表性 parity 状态更保守**：Source 路径审计后降级过宽的 covered（例如 DatePicker/InputNumber 共享 Input 状态、Input 单行纵向 padding、Table expanded/sort/border 子项、Tabs cardHeight/padding、Timeline dotBg、Tree/TreeSelect switcherSize 等）。当前代表样本 506 项：covered 209 / renamed 64 / derived 17 / partial 111 / missing 42 / n/a 63；可覆盖映射为 401/506，**不代表全量对齐或每项已有独立行为回归**。InputNumber/DatePicker 的 `hover_bg/active_bg` 已升级为独立宿主字段并通过行为回归；Image 的 `previewOperationColor` 通过 PreviewGroup 操作件/计数路径覆盖并保持 renamed；其它继承的边框、字号、padding 等仍保持 partial/missing。
 
 ## 0.24.0 - 2026-12-22
 

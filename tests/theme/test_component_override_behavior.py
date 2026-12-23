@@ -1853,3 +1853,38 @@ def test_tag_solid_text_roles_and_theme_switch(switch_theme):
     assert reset.components["Tag"]["solid_text_color"] is None
     with pytest.raises(ValueError, match="must be Color"):
         switch_theme({"Tag": {"solid_text_color": 12}})
+
+
+def test_image_preview_operation_color_controls_counter_and_actions(switch_theme):
+    from tiny_gui.ui import CloseButton, Image, Text
+    from tiny_gui.ui.display.icons import Left, Right
+    from tiny_gui.ui.display.image import _ImagePreviewPanel, _PreviewActionButton
+    from tiny_gui.ui.motion import set_motion_tier
+
+    set_motion_tier("off")
+    first = switch_theme({"PreviewGroup": {
+        "preview_operation_color": "#112233", "preview_operation_hover_color": "#445566",
+        "preview_operation_color_disabled": "#778899", "preview_text": "#AABBCC",
+    }})
+    panel = _ImagePreviewPanel(
+        image=Image(), counter=Text("1 / 2"),
+        prev_btn=_PreviewActionButton(Left()), next_btn=_PreviewActionButton(Right()), close_btn=CloseButton(),
+    )
+    panel.layout(BoxConstraints.loose(600, 420))
+    from tiny_gui.platform.headless import HeadlessGraphicsContext
+
+    ctx = HeadlessGraphicsContext()
+    panel.render(ctx)
+    counter = next(c for c in ctx.calls if c["method"] == "draw_text" and c.get("text") == "1 / 2")
+    assert counter["color"] == _fill(first, "#112233")
+    assert panel._prev_btn._icon.color == _fill(first, "#112233")
+    assert panel._close_btn.color == _fill(first, "#112233")
+    second = switch_theme({"PreviewGroup": {
+        "preview_operation_color": "#ABCDEF", "preview_text": "#010203",
+    }})
+    panel.layout(BoxConstraints.loose(600, 420))
+    ctx = HeadlessGraphicsContext()
+    panel.render(ctx)
+    counter = next(c for c in ctx.calls if c["method"] == "draw_text" and c.get("text") == "1 / 2")
+    assert counter["color"] == _fill(second, "#ABCDEF")
+    assert second.components["PreviewGroup"]["preview_operation_color"] == "#ABCDEF"

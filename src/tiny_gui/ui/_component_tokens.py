@@ -1157,6 +1157,7 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
     },
     "Image": {"placeholder_bg": "bg_layout", "border": "border_secondary"},
     "PreviewGroup": {
+        # antd preview footer（计数）继承 previewOperationColor；preview_text 保留兼容入口。
         "preview_text": "text_light_solid",
         # antd Image preview 操作件（上一张 / 下一张 / 关闭）：
         # 圆底 = colorBgMask 10%（hover 20%），图标 = colorTextLightSolid，

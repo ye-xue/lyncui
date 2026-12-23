@@ -242,7 +242,7 @@ COMPONENT_TOKEN_MAP: Dict[str, Dict[str, Tuple[str, str]]] = {
     "Image": {
         "zIndexPopup": ("n/a", ""),
         "previewOperationSize": ("renamed", "components.PreviewGroup.preview_control_size"),
-        "previewOperationColor": ("partial", "components.PreviewGroup.preview_operation_color"),
+        "previewOperationColor": ("renamed", "components.PreviewGroup.preview_operation_color"),
         "previewOperationHoverColor": (
             "covered",
             "components.PreviewGroup.preview_operation_hover_color",
