@@ -1,10 +1,17 @@
 """Descriptions 描述列表测试。"""
 
+import itertools
+
 import pytest
 
-from tiny_gui.ui import BoxConstraints, Button, Descriptions, DescriptionsItem, Row, Text
+from tiny_gui.core import Color
+from tiny_gui.platform.headless import HeadlessRunner
+from tiny_gui.theme import SeedTokens, Theme, theme_manager
+from tiny_gui.ui import BoxConstraints, Button, Descriptions, DescriptionsItem, Row, Text, Window
 from tiny_gui.ui._metrics import descriptions_metrics
 from tiny_gui.ui.enums import ComponentSize, DescriptionsLayout
+
+_seq = itertools.count()
 
 
 def _items(count=4, span=1):
@@ -252,3 +259,136 @@ class TestDescriptionsSizes:
         d.request_layout = lambda: called.append(True)
         d._on_theme_changed("light")
         assert called
+
+
+class TestDescriptionsColors:
+    """主题切换与 override 必须反映到最终 draw_text 的文字颜色。"""
+
+    @staticmethod
+    def _drawn_colors(ctx):
+        return {
+            call["text"]: call["color"]
+            for call in ctx.calls
+            if call["method"] == "draw_text"
+        }
+
+    @staticmethod
+    def _mount(component):
+        win = Window(title="descriptions", width=700, height=260, child=component)
+        runner = HeadlessRunner(win)
+        runner.setup()
+        runner.pump_frame()
+        return win, runner
+
+    def test_colors_refresh_on_theme_switch_including_existing_title(self):
+        before = theme_manager.current_theme.name
+        light, dark = f"_desc_light_{next(_seq)}", f"_desc_dark_{next(_seq)}"
+        themes = {
+            light: Theme(SeedTokens(name=light, components={"Descriptions": {
+                "label_color": "#112233", "content_color": "#445566",
+                "title_color": "#778899", "label_bg": "#EEDDCC",
+            }})),
+            dark: Theme(SeedTokens(name=dark, components={"Descriptions": {
+                "label_color": "#AABBCC", "content_color": "#CCDDEE",
+                "title_color": "#F1E2D3", "label_bg": "#123456",
+            }})),
+        }
+        for theme in themes.values():
+            theme_manager.register(theme)
+        try:
+            theme_manager.set_theme(light)
+            d = Descriptions(
+                title="个人信息",
+                bordered=True,
+                items=[DescriptionsItem(key="a", label="姓名", children="张三")],
+            )
+            _win, runner = self._mount(d)
+            try:
+                # Snapshot the existing title before switching; it must update, not just newly created texts.
+                title = d._title_text
+                assert title is not None
+                # Host pump ctx only provides frame calls; render directly via a recording context.
+                from ._spy_context import SpyContext
+
+                title_color = themes[light].components["Descriptions"]["title_color"]
+                assert title.color == Color.from_hex(title_color)
+                theme_manager.set_theme(dark)
+                runner.pump_frame()
+                assert d._title_text is title
+                ctx = SpyContext()
+                d.render(ctx)
+                drawn = self._drawn_colors(ctx)
+                assert drawn["个人信息"] == Color.from_hex("#F1E2D3")
+                assert drawn["姓名:"] == Color.from_hex("#AABBCC")
+                assert drawn["张三"] == Color.from_hex("#CCDDEE")
+                # Label band uses the new token in the actual painted rectangles after layout.
+                d.layout(BoxConstraints(0, 600, 0, 400))
+                ctx = SpyContext()
+                d.render(ctx)
+                fills = [call["fill"] for call in ctx.calls if call["method"] == "draw_rectangle"]
+                assert Color.from_hex("#123456") in fills
+                assert Color.from_hex("#EEDDCC") not in fills
+                assert d._title_text is title
+            finally:
+                runner.teardown()
+        finally:
+            theme_manager.set_theme(before)
+
+    def test_explicit_colors_and_user_components_survive_theme_switch(self):
+        before = theme_manager.current_theme.name
+        light, dark = f"_desc_explicit_light_{next(_seq)}", f"_desc_explicit_dark_{next(_seq)}"
+        for name, color in [(light, "#112233"), (dark, "#334455")]:
+            theme_manager.register(Theme(SeedTokens(name=name, components={"Descriptions": {
+                "label_color": color, "content_color": color, "title_color": color,
+            }})))
+        custom_label = Color.from_hex("#AA0000")
+        custom_content = Color.from_hex("#00AA00")
+        item_override = Color.from_hex("#0000AA")
+        user_label = Text(text="UserLabel", color=Color.from_hex("#123123"))
+        user_content = Text(text="UserContent", color=Color.from_hex("#321321"))
+        try:
+            theme_manager.set_theme(light)
+            d = Descriptions(
+                title="Title",
+                items=[
+                    DescriptionsItem(key="styles", label="Label", children="Content",
+                                     label_style={"color": item_override},
+                                     content_style={"color": item_override}),
+                    DescriptionsItem(key="users", label=user_label, children=user_content),
+                ],
+            )
+            # Both component styles are installed after switching to light.
+            d2 = Descriptions(
+                items=[DescriptionsItem(key="global", label="GlobalLabel", children="GlobalContent")],
+                label_style={"color": custom_label},
+                content_style={"color": custom_content},
+            )
+            # Test theme listeners directly; these unit objects are not mounted on a Window.
+            d.on_mount()
+            d2.on_mount()
+            theme_manager.set_theme(dark)
+            d.layout(BoxConstraints(0, 600, 0, 400))
+            d2.layout(BoxConstraints(0, 600, 0, 400))
+            from ._spy_context import SpyContext
+
+            ctx = SpyContext()
+            d.render(ctx)
+            drawn = self._drawn_colors(ctx)
+            assert drawn["Title"] == Color.from_hex("#334455")
+            assert drawn["Label:"] == item_override
+            assert drawn["Content"] == item_override
+            assert drawn["UserLabel"] == Color.from_hex("#123123")
+            assert drawn["UserContent"] == Color.from_hex("#321321")
+            assert user_label.color == Color.from_hex("#123123")
+            assert user_content.color == Color.from_hex("#321321")
+
+            theme_manager.set_theme(dark)
+            ctx = SpyContext()
+            d2.render(ctx)
+            drawn = self._drawn_colors(ctx)
+            assert drawn["GlobalLabel:"] == custom_label
+            assert drawn["GlobalContent"] == custom_content
+        finally:
+            d.on_unmount()
+            d2.on_unmount()
+            theme_manager.set_theme(before)

@@ -11,7 +11,7 @@
   或“暂不支持”的替代入口，不静默接受无效覆盖；
 - 多 schema 组件（``Button`` / ``Segmented`` / ``TreeSelect`` / ``Console`` /
   ``Skeleton``）按实际消费的 schema 并集放行 key；
-- 颜色接受 ``Color`` 或 ``"#RRGGBB"``；
+- 颜色接受 ``Color`` 或 ``"#RRGGBB"``；显式 ``None`` 表示恢复该 key 的派生默认；
 - 尺寸接受 ``int`` / ``float``（非 bool、有限、>= 0）。
 """
 
@@ -63,6 +63,10 @@ def _unknown_key_hint(component: str, key: str) -> str:
 
 
 def _validate_color(component: str, key: str, value: Any) -> None:
+    # 颜色覆盖允许 None：默认派生值保留，apply 阶段跳过 None 即恢复默认。
+    # 不用「可选扩展字段」做特例，所有颜色 key 契约一致。
+    if value is None:
+        return
     if isinstance(value, Color):
         return
     if isinstance(value, str) and _HEX_COLOR.match(value):

@@ -65,7 +65,8 @@ class Icon(FocusableMixin, Component):
         Args:
             text: 文本图标内容（emoji/unicode 字符，与 svg 二选一）
             svg: SVG 内容字符串（快捷方式，自动创建 Svg 子组件）
-            size: 图标大小（None = 按主题 font_size_base 派生：默认 16，compact 14）
+            size: 显式图标大小（None = 按主题 font_size_base 派生：默认 16，compact 14；
+                未指定可由父组件按自身 token 解析，``Icon(size=0)`` 是有效的 0px 显式尺寸）
             color: 图标颜色（None 时使用主题 text，对齐 antd colorText）
         """
         super().__init__(**kwargs)
@@ -76,6 +77,8 @@ class Icon(FocusableMixin, Component):
         self._color = None
         # size setter 相等守卫读私有字段：必须在首次赋值前初始化（None = 跟随 metrics）
         self._size = None
+        # 父组件派生的尺寸与用户显式 size 分开保存；size getter 是两者的统一出口
+        self._inherited_size: Optional[float] = None
 
         # 纯内部状态（无 property）：交互态参与绘制（hover / active 颜色），disabled 时不记录
         self._pressed = False
@@ -208,13 +211,17 @@ class Icon(FocusableMixin, Component):
 
     @property
     def size(self) -> float:
-        """图标尺寸（未显式指定时按主题 ``font_size_base`` 派生，§17）。
+        """实际图标尺寸（显式 ``size`` > 父组件派生尺寸 > 主题默认，§17）。
 
         派生值来自 ``icon`` metrics：默认主题 ``font_size_base + 2`` = 16，
-        compact 主题基准字号 12 → 14；显式 ``size=`` 永远优先。
+        compact 主题基准字号 12 → 14；显式 ``size=``（含 ``0``）永远优先。
+        父组件协作方通过 ``set_inherited_size()`` 设置派生值，不从 getter
+        反推是否显式指定。
         """
         if self._size is not None:
             return float(self._size)
+        if self._inherited_size is not None:
+            return self._inherited_size
         return float(icon_metrics()["size"])
 
     @size.setter
@@ -223,6 +230,31 @@ class Icon(FocusableMixin, Component):
         if getattr(self, "_size", None) == new_size:
             return
         self._size = new_size
+        self.request_layout()
+
+    @property
+    def has_explicit_size(self) -> bool:
+        """是否由调用方显式指定了 ``size``（``None`` 恢复主题派生，不视作显式）。"""
+        return self._size is not None
+
+    def set_inherited_size(self, inherited: Optional[float]) -> None:
+        """父组件设置／释放派生尺寸，不改写调用方显式指定的 ``size``。
+
+        ``None`` 释放占用并恢复图标自身默认；非负有限数值作为当前派生尺寸。
+        这是供 Button 等消费 ``onlyIconSize`` 一类 token 的公开协作入口，
+        读取 ``size`` 始终得到实际用于测量和绘制的值。
+        """
+        if inherited is not None:
+            if isinstance(inherited, bool) or not isinstance(inherited, (int, float)):
+                raise TypeError(
+                    f"Icon inherited size must be a number or None, got {type(inherited).__name__}"
+                )
+            if not (inherited >= 0 and inherited != float("inf")):
+                raise ValueError(f"Icon inherited size must be finite and >= 0, got {inherited!r}")
+            inherited = float(inherited)
+        if self._inherited_size == inherited:
+            return
+        self._inherited_size = inherited
         self.request_layout()
 
     @property
@@ -363,7 +395,7 @@ class Icon(FocusableMixin, Component):
         )
 
     def _render_text_icon(self, context: IGraphicsContext, color: Color):
-        font_size = int(self.size)
+        font_size = int(round(self.size))
         font = Font(size=font_size, weight=theme_manager.current_theme.font_weight_normal)
 
         # 测量文本宽度，自动缩小字体以适配图标边界

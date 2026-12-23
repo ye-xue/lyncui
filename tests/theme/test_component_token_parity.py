@@ -159,10 +159,10 @@ def _expected_button_colors(
         }
         return table[state]
     table = {
-        "normal": (base, base, theme.white),
-        "hover": (variants["hover"], variants["hover"], theme.white),
-        "active": (variants["active"], variants["active"], theme.white),
-        "disabled": (variants["border"], variants["border"], theme.white),
+        "normal": (base, base, theme.text_light_solid),
+        "hover": (variants["hover"], variants["hover"], theme.text_light_solid),
+        "active": (variants["active"], variants["active"], theme.text_light_solid),
+        "disabled": (variants["border"], variants["border"], theme.text_light_solid),
     }
     return table[state]
 

@@ -62,8 +62,11 @@ class ButtonColors:
     bg_disabled: Optional[Color]
     border_disabled: Optional[Color]
     text_disabled: Optional[Color]
-    # antd 扩展 token：solid 文本色 / link 悬停底（None = 沿用状态矩阵默认）
+    # antd 扩展 token：按 solid 的颜色角色分开（default/primary/danger 各自读取），
+    # link 悬停底同样独立。None 仅表达默认「随主题派生」，显式覆盖 None 也恢复派生。
     solid_text_color: Optional[Color] = None
+    primary_solid_text_color: Optional[Color] = None
+    danger_solid_text_color: Optional[Color] = None
     link_hover_bg: Optional[Color] = None
 
     def state_colors(self, state: str) -> StateColors:
@@ -120,6 +123,7 @@ class InputColors:
 
     bg: Color
     hover_bg: Color
+    active_bg: Color
     ring_error: Color
     ring_warning: Color
     text: Color
@@ -244,13 +248,21 @@ def _coerce_color(value: Any) -> Color:
 
 
 def _apply_color_overrides(theme: Theme, component: str, record: _ColorsT) -> _ColorsT:
-    """在组件颜色默认值之上应用 ``components`` 覆盖（实例参数优先由调用方处理）。"""
+    """在组件颜色默认值之上应用 ``components`` 覆盖（实例参数优先由调用方处理）。
+
+    颜色覆盖显式给 ``None`` 表示恢复该字段的派生默认（而非写入 None），
+    与可选扩展字段的注册/运行期契约保持一致。
+    """
     ensure_component_overrides_valid(theme)
     overrides = theme.components.get(component)
     if not overrides:
         return record
     names = {field.name for field in fields(record)}
-    effective = {key: _coerce_color(value) for key, value in overrides.items() if key in names}
+    effective = {
+        key: _coerce_color(value)
+        for key, value in overrides.items()
+        if key in names and value is not None
+    }
     if not effective:
         return record
     return replace(record, **effective)
@@ -455,16 +467,31 @@ def button_palette(
     *,
     custom_color: Optional[Color] = None,
 ) -> ButtonColors:
-    """解析 Button 完整颜色矩阵（含 solid/link 扩展 token，已应用组件覆盖）。"""
+    """解析 Button 完整颜色矩阵（含 solid/link 扩展 token，已应用组件覆盖）。
+
+    solid 文本色按角色解析：default → ``solid_text_color``、danger →
+    ``danger_solid_text_color``、primary → ``primary_solid_text_color``；
+    success / warning / info 沿用该颜色自带的实底文字色。显式覆盖为 ``None``
+    或未覆盖都回到对应角色的派生默认，不回写 plain/outlined/text 变体。
+    """
     matrix = _button_matrix(theme, color, variant, custom_color=custom_color)
     if custom_color is None:
         matrix = _apply_color_overrides(theme, "Button", matrix)
-    if variant == "solid" and matrix.solid_text_color is not None:
+    color_key = "default" if color is None else _color_key(color)
+    solid_text: Optional[Color] = None
+    if variant == "solid":
+        if color_key == "default":
+            solid_text = matrix.solid_text_color
+        elif color_key == "danger":
+            solid_text = matrix.danger_solid_text_color
+        elif color_key == "primary":
+            solid_text = matrix.primary_solid_text_color
+    if solid_text is not None:
         matrix = replace(
             matrix,
-            text=matrix.solid_text_color,
-            text_hover=matrix.solid_text_color,
-            text_active=matrix.solid_text_color,
+            text=solid_text,
+            text_hover=solid_text,
+            text_active=solid_text,
         )
     if variant == "link" and matrix.link_hover_bg is not None and matrix.link_hover_bg.a > 0:
         matrix = replace(matrix, bg_hover=matrix.link_hover_bg)
@@ -720,6 +747,7 @@ def _default_input_colors(theme: Theme) -> InputColors:
     return InputColors(
         bg=theme.bg_container,
         hover_bg=theme.bg_container,
+        active_bg=theme.bg_container,
         ring_error=theme.error,
         ring_warning=theme.warning,
         text=theme.text,
@@ -1228,7 +1256,8 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "track_checked": "primary",
         "track_checked_hover": _surface_hover(),
         "thumb": "white",
-        # antd handleShadow 的投影色（复用主题 light 阴影色；blur/offset 仍走主题阴影令牌）
+        # antd handleShadow 仅投影色可覆盖；blur / offset 仍由主题阴影令牌提供，
+        # parity 为 partial（不得用「默认值碰巧相同」判作完整覆盖）。
         "handle_shadow": "shadow_light_color",
         "inner_text": "white",
         "loading_icon": "text_tertiary",

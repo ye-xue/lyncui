@@ -3171,7 +3171,9 @@ def _canonical_overrides(component: str, theme: Theme, allowed: Set[str]) -> Dic
         if canonical not in allowed:
             continue
         if canonical in color_keys:
-            effective[canonical] = _coerce_color_override(component, key, value)
+            # 颜色覆盖为 None：不写入覆盖结果，恢复该 key 的派生默认。
+            if value is not None:
+                effective[canonical] = _coerce_color_override(component, key, value)
         else:
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ValueError(

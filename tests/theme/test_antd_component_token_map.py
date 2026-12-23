@@ -1,15 +1,17 @@
-"""antd 组件 token parity 矩阵的可执行校验（antd 6.6.8）。
+"""antd 组件 token parity 的可执行校验（锁定 antd 6.6.8）。
 
-- 版本锁定：``ANTD_VERSION`` 与 ``antd_reference_data.ANTD_VERSION`` 一致；
-- 真实性：parity 表引用的每个 token 必须是 6.6.8 的活跃 ``ComponentToken``
-  （``COMPONENT_ACTIVE_TOKENS`` 基线，防止混入旧版 / 已废弃 / alias token）；
-- 结构：每个 antd token 只出现一次，状态合法；
-- 映射：``components.X.key`` 必须能在 ``TOKEN_META`` 找到，``alias:name``
-  必须是当前主题上的 Color token；
-- 量化：逐组件统计 covered / renamed / derived / partial / missing / n/a，
-  并锁定整体可覆盖下限（防 parity 表只增 missing）。
+- 版本锁定：``ANTD_VERSION`` 与 antd_reference_data 一致，且生成清单记录的 tarball
+  SHA-256/integrity 与官方包一致（普通测试不读取 Node/npm）。
+- 真实性：parity 表每个被评估的 antd token 必须存在于 6.6.8 官方 ComponentTokenMap 的
+  完整活跃清单 ``COMPONENT_ACTIVE_TOKENS``；该完整清单由维护脚本从官方声明生成。
+- 范围：``COMPONENT_TOKEN_MAP`` 是精选代表样本，不是全量；其总数和下限只反映
+  这些样本的映射进度，不表示本仓对齐了全部 antd token，也不验证语义正确性。
+- 映射：components.X.key 必须能在 ``TOKEN_META`` 找到；alias 必须是当前主题上的 Color。
+- 回归：代表表中的 ``covered`` 必须登记实际消费回归，降级后的 partial / missing /
+  n/a / 未纳入评估的 token 不得被统计成 covered。
 """
 
+import base64
 from collections import Counter
 
 import pytest
@@ -20,16 +22,22 @@ from tiny_gui.ui._token_meta import TOKEN_META
 
 from .antd_component_token_map import ANTD_VERSION, COMPONENT_TOKEN_MAP, STATUSES
 from .antd_component_tokens_668 import (
-    ANTD_VERSION as TOKENS_ANTD_VERSION,
+    ANTD_SHA512_INTEGRITY,
+    ANTD_SHASUM,
+    ANTD_TARBALL_SHA256,
+    COMPONENT_ACTIVE_TOKENS,
 )
 from .antd_component_tokens_668 import (
-    COMPONENT_ACTIVE_TOKENS,
+    ANTD_VERSION as TOKENS_ANTD_VERSION,
 )
 from .antd_reference_data import ANTD_VERSION as REFERENCE_ANTD_VERSION
 
 _COMPONENT_TARGET = "components."
 _ALIAS_TARGET = "alias:"
 _INSTANCE_TARGET = "instance:"
+
+#: antd@6.6.8 npm tarball 的 SHA-256；由 registry 的 sha512 integrity 校验后在生成时记录。
+_PINNED_TARBALL_SHA256 = "8eb361740b62dc79762f21d036dea685d5e7c1d714315ea3247b9aa5d2269dfa"
 
 
 def _resolve_target(target: str) -> None:
@@ -56,9 +64,45 @@ def test_antd_version_is_locked():
     assert ANTD_VERSION == REFERENCE_ANTD_VERSION == TOKENS_ANTD_VERSION == "6.6.8"
 
 
+def test_baseline_records_package_checksums():
+    assert ANTD_TARBALL_SHA256 == _PINNED_TARBALL_SHA256
+    assert ANTD_SHA512_INTEGRITY.startswith("sha512-")
+    raw = base64.b64decode(ANTD_SHA512_INTEGRITY.split("-", 1)[1])
+    assert len(raw) == 64
+    assert len(ANTD_SHASUM) == 40
+
+
 def test_canonical_tokens_have_no_duplicates():
     for component, tokens in COMPONENT_ACTIVE_TOKENS.items():
         assert len(tokens) == len(set(tokens)), f"{component} 活跃 token 重复"
+
+
+@pytest.mark.parametrize("component", ("Button", "Calendar", "Popover"))
+def test_complete_baseline_includes_previously_omitted_active_tokens(component):
+    """完整性样本：不能退回仅人工维持的精简清单。"""
+    baseline = COMPONENT_ACTIVE_TOKENS[component]
+    expected = {
+        "Button": {
+            "contentFontSize", "contentFontSizeSM", "contentFontSizeLG",
+            "contentLineHeight", "contentLineHeightSM", "contentLineHeightLG",
+            "defaultBgDisabled", "dashedBgDisabled",
+        },
+        "Calendar": {
+            "yearControlWidth", "monthControlWidth", "miniContentHeight",
+            "fullBg", "fullPanelBg", "itemActiveBg",
+        },
+        "Popover": {"width", "minWidth", "titleMinWidth", "zIndexPopup"},
+    }[component]
+    assert expected <= set(baseline)
+
+
+def test_baseline_is_full_declaration_map_not_representative_sample():
+    """完整官方 ComponentTokenMap 名称基线（69 个入口 / 626 个字段）大于代表样本。"""
+    assert len(COMPONENT_ACTIVE_TOKENS) == 69
+    assert sum(len(tokens) for tokens in COMPONENT_ACTIVE_TOKENS.values()) == 626
+    assert len(COMPONENT_TOKEN_MAP) < len(COMPONENT_ACTIVE_TOKENS)
+    for component, tokens in COMPONENT_TOKEN_MAP.items():
+        assert set(tokens) <= set(COMPONENT_ACTIVE_TOKENS[component])
 
 
 def test_mapped_components_exist_in_token_meta():
@@ -92,17 +136,18 @@ def test_tokens_are_unique_and_statuses_valid(component):
 @pytest.mark.parametrize("component", sorted(COMPONENT_TOKEN_MAP))
 def test_component_has_at_least_one_covered_token(component):
     if not COMPONENT_ACTIVE_TOKENS[component]:
-        # antd 6.6.8 该组件 ComponentToken 为空（如 Checkbox），本仓 schema 是扩展
+        # antd 6.6.8 该组件 ComponentToken 为空（如 Checkbox）
         assert COMPONENT_TOKEN_MAP[component] == {}
         return
+    # 代表样本不收录功能模型中不适用的组件（如 Checkbox / ColorPicker 仅全局 token）。
     statuses = {status for status, _target in COMPONENT_TOKEN_MAP[component].values()}
     assert statuses & {"covered", "renamed", "derived", "partial"}, (
         f"{component} 没有任何已覆盖 token（parity 表不合格）"
     )
 
 
-def test_overall_coverage_floor():
-    """整体可覆盖比例下限（covered + renamed + derived + partial）。"""
+def test_representative_sample_scope_and_floor():
+    """506 个代表样本的映射进度，不是全部 antd token 的覆盖率或语义正确率。"""
     counter: Counter = Counter()
     for tokens in COMPONENT_TOKEN_MAP.values():
         for status, _target in tokens.values():
@@ -111,8 +156,51 @@ def test_overall_coverage_floor():
     actionable = sum(
         counter[status] for status in ("covered", "renamed", "derived", "partial")
     )
-    assert total >= 500
-    assert actionable / total >= 0.75, f"parity 覆盖率下降: {counter}"
+    assert total == 506
+    # 由 400 下调是主动降级不准确的 covered（InputNumber / DatePicker / Switch 等）。
+    assert actionable == 400, f"代表样本映射进度未同步: {counter}"
+    assert counter == Counter({
+        "covered": 224, "partial": 84, "renamed": 71, "n/a": 63, "missing": 43, "derived": 21,
+    }), counter
+
+
+def test_mapping_completeness_subset_is_not_all_antd_tokens():
+    """完整清单 ↔ 代表样本之间的差集明确存在，不能被误读为 100% 对齐。"""
+    evaluated = {(component, token) for component, tokens in COMPONENT_TOKEN_MAP.items() for token in tokens}
+    full = {(component, token) for component, tokens in COMPONENT_ACTIVE_TOKENS.items() for token in tokens}
+    assert full - evaluated
+    assert len(full - evaluated) == len(full) - len(evaluated)
+
+
+def test_downgraded_statuses_do_not_use_default_equality_as_coverage():
+    """本轮降级的语义必须保持，避免为了维持旧比例把不准确 covered 加回。"""
+    button = COMPONENT_TOKEN_MAP["Button"]
+    assert button["solidTextColor"] == ("covered", "components.Button.solid_text_color")
+    assert button["primaryColor"] == ("renamed", "components.Button.primary_solid_text_color")
+    assert button["dangerColor"] == ("renamed", "components.Button.danger_solid_text_color")
+    # Mapping targets are real public token keys, not just default-equality aliases.
+    assert button["primaryColor"][1] == "components.Button.primary_solid_text_color"
+    assert button["dangerColor"][1] == "components.Button.danger_solid_text_color"
+
+
+def test_broader_coverage_claims_are_conservative_for_indirect_or_partial_tokens():
+    switch = COMPONENT_TOKEN_MAP["Switch"]
+    assert switch["handleShadow"] == ("partial", "components.Switch.handle_shadow")
+    inp = COMPONENT_TOKEN_MAP["Input"]
+    assert inp["hoverBg"] == ("covered", "components.Input.hover_bg")
+    assert inp["activeBg"] == ("covered", "components.Input.active_bg")
+    for component in ("InputNumber", "DatePicker"):
+        # Inherited from AntD's shared input styles, but this repo composes a differently-named
+        # component without independent hover/active overrides; remains partial, not covered.
+        assert COMPONENT_TOKEN_MAP[component]["hoverBg"][0] == "partial"
+        assert COMPONENT_TOKEN_MAP[component]["activeBg"][0] == "partial"
+
+
+def test_representative_map_remains_bounded_to_selected_samples():
+    """完整性由生成清单覆盖；代表表无义务把所有活跃 token 标为 covered。"""
+    covered = sum(1 for tokens in COMPONENT_TOKEN_MAP.values() for status, _ in tokens.values() if status == "covered")
+    assert covered == 224
+    assert covered < sum(len(v) for v in COMPONENT_ACTIVE_TOKENS.values())
 
 
 def test_parity_breakdown_is_documented_shape():

@@ -7,16 +7,20 @@
 - 动画帧只 request_repaint，绝不 request_layout；paint_bounds 覆盖缩放外扩。
 """
 
+import itertools
 from unittest.mock import MagicMock
 
 import pytest
 
+from tiny_gui.core import Color
 from tiny_gui.core.animation import AnimationFrame
 from tiny_gui.theme import theme_manager
 from tiny_gui.ui import BoxConstraints, Rate
 from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
 
 from ._spy_context import SpyContext
+
+_seq = itertools.count()
 
 
 class _MockRoot:
@@ -228,6 +232,118 @@ class TestPaintBoundsAndLifecycle:
         x, y, w, h = rate.paint_bounds()
         assert x < 0 and y < 0
         assert w > rate.width and h > rate.height
+
+    @pytest.mark.parametrize("percent, expected_scale", [(200, 2.0), (110, 1.1), (80, 1.0), (0, 1.0)])
+    def test_paint_bounds_match_drawn_hover_scale(self, percent, expected_scale):
+        from tiny_gui.theme import SeedTokens, Theme
+
+        original = theme_manager.current_theme.name
+        name = f"_rate_bounds_{next(_seq)}"
+        theme_manager.register(
+            Theme(SeedTokens(name=name, components={"Rate": {"hover_scale_percent": percent}}))
+        )
+        try:
+            theme_manager.set_theme(name)
+            rate, _root = _make_rate(value=2, count=3)
+            rate._hovered_value = 3.0
+            ctx = _render(rate)  # starts the animation, or snaps if no animation tick is required
+            rate._hover_scale.snap_to(1.0)
+            ctx = _render(rate)
+            scales = _method_calls(ctx, "scale")
+            if expected_scale == 1.0:
+                assert scales == []
+                bx, by, bw, bh = rate.paint_bounds()
+                assert bx <= 0 and by <= 0
+                assert bx + bw >= rate.width and by + bh >= rate.height
+                return
+            assert len(scales) == 1
+            assert scales[0]["sx"] == pytest.approx(expected_scale)
+            assert scales[0]["sy"] == pytest.approx(expected_scale)
+
+            star_rect = next(
+                call["rect"] for call in _method_calls(ctx, "draw_text")
+                if call["text"] == rate.character
+            )
+            # The hovered star is index 2: apply the exact transform from the render trace.
+            cx = star_rect.x + star_rect.width / 2.0
+            cy = star_rect.y + star_rect.height / 2.0
+            sx = scales[0]["sx"]
+            sy = scales[0]["sy"]
+            scaled_left = cx + (star_rect.x - cx) * sx
+            scaled_top = cy + (star_rect.y - cy) * sy
+            scaled_right = cx + (star_rect.x + star_rect.width - cx) * sx
+            scaled_bottom = cy + (star_rect.y + star_rect.height - cy) * sy
+            bx, by, bw, bh = rate.paint_bounds()
+            assert bx <= scaled_left + 1e-6
+            assert by <= scaled_top + 1e-6
+            assert bx + bw >= scaled_right - 1e-6
+            assert by + bh >= scaled_bottom - 1e-6
+        finally:
+            theme_manager.set_theme(original)
+
+    def test_200_percent_advancing_frames_only_repaint_and_never_resize(self):
+        from tiny_gui.core.animation import AnimationFrame
+        from tiny_gui.theme import SeedTokens, Theme
+
+        original = theme_manager.current_theme.name
+        name = f"_rate_frames_{next(_seq)}"
+        theme_manager.register(
+            Theme(SeedTokens(name=name, components={"Rate": {"hover_scale_percent": 200}}))
+        )
+        try:
+            theme_manager.set_theme(name)
+            rate, _root = _make_rate(value=2, count=3)
+            _render(rate)
+            before = ((rate.width, rate.height), rate.get_preferred_size())
+            rate._hovered_value = 3.0
+            _render(rate)
+            rate.request_layout = MagicMock()
+            rate.request_repaint = MagicMock()
+            rate._hover_scale._ctrl.on_animation_frame(AnimationFrame(0.0, 0.1))
+            assert 0.0 < rate._hover_scale.value < 1.0
+            assert rate.request_repaint.called
+            assert not rate.request_layout.called
+            ctx = _render(rate)
+            scales = _method_calls(ctx, "scale")
+            assert scales and 1.0 < scales[0]["sx"] < 2.0
+            assert ((rate.width, rate.height), rate.get_preferred_size()) == before
+            # The hit region remains the layout rectangle expanded to >=24x24, independent of scale.
+            assert rate.find_component_at(rate.width - 0.5, rate.height - 0.5) is rate
+            assert rate.find_component_at(rate.width + 60.0, 0.0) is None
+            before_hit = rate.find_component_at(rate.width + 2.0, rate.height / 2.0)
+            rate._hover_scale._ctrl.on_animation_frame(AnimationFrame(0.1, 0.2))
+            assert rate._hover_scale.value == pytest.approx(1.0)
+            assert rate.find_component_at(rate.width + 2.0, rate.height / 2.0) is before_hit
+        finally:
+            theme_manager.set_theme(original)
+
+    def test_rate_star_size_and_hover_scale_overrides_reach_layout_and_draw(self):
+        from tiny_gui.theme import SeedTokens, Theme
+
+        original = theme_manager.current_theme.name
+        name = f"_rate_layout_{next(_seq)}"
+        theme_manager.register(Theme(SeedTokens(name=name, components={"Rate": {
+            "star_size": 28, "hover_scale_percent": 200, "gap": 11,
+            "star": "#123456",
+        }})))
+        try:
+            theme_manager.set_theme(name)
+            rate = Rate(value=2, count=3)
+            pref = rate.get_preferred_size()
+            assert pref == (3 * (28 + 11) - 11, 28.0)
+            assert rate.layout(BoxConstraints.loose(500, 500)) == pref
+            rate._hover_scale.snap_to(1.0)
+            rate._hovered_value = 2.0
+            ctx = SpyContext()
+            rate.render(ctx)
+            texts = _method_calls(ctx, "draw_text")
+            assert [t["font"].size for t in texts] == [28, 28, 28]
+            assert texts[0]["color"] == Color.from_hex("#123456")
+            assert _method_calls(ctx, "scale")[0]["sx"] == pytest.approx(2.0)
+            bx, by, bw, bh = rate.paint_bounds()
+            assert bx <= -(28 * 1.0) / 2 and bw >= rate.width + 28 - 1e-6
+        finally:
+            theme_manager.set_theme(original)
 
     def test_count_change_rebuilds_motions(self):
         rate, _root = _make_rate(value=2, count=3)

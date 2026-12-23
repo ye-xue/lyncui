@@ -164,13 +164,15 @@ class Timeline(Component):
             dot_color = self._get_item_color(item)
 
             dot_rect = Rect(line_x - dot_r, y + dot_offset_y, dot_r * 2, dot_r * 2)
-            if dot_border_width > 0:
-                # antd dotBorderWidth：外环取 tail 色，内芯取节点色（默认 0 不改变现状）
-                inner_r = max(0.0, dot_r - dot_border_width)
+            # antd dotBorderWidth：外环取 tail 色，内芯取节点色（0 = 不画外环）。
+            # 内描边宽度不得超过半径，否则内芯直径会变负；超限时夹到半径，内芯收为 0。
+            border_w = min(dot_r, dot_border_width)
+            if border_w > 0:
+                inner_r = dot_r - border_w
                 context.draw_ellipse(dot_rect, fill_color=border_color)
                 inner_rect = Rect(
                     line_x - inner_r,
-                    y + dot_offset_y + dot_border_width,
+                    y + dot_offset_y + border_w,
                     inner_r * 2,
                     inner_r * 2,
                 )

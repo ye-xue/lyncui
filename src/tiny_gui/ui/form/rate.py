@@ -25,10 +25,8 @@ from ..enums import ComponentSize
 from ..motion import MotionValue, lerp_color
 
 # antd Rate hover 星 `transform: scale(1.1)` + 颜色 0.2s（motionDurationMid）；
-# 缩放为绘制期变换（围绕星中心），命中仍沿用原布局矩形。
-_HOVER_SCALE = 1.1
-# 缩放外扩的保守边界比例（scale 1.1 → 每侧 (1.1-1)/2 个星尺寸）
-_HOVER_SCALE_OVERHANG = (_HOVER_SCALE - 1.0) / 2.0
+# 缩放为绘制期变换（围绕星中心），命中仍沿用原布局矩形。比例由 starHoverScale 对应
+# 的组件 token 动态解析；缩小时不小于 1，绝不能用固定比例推导 paint_bounds。
 
 
 class Rate(FocusableMixin, Component):
@@ -352,13 +350,24 @@ class Rate(FocusableMixin, Component):
             motion.snap_to(motion.target)
         super().on_unmount()
 
+    def _effective_hover_scale(self) -> float:
+        """最大悬停比例（有效值）：渲染插值终点与 paint_bounds 的唯一来源。"""
+        percent = float(rate_metrics(self.size)["hover_scale_percent"])
+        return max(1.0, percent / 100.0)
+
+    def _hover_scale_at(self, progress: float) -> float:
+        """按绘制期进度插值到的当前缩放比例；t=1 即悬停缩放的最大值。"""
+        target = self._effective_hover_scale()
+        return 1.0 + (target - 1.0) * max(0.0, min(1.0, float(progress)))
+
     def paint_bounds(self) -> Tuple[float, float, float, float]:
         """绘制边界：hover 缩放外扩 + 焦点环外扩合并（只影响绘制，不扩大命中）。
 
         分层渲染按该边界归因脏区：漏掉缩放会在悬停首末帧留下残影，漏掉焦点环
         会在聚焦首末帧留下残影（AGENTS §18）。
         """
-        overhang = _HOVER_SCALE_OVERHANG * float(self.effective_star_size)
+        effective_scale = self._effective_hover_scale()
+        overhang = (effective_scale - 1.0) / 2.0 * float(self.effective_star_size)
         ring_x, ring_y, ring_w, ring_h = focus_ring_bounds(self.width, self.height)
         left = min(-overhang, ring_x)
         top = min(-overhang, ring_y)
@@ -523,12 +532,11 @@ class Rate(FocusableMixin, Component):
         void_color = self.effective_void_color
 
         font = Font(size=star_size, weight=theme_manager.current_theme.font_weight_normal)
-        # hover 星 scale(1.1) 由 _hover_scale 进度驱动（绘制期变换，围绕星中心）
+        # hover 星缩放由 _hover_scale 进度驱动（绘制期变换，围绕星中心）；
+        # 终点与 paint_bounds 共用 _effective_hover_scale。
         hovered_index = self._hovered_star_index() if self.enabled and not self.read_only else -1
-        hover_target = float(rate_metrics(self.size)["hover_scale_percent"]) / 100.0
-        hover_scale = 1.0 + (hover_target - 1.0) * max(
-            0.0, min(1.0, self._hover_scale.value)
-        )
+        hover_scale = self._hover_scale_at(self._hover_scale.value)
+        scaled = hovered_index >= 0 and hover_scale > 1.0
 
         for i in range(self._max):
             # 局部坐标：星星起始 x = i*step_w，y = 0
@@ -541,8 +549,8 @@ class Rate(FocusableMixin, Component):
                 progress = max(0.0, min(1.0, self._star_motions[i].value))
             star_color = lerp_color(void_color, active_color, progress)
 
-            scaled = hovered_index == i and abs(hover_scale - 1.0) > 1e-6
-            if scaled:
+            is_hovered_star = scaled and hovered_index == i
+            if is_hovered_star:
                 center_x = star_x + star_size / 2.0
                 center_y = star_y + star_size / 2.0
                 context.save()
@@ -567,7 +575,7 @@ class Rate(FocusableMixin, Component):
                 else:
                     context.draw_text(str(self.character), star_rect, font, star_color)
             finally:
-                if scaled:
+                if is_hovered_star:
                     context.restore()
 
         # focus-visible：统一焦点环（2px 10% 外环 + 1px primary 边框；未聚焦零绘制）

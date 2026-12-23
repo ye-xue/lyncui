@@ -132,6 +132,9 @@ class Descriptions(Component):
         self._items: List[DescriptionsItem] = []
         self._title = ""
         self._extra: Optional[Component] = None
+        # 仅本组件生成的 Text：kind -> token 颜色 key。显式 color 不在这里，
+        # 用户在 label_style / content_style / 单项样式中的颜色始终优先于主题。
+        self._auto_colors: Dict[Text, Optional[str]] = {}
         self._column: Union[int, Dict[str, int]] = 3
         self._size = ComponentSize.MEDIUM
         self._colon = True
@@ -296,6 +299,7 @@ class Descriptions(Component):
                 self.remove_child(widget)
         self._owned = []
         self._texts = []
+        self._auto_colors = {}
         self._title_text = None
 
     def _make_text(
@@ -304,6 +308,7 @@ class Descriptions(Component):
         metrics = descriptions_metrics(self._size)
         tokens = resolve_component_tokens("Descriptions", self._size)
         color_key = "label_color" if kind == "label" else "content_color"
+        managed_color: Optional[str] = color_key
         kwargs: Dict[str, Any] = {
             "wrap": True,
             "font_size": metrics[_FONT_SIZE_KEYS[kind]],
@@ -315,7 +320,12 @@ class Descriptions(Component):
         for style in styles:
             if style:
                 kwargs.update(style)
+                if "color" in style:
+                    # None 也是显式的「恢复默认正文色」意图，不能再套 token 色。
+                    managed_color = None
         widget = Text(text=value, **kwargs)
+        if managed_color is not None:
+            self._auto_colors[widget] = managed_color
         self._texts.append((widget, kind))
         self._owned.append(widget)
         self.add_child(widget)
@@ -409,6 +419,7 @@ class Descriptions(Component):
                     self.remove_child(widget)
                 self._texts = [entry for entry in self._texts if entry[0] is not widget]
                 self._owned = [item for item in self._owned if item is not widget]
+                self._auto_colors.pop(widget, None)
                 if widget in self._managed:
                     self._managed.remove(widget)
             return
@@ -422,6 +433,7 @@ class Descriptions(Component):
             )
             self._texts.append((self._title_text, "title"))
             self._owned.append(self._title_text)
+            self._auto_colors[self._title_text] = "title_color"
             # 标题始终先绘制（_managed 顺序即绘制顺序）
             self._managed.insert(0, self._title_text)
             self.add_child(self._title_text)
@@ -439,9 +451,17 @@ class Descriptions(Component):
     # ==================== 主题 ====================
 
     def _on_theme_changed(self, theme_name: str):
+        self._apply_text_colors()
         self._apply_text_sizes()
         self.request_layout()
         self.request_repaint()
+
+    def _apply_text_colors(self) -> None:
+        """主题切换时刷新内部 Text 的自动颜色；显式颜色 / 用户组件不触碰。"""
+        tokens = resolve_component_tokens("Descriptions", self._size)
+        for widget, color_key in list(self._auto_colors.items()):
+            if widget in self._owned and color_key is not None:
+                widget.color = tokens[color_key]
 
     def on_mount(self):
         super().on_mount()

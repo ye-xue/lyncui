@@ -2680,7 +2680,10 @@ class Input(Component):
             theme = theme_manager.current_theme
             hover_progress = self._hover_progress.value
             focus_progress = self._focus_progress.value
+            # 背景状态优先级：normal < hover < focus。focus 且仍悬停时，
+            # 激活底色必须覆盖 hover；两者都用各自 token 做绘制期插值。
             bg_color = lerp_color(tokens["bg"], tokens["hover_bg"], hover_progress)
+            bg_color = lerp_color(bg_color, tokens["active_bg"], focus_progress)
             text_color = tokens["text"]
             if self._status == ValidateStatus.ERROR:
                 # antd：error 态保持语义色，hover / focus 深化到 colorErrorHover

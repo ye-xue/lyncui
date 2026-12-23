@@ -159,6 +159,10 @@ class Button(FocusableMixin, Component):
             return
         old = self._icon
         if old is not None:
+            from .icon import Icon
+
+            if isinstance(old, Icon):
+                old.set_inherited_size(None)
             self.remove_child(old)
         self._icon = value
         if value is not None:
@@ -633,6 +637,7 @@ class Button(FocusableMixin, Component):
 
     def _preferred_from_text_width(self, text_width: int) -> Tuple[int, int]:
         """由文本宽度推导按钮首选尺寸（get_preferred_size 与 layout 共用）"""
+        self._sync_icon_size()
         if self._is_icon_only():
             # antd `.ant-btn-icon-only`：无 children 且有 icon / loading 时
             # 宽高都取 controlHeight（用户 height 覆盖时取 effective_height），
@@ -667,6 +672,37 @@ class Button(FocusableMixin, Component):
     def _is_icon_only(self) -> bool:
         """是否处于 antd ``icon-only`` 模式（无 children 且有 icon / loading）。"""
         return not str(self.text) and (self._icon is not None or self._loading)
+
+    def _effective_only_icon_size(self) -> Optional[int]:
+        """``onlyIconSize`` 的有效值；None 表示未设置、沿用图标自身默认。
+
+        ``0`` 明确表示零视觉迁移：沿用 ``Icon`` 自身默认（默认主题 16，compact 14），
+        不把它重解释为按钮字号 ``effective_font_size``（14）。
+        """
+        only_icon = int(button_tokens(self._size)["only_icon_size"])
+        return only_icon if only_icon > 0 else None
+
+    def _sync_icon_size(self) -> None:
+        """把 onlyIconSize 只在无文字按钮上派发给 Icon；显式 Icon.size 不被改写。"""
+        from .icon import Icon
+
+        icon = self._icon
+        if not isinstance(icon, Icon):
+            return
+        icon.set_inherited_size(
+            self._effective_only_icon_size() if self._is_icon_only() else None
+        )
+
+    def _icon_size(self) -> Tuple[int, int]:
+        """测量、布局、绘制共用的实际图标尺寸（显式 Icon.size > onlyIconSize > 默认）。"""
+        self._sync_icon_size()
+        icon = self._icon
+        if icon is None:
+            return (0, 0)
+        side = getattr(icon, "size", None)
+        if isinstance(side, (int, float)) and side >= 0:
+            return (int(side), int(side))
+        return (0, 0)
 
     def _icon_lead_width(self, text_width: int) -> int:
         """图标内容槽宽度：图标宽 + 图标与文字间距。
@@ -760,18 +796,6 @@ class Button(FocusableMixin, Component):
 
         return (self.width, self.height)
 
-    def _icon_size(self) -> Tuple[int, int]:
-        icon = self._icon
-        if icon is None:
-            return (0, 0)
-        raw_size = getattr(icon, "size", None)
-        if not isinstance(raw_size, (int, float)):
-            # antd onlyIconSize 默认 inherit（0 = 继承字号），可覆盖为固定图标尺寸
-            only_icon = int(button_tokens(self._size)["only_icon_size"])
-            raw_size = only_icon if only_icon > 0 else self.effective_font_size
-        size = max(0, int(raw_size))
-        return (size, size)
-
     def _get_state_colors(self):
         """按状态解析当前颜色 (bg, border, text)，bg/border 可为 None。
 
@@ -858,6 +882,7 @@ class Button(FocusableMixin, Component):
             loading_progress = max(0.0, min(1.0, self._loading_motion.value))
             lead_w = self._loading_lead_width(text_width) * loading_progress
         elif self._icon is not None:
+            self._sync_icon_size()
             lead_w = self._icon_lead_width(text_width)
         else:
             lead_w = 0

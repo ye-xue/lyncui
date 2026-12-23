@@ -153,18 +153,19 @@ def test_button_state_colors_outlined_default():
 
 
 def test_button_state_colors_solid_primary():
-    """primary solid：X / hover=X_hover / active=X_active / disabled=X_border"""
+    """primary solid：X / hover=X_hover / active=X_active；文字由 primaryColor 角色控制。"""
     theme = theme_manager.current_theme
     btn = Button(text="x", type=ButtonType.PRIMARY)
-    assert btn._get_state_colors() == (theme.primary, theme.primary, theme.white)
+    solid_text = theme.text_light_solid
+    assert btn._get_state_colors() == (theme.primary, theme.primary, solid_text)
     btn._hovered = True
-    assert btn._get_state_colors() == (theme.primary_hover, theme.primary_hover, theme.white)
+    assert btn._get_state_colors() == (theme.primary_hover, theme.primary_hover, solid_text)
     btn._hovered = False
     btn._pressed = True
-    assert btn._get_state_colors() == (theme.primary_active, theme.primary_active, theme.white)
+    assert btn._get_state_colors() == (theme.primary_active, theme.primary_active, solid_text)
     btn._pressed = False
     btn.disabled = True
-    assert btn._get_state_colors() == (theme.primary_border, theme.primary_border, theme.white)
+    assert btn._get_state_colors() == (theme.primary_border, theme.primary_border, solid_text)
 
 
 def test_button_state_colors_filled_primary():
@@ -220,12 +221,12 @@ def test_button_state_colors_custom_color_uses_antd_algorithm():
     c = Color.from_hex("#123456")
     palette = generate_palette(c.to_hex(), is_dark=theme.is_dark)
     btn = Button(text="x", type=ButtonType.PRIMARY, color=c)
-    assert btn._get_state_colors() == (c, c, theme.white)
+    assert btn._get_state_colors() == (c, c, theme.text_light_solid)
     btn._hovered = True
-    assert btn._get_state_colors() == (palette[5], palette[5], theme.white)
+    assert btn._get_state_colors() == (palette[5], palette[5], theme.text_light_solid)
     btn._hovered = False
     btn._pressed = True
-    assert btn._get_state_colors() == (palette[7], palette[7], theme.white)
+    assert btn._get_state_colors() == (palette[7], palette[7], theme.text_light_solid)
 
 
 def test_button_state_colors_all_semantic_colors():
@@ -291,7 +292,11 @@ def test_button_pressed_feedback_without_on_click(headless_runner):
     _dispatch_mouse(win, EventType.MOUSE_DOWN, btn)
     assert btn._pressed is True
     theme = theme_manager.current_theme
-    assert btn._get_state_colors() == (theme.primary_active, theme.primary_active, theme.white)
+    assert btn._get_state_colors() == (
+        theme.primary_active,
+        theme.primary_active,
+        theme.text_light_solid,
+    )
 
     _dispatch_mouse(win, EventType.MOUSE_UP, btn)
     assert btn._pressed is False

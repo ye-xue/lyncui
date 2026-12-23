@@ -255,6 +255,22 @@ class Badge(Component, Animatable):
             return self.font_size
         return int(resolve_component_tokens("Badge")["font_size"])
 
+    def _status_geometry(self) -> Tuple[float, float, float]:
+        """状态点几何唯一出口：(直径, 水平圆心, 垂直圆心)，局部坐标。
+
+        status 模式只读 ``status_size``；count / dot 模式不调用本方法。
+        垂直居中于实际布局高度，即使父约束压小于首选尺寸，状态点与呼吸环
+        仍围绕同一圆心绘制，paint_bounds 也据此计算。
+        """
+        tokens = resolve_component_tokens("Badge")
+        side = float(tokens["status_size"])
+        return (side, side / 2.0, float(self.height) / 2.0)
+
+    def _status_ring_extent(self) -> float:
+        """processing 呼吸环的最大外接直径（与 _render_processing_ring 同源）。"""
+        side, _cx, _cy = self._status_geometry()
+        return side * _PROCESSING_RING_MAX_SCALE
+
     # ── 几何 token（F-DA-24：无 Badge metrics 键，偏移量从主题 spacing token 派生）──
 
     @property
@@ -438,7 +454,7 @@ class Badge(Component, Animatable):
         if self._status is not None:
             theme = theme_manager.current_theme
             font_size = self.effective_font_size
-            dot_size = float(badge_metrics()["dot_size"])
+            dot_size = self._status_geometry()[0]
             gap = float(theme.spacing_xs)
             text = self._effective_status_text()
             # 无渲染上下文的降级测量：走共享估算器（CJK 全角 + 其余按 metrics 比例）
@@ -494,21 +510,22 @@ class Badge(Component, Animatable):
         bounds: Tuple[float, float, float, float] = (0.0, 0.0, width, height)
         bounds = _union_paint_bounds(bounds, self._child_paint_bounds())
 
-        if self._status is BadgeStatus.PROCESSING:
-            # 呼吸环：以状态点圆心为心，最大半径 = dot_size * 2.4 / 2
-            dot_size = float(badge_metrics()["dot_size"])
-            ring_extent = dot_size * _PROCESSING_RING_MAX_SCALE
-            cx = dot_size / 2.0
-            cy = height / 2.0
-            ring = (
-                min(0.0, cx - ring_extent / 2.0),
-                min(0.0, cy - ring_extent / 2.0),
-                max(width, cx + ring_extent / 2.0),
-                max(height, cy + ring_extent / 2.0),
-            )
-            bounds = _union_paint_bounds(bounds, (ring[0], ring[1], ring[2] - ring[0], ring[3] - ring[1]))
-            return bounds
         if self._status is not None:
+            dot_size, cx, cy = self._status_geometry()
+            # 状态点即使被父约束压小也照常绘制；先并入实际点矩形。
+            bounds = _union_paint_bounds(
+                bounds, (cx - dot_size / 2.0, cy - dot_size / 2.0, dot_size, dot_size)
+            )
+            if self._status is BadgeStatus.PROCESSING:
+                # 呼吸环与点同心；用实际绘制范围的最大缩放保守并入外接矩形。
+                ring_extent = self._status_ring_extent()
+                ring = (
+                    cx - ring_extent / 2.0,
+                    cy - ring_extent / 2.0,
+                    ring_extent,
+                    ring_extent,
+                )
+                bounds = _union_paint_bounds(bounds, ring)
             return bounds
 
         zoom = max(0.0, self._zoom_value)
@@ -590,14 +607,15 @@ class Badge(Component, Animatable):
         }.get(self._status, t.text_quaternary)
         tokens = resolve_component_tokens("Badge")
         font_size = self.effective_font_size
-        dot_size = float(tokens["status_size"])
+        dot_size, cx, cy = self._status_geometry()
         gap = float(theme_manager.current_theme.spacing_xs)
-        cy = self.height / 2
         if self._status is BadgeStatus.PROCESSING:
             # antd statusProcessing：以状态点为心扩散并淡出的呼吸环（循环时长见 motion token）
-            self._render_processing_ring(context, color, dot_size, cy)
+            self._render_processing_ring(context, color, cx, cy)
         context.draw_rectangle(
-            Rect(0, cy - dot_size / 2, dot_size, dot_size), fill_color=color, radius=dot_size / 2
+            Rect(cx - dot_size / 2, cy - dot_size / 2, dot_size, dot_size),
+            fill_color=color,
+            radius=dot_size / 2,
         )
         status_text = self._effective_status_text()
         if status_text:
@@ -611,11 +629,12 @@ class Badge(Component, Animatable):
             )
 
     def _render_processing_ring(
-        self, context: IGraphicsContext, color: Color, dot_size: float, cy: float
+        self, context: IGraphicsContext, color: Color, cx: float, cy: float
     ) -> None:
         """绘制 processing 呼吸环（静止不动时不绘制：动效关闭只显示静态状态点）。"""
         if not self._processing_active:
             return
+        dot_size = self._status_geometry()[0]
         progress = max(0.0, min(1.0, self._processing_curved.value))
         # antd 关键帧：0% scale(0.8) / opacity .5 → 100% scale(2.4) / opacity 0
         scale = _PROCESSING_RING_MIN_SCALE + (
@@ -626,7 +645,7 @@ class Badge(Component, Animatable):
             return
         ring_size = dot_size * scale
         ring_rect = Rect(
-            dot_size / 2.0 - ring_size / 2.0,
+            cx - ring_size / 2.0,
             cy - ring_size / 2.0,
             ring_size,
             ring_size,
