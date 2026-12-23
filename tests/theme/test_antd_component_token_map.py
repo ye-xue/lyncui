@@ -158,10 +158,10 @@ def test_representative_sample_scope_and_floor():
         counter[status] for status in ("covered", "renamed", "derived", "partial")
     )
     assert total == 506
-    # 剩余 204 个 covered 仍需逐项绑定可观察回归；本计数不证明语义正确。
+    # InputNumber / DatePicker 新增 4 个独立 hoverBg/activeBg 行为覆盖。
     assert actionable == 400, f"代表样本映射进度未同步: {counter}"
     assert counter == Counter({
-        "covered": 204, "partial": 116, "renamed": 63, "n/a": 63, "missing": 43, "derived": 17,
+        "covered": 208, "partial": 112, "renamed": 63, "n/a": 63, "missing": 43, "derived": 17,
     }), counter
 
 
@@ -201,10 +201,13 @@ def test_broader_coverage_claims_are_conservative_for_indirect_or_partial_tokens
     assert inp["hoverBg"] == ("covered", "components.Input.hover_bg")
     assert inp["activeBg"] == ("covered", "components.Input.active_bg")
     for component in ("InputNumber", "DatePicker"):
-        # Inherited from AntD's shared input styles, but this repo composes a differently-named
-        # component without independent hover/active overrides; remains partial, not covered.
-        assert COMPONENT_TOKEN_MAP[component]["hoverBg"][0] == "partial"
-        assert COMPONENT_TOKEN_MAP[component]["activeBg"][0] == "partial"
+        # Independent host-owned hover/active fields (delegation does not expose Input overrides).
+        assert COMPONENT_TOKEN_MAP[component]["hoverBg"] == (
+            "covered", f"components.{component}.hover_bg"
+        )
+        assert COMPONENT_TOKEN_MAP[component]["activeBg"] == (
+            "covered", f"components.{component}.active_bg"
+        )
 
 
 def test_deprecated_compat_members_are_excluded_from_active_map():
@@ -222,7 +225,7 @@ def test_deprecated_compat_members_are_excluded_from_active_map():
 def test_representative_map_remains_bounded_to_selected_samples():
     """完整性由生成清单覆盖；代表表无义务把所有活跃 token 标为 covered。"""
     covered = sum(1 for tokens in COMPONENT_TOKEN_MAP.values() for status, _ in tokens.values() if status == "covered")
-    assert covered == 204
+    assert covered == 208
     assert covered < sum(len(v) for v in COMPONENT_ACTIVE_TOKENS.values())
 
 

@@ -697,9 +697,9 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
   `success/warning/info` 在原 antd 声明中无独立角色键，本仓新增完整角色字段，不将它们算作原样覆盖。
 - **Input 的悬停与激活底色分开**：`hover_bg → hoverBg`、`active_bg → activeBg`（默认均为
   `bg_container`）；绘制期按 normal → hover → focus 的优先级组合。`Input` 两项可独立覆盖；
-  `InputNumber` / `DatePicker` 共用内部 Input 的几何与部分消费链，且本仓并没有完全独立的对应
-  override 入口，它们的这两项保守标为 `partial`，不借同名默认值宣称完整覆盖。Calendar 本身在
-  antd 6.6.8 有独立 `ComponentToken`，映射中的日期单元格字段通过 `Calendar.*` 进入对应日期的
+  `InputNumber` / `DatePicker` 也拥有独立的宿主状态底色字段（`hover_bg`/`active_bg`），
+  通过 Input 协作入口渲染但不被 `components["Input"]` 污染。其余继承的边框、字号、padding 等
+  仍保持 partial/missing，不借默认值宣称完整覆盖。Calendar 本身在 antd 6.6.8 有独立 `ComponentToken`，映射中的日期单元格字段通过 `Calendar.*` 进入对应日期的
   日历/日期选择器绘制；状态记为 `renamed`（窗口键名不同），未把 Calendar 整个组件计作已覆盖。
 - **Switch 的 `handleShadow` 是部分覆盖**：本仓 `handle_shadow` 只控制 `handleShadow` 的投影颜色，
   模糊 / 纵向偏移仍取主题 `shadow_light_*` 阴影令牌，不能替代完整 CSS `box-shadow` 字符串，标为 `partial`。
@@ -722,7 +722,7 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 | Cascader | 2 | 4 | 1 | 1 | 0 | 0 |
 | Checkbox | 0 | 0 | 0 | 0 | 0 | 0 |
 | Collapse | 3 | 0 | 0 | 3 | 2 | 2 |
-| DatePicker | 2 | 12 | 2 | 12 | 2 | 9 |
+| DatePicker | 4 | 12 | 2 | 10 | 2 | 9 |
 | Descriptions | 6 | 1 | 1 | 0 | 2 | 0 |
 | Divider | 0 | 2 | 0 | 0 | 1 | 0 |
 | Drawer | 2 | 0 | 0 | 0 | 0 | 2 |
@@ -730,7 +730,7 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 | Form | 4 | 1 | 0 | 0 | 2 | 3 |
 | Image | 2 | 1 | 0 | 1 | 0 | 2 |
 | Input | 7 | 2 | 1 | 7 | 0 | 0 |
-| InputNumber | 5 | 3 | 0 | 15 | 2 | 1 |
+| InputNumber | 7 | 3 | 0 | 13 | 2 | 1 |
 | Menu | 28 | 3 | 2 | 2 | 4 | 16 |
 | Message | 1 | 0 | 0 | 1 | 0 | 1 |
 | Modal | 6 | 0 | 0 | 0 | 0 | 0 |
@@ -757,7 +757,7 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
 | Transfer | 5 | 0 | 0 | 0 | 0 | 1 |
 | Tree | 4 | 2 | 0 | 1 | 0 | 2 |
 | TreeSelect | 0 | 0 | 0 | 7 | 0 | 0 |
-| **合计** | **204** | **63** | **17** | **116** | **43** | **63** |
+| **合计** | **208** | **63** | **17** | **112** | **43** | **63** |
 
 - `covered + renamed + derived + partial = 400 / 506 ≈ 79%` 只描述**所选代表样本**中已登记了某种映射路径的比例；
   它不表示其余官方活跃 token 已覆盖，也不表示全部 `covered` 都经过完整语义审计。测试锁定样本数 506、
@@ -765,7 +765,7 @@ Phase 3 把 ComponentToken 层从 20 个组件扩到**全部公开组件**：`TO
   完整基线与代表样本的未评估字段差分属于未纳入评估，而不是 covered。降级不改变可覆盖映射总数，不能借降级表示完成率提升。
 - 已知缺口举例：Button/Card 阴影、多值 DatePicker、Menu 分组标题与 dark 模式、Table 筛选下拉与吸附滚动条、
   多档变体仅在代表样本里选主档统计（`*SM / *LG` 多标 `partial`）。
-- `tests/theme/test_component_override_behavior.py` 的 `COVERED_REGRESSION_INDEX` 显式绑定当前 204 个 `covered` 到具体行为用例；
+- `tests/theme/test_component_override_behavior.py` 的 `COVERED_REGRESSION_INDEX` 显式绑定当前 208 个 `covered` 到具体行为用例；
   `test_every_covered_mapping_has_a_registered_behavior_regression` 校验无遗漏、无过期绑定、测试函数存在且包含绘制 / 布局 / 边界调用。
   这只是“有行为回归登记”的门槛，不代替逐项语义审计，也不代表其余 partial/missing 已实现。
   注意：部分登记的行为测试是针对性绘制/测量探针，不保证覆盖 antd token 的全部子项（例如多层状态、全路径、跨主题边界）；partial/missing 仍保持保守分类。

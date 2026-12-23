@@ -600,11 +600,17 @@ class InputNumber(Component):
         pref_w, pref_h = self.get_preferred_size()
         self.width = max(constraints.min_width, min(pref_w, constraints.max_width))
         self.height = max(constraints.min_height, min(pref_h, constraints.max_height))
+        tokens = resolve_component_tokens("InputNumber", self._input.size)
+        self._input.set_state_backgrounds(hover_bg=tokens["hover_bg"], active_bg=tokens["active_bg"])
         self._input.layout(BoxConstraints.tight(self.width, self.height))
         self._input.set_bounds_internal(0, 0, self.width, self.height)
         return (self.width, self.height)
 
     def render(self, context: IGraphicsContext):
+        # ThemeScope can resolve a different theme without calling the host's layout hook;
+        # draw-time refresh keeps normal/hover/active backgrounds from the InputNumber namespace.
+        tokens = resolve_component_tokens("InputNumber", self._input.size)
+        self._input.set_state_backgrounds(hover_bg=tokens["hover_bg"], active_bg=tokens["active_bg"])
         self._input.paint(context)
         if not self._controls or self.disabled or self.read_only:
             return
@@ -619,7 +625,6 @@ class InputNumber(Component):
             context.set_opacity(progress)
         try:
             t = theme_manager.current_theme
-            tokens = resolve_component_tokens("InputNumber", self._input.size)
             metrics = input_number_metrics()
             x, y, w, h = self._stepper_rects()[0]
             wrap_w = max(0.0, self.width - x - 1)  # 右侧留出 1px 边框

@@ -12,6 +12,7 @@ from ...core.text_utils import estimate_text_width, get_cluster_boundaries, snap
 from ...platform.rendering import IGraphicsContext
 from ...platform.window import CursorType
 from ...theme import theme_manager
+from .._color import coerce_color
 from .._hit_area import contains_hit, expand_hit_rect
 from .._metrics import control_metrics, input_metrics, input_tokens
 from .._text_context_menu import TextContextMenuActions, show_text_context_menu
@@ -117,6 +118,25 @@ class Input(Component):
     _hover_progress: MotionValue
     _focus_progress: MotionValue
     _motion_values: List[MotionValue]
+    # Host-owned state background overrides (InputNumber / DatePicker); None delegates to Input tokens.
+    _host_hover_bg: Optional[Color]
+    _host_active_bg: Optional[Color]
+
+    def set_state_backgrounds(
+        self, *, hover_bg: Optional[Color] = None, active_bg: Optional[Color] = None
+    ) -> None:
+        """Parent-owned state backgrounds; None delegates to this Input's own tokens.
+
+        Used by composed number/picker controls so their hoverBg/activeBg overrides do not
+        mutate the public Input component token namespace. Draw-only: no layout invalidation.
+        """
+        wanted_hover = coerce_color(hover_bg) if hover_bg is not None else None
+        wanted_active = coerce_color(active_bg) if active_bg is not None else None
+        if getattr(self, "_host_hover_bg", None) == wanted_hover and getattr(self, "_host_active_bg", None) == wanted_active:
+            return
+        self._host_hover_bg = wanted_hover
+        self._host_active_bg = wanted_active
+        self.request_repaint()
 
     @property
     def _control_gap(self) -> int:
@@ -674,6 +694,8 @@ class Input(Component):
         self._scrollbar_drag_start_pos: float = 0
         self._scrollbar_hovered = False
         self._hovered = False
+        self._host_hover_bg = None
+        self._host_active_bg = None
 
         self.scroll_offset_x: float = 0
         self.scroll_offset_y: float = 0
@@ -2682,8 +2704,10 @@ class Input(Component):
             focus_progress = self._focus_progress.value
             # 背景状态优先级：normal < hover < focus。focus 且仍悬停时，
             # 激活底色必须覆盖 hover；两者都用各自 token 做绘制期插值。
-            bg_color = lerp_color(tokens["bg"], tokens["hover_bg"], hover_progress)
-            bg_color = lerp_color(bg_color, tokens["active_bg"], focus_progress)
+            effective_hover_bg = self._host_hover_bg if self._host_hover_bg is not None else tokens["hover_bg"]
+            effective_active_bg = self._host_active_bg if self._host_active_bg is not None else tokens["active_bg"]
+            bg_color = lerp_color(tokens["bg"], effective_hover_bg, hover_progress)
+            bg_color = lerp_color(bg_color, effective_active_bg, focus_progress)
             text_color = tokens["text"]
             if self._status == ValidateStatus.ERROR:
                 # antd：error 态保持语义色，hover / focus 深化到 colorErrorHover

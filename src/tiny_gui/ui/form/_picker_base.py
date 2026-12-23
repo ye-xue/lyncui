@@ -20,7 +20,7 @@ from ...core.events import EventType
 from ...platform.rendering import IGraphicsContext
 from ...platform.window import CursorType
 from ...theme import theme_manager
-from .._metrics import picker_metrics, time_panel_metrics
+from .._metrics import picker_metrics, resolve_component_tokens, time_panel_metrics
 from ..core import BoxConstraints, Component
 from ..display.icon import Icon
 from ..display.icons import ClockCircle
@@ -871,6 +871,18 @@ class _BasePicker(ThemeListenerMixin):
         if self._panel_visible:
             self._rebuild_panel()
 
+    def _sync_trigger_state_colors(self) -> None:
+        """宿主 DatePicker 自有 hover/active 底色；不可独立覆盖的 Picker 共用其默认值。"""
+        inp = self._trigger_input
+        if inp is None:
+            return
+        owner = "DatePicker" if self._metrics_component in ("DatePicker", "RangePicker") else "TimePicker"
+        if self._metrics_component == "TimePicker":
+            # TimePicker has no own state-color override; inherit DatePicker's host defaults.
+            owner = "DatePicker"
+        tokens = resolve_component_tokens(owner, self._size)
+        inp.set_state_backgrounds(hover_bg=tokens.get("hover_bg"), active_bg=tokens.get("active_bg"))
+
     # ==================== 焦点外点清理 ====================
 
     def on_mount(self):
@@ -990,6 +1002,7 @@ class _BasePicker(ThemeListenerMixin):
         self._clear_hovered = False
         if self._trigger_icon is not None:
             self._trigger_icon.color = theme_manager.current_theme.text_quaternary
+        self._sync_trigger_state_colors()
         self._sync_clear_button()
         self.request_repaint()
 
@@ -1163,6 +1176,7 @@ class _BasePicker(ThemeListenerMixin):
         # 是唯一绘制点；此前 Picker 再叠一层 25 alpha（error 15）环导致聚焦时实际
         # ≈19% 且状态色不对称。Input 的 paint_bounds 已按环外扩，Picker 自身不再有
         # 环外扩，故无需重写 paint_bounds。
+        self._sync_trigger_state_colors()
         if self._trigger_input is not None:
             self._trigger_input.paint(context)
         self._render_clear_button(context)

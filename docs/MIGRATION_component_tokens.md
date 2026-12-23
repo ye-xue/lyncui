@@ -19,9 +19,9 @@
 - 非内置 `Icon` 的自定义组件仅消费其公开 `size`，不保证跟随 `onlyIconSize`。需要此行为时传内置 `Icon`/工厂实例或显式设置尺寸。
 - 默认 neutral solid、各颜色角色 solid（含新增 success/warning/info 文字角色）、disabled 语义与 `link_hover_bg` 显式透明见 CHANGELOG；需要旧行为的项目应显式覆盖对应角色 token，而不是依赖未覆盖默认。
 
-## 3. 仍需使用 `components["Input"]` 的场景
+## 3. InputNumber / DatePicker 状态底色和仍共享的几何
 
-`InputNumber` / `DatePicker` 内部的输入框委托给 `Input` 组件。它们的 `hover_bg`、`active_bg` 目前没有独立组件覆盖路径，parity 保持 `partial`；设置 `components["Input"]` 才会影响内部输入框。InputNumber 的 `addonBg` 当前没有可观察入口，parity 为 missing。未将这些间接项算作全量对齐。
+`InputNumber` / `DatePicker` 内部的输入框委托给 `Input` 组件，但现在二者拥有独立的宿主 `hover_bg` / `active_bg` 覆盖字段（默认均与 `bg_container` 派生默认相同）；独立覆盖只影响宿主控件，不再被 `components["Input"]` 的同名覆盖污染。仍为 `partial`/`missing` 的是其它共享几何/颜色语义：边框 hover/focus、字号/纵向 padding、addon 等，它们通过内部 Input 的路径或没有独立入口，未将这些间接项算作全量对齐。InputNumber 的 `addonBg` 当前没有可观察入口，parity 为 missing。
 
 ## 4. antd 6.6.8 兼容声明与活跃基线
 

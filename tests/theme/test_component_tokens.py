@@ -254,6 +254,7 @@ def test_color_schemas_cover_component_fields():
         "FormItem",
         "Descriptions",
         "InputNumber",
+        "DatePicker",
         "Calendar",
     }
     assert set(COLOR_SCHEMAS) == phase1 | phase2 | phase3

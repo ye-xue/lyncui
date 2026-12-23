@@ -240,6 +240,10 @@ COVERED_REGRESSION_INDEX: Dict[str, str] = {
     "Tree.nodeHoverColor": "tests/theme/test_component_override_behavior.py::test_tree_node_colors",
     "Tree.nodeSelectedBg": "tests/theme/test_component_override_behavior.py::test_tree_node_colors",
     "Tree.nodeSelectedColor": "tests/theme/test_component_override_behavior.py::test_tree_node_colors",
+    "InputNumber.hoverBg": "tests/theme/test_component_override_behavior.py::test_independent_form_control_state_backgrounds_priority_theme_and_none",
+    "InputNumber.activeBg": "tests/theme/test_component_override_behavior.py::test_independent_form_control_state_backgrounds_priority_theme_and_none",
+    "DatePicker.hoverBg": "tests/theme/test_component_override_behavior.py::test_independent_form_control_state_backgrounds_priority_theme_and_none",
+    "DatePicker.activeBg": "tests/theme/test_component_override_behavior.py::test_independent_form_control_state_backgrounds_priority_theme_and_none",
 }
 
 
@@ -259,7 +263,7 @@ def validate_covered_regression_index(
     assert set(index) == expected, (
         f"unbound covered: {sorted(expected - set(index))}; stale bindings: {sorted(set(index) - expected)}"
     )
-    assert len(index) == len(expected) == 204
+    assert len(index) == len(expected) == 208
     root = Path(__file__).resolve().parents[2]
     cache: Dict[str, ast.Module] = {}
     for key, node in index.items():
@@ -761,7 +765,7 @@ def test_button_only_icon_metadata_and_no_text_boundaries(switch_theme):
 
 
 def test_input_number_control_and_input_inherited_behavior(switch_theme):
-    theme = switch_theme({
+    switch_theme({
         "InputNumber": {"control_width": 188, "stepper_width": 29},
         "Input": {"font_size": 19, "padding_x": 21, "padding_y": 9, "border_hover": "#445566"},
     })
@@ -771,11 +775,17 @@ def test_input_number_control_and_input_inherited_behavior(switch_theme):
     assert num._input.effective_font_size == 19
     assert num._input.effective_padding_x == 21
     assert num._input.effective_padding_y == 9
+    independent = switch_theme({
+        "Input": {"hover_bg": "#010203", "active_bg": "#040506"},
+        "InputNumber": {"hover_bg": "#112233", "active_bg": "#223344"},
+    })
     num._input._hover_progress.snap_to(1.0)
+    num._input._focus_progress.snap_to(0.0)
+    assert _rects(_draw(num))[0]["fill"] == Color.from_hex("#112233")
     num._input._focus_progress.snap_to(1.0)
-    ctx = _draw(num)
-    assert _rects(ctx)[-1]["fill"] == theme.bg_container
-    assert _rects(ctx)[-1]["border"] == theme.primary
+    fills = [r["fill"] for r in _rects(_draw(num))]
+    assert Color.from_hex("#223344") in fills
+    assert independent.components["Input"]["hover_bg"] == "#010203"
 
 
 def test_input_ring_radius_and_addon_override_behavior(switch_theme):
@@ -1737,3 +1747,66 @@ def test_table_covered_geometry_and_tokens(switch_theme):
     assert texts["Name"]["color"] == _fill(t, "#223344")
     assert texts["Row"]["font"].size == 18
     assert table._get_body_font().size == 18
+
+
+@pytest.mark.parametrize("component", ("InputNumber", "DatePicker"))
+def test_independent_form_control_state_backgrounds_priority_theme_and_none(switch_theme, component):
+    from tiny_gui.platform.headless import HeadlessGraphicsContext as HeadlessGraphicsContext
+    from tiny_gui.ui import DatePicker, InputNumber
+    from tiny_gui.ui.motion import set_motion_tier
+
+    set_motion_tier("off")
+    first = switch_theme({
+        "Input": {"hover_bg": "#010101", "active_bg": "#020202"},
+        component: {"hover_bg": "#112233", "active_bg": "#223344"},
+    })
+    widget = InputNumber(value=7) if component == "InputNumber" else DatePicker(value="2026-01-01")
+    widget.layout(BoxConstraints.loose(400, 100))
+    inp = widget._input if component == "InputNumber" else widget._trigger_input
+    assert inp is not None
+    # Input's own token overrides cannot override host-owned state backgrounds.
+    for hover, focus, expected in ((0, 0, "#FFFFFF"), (1, 0, "#112233"), (0, 1, "#223344"), (1, 1, "#223344")):
+        inp._hover_progress.snap_to(float(hover))
+        inp._focus_progress.snap_to(float(focus))
+        ctx = HeadlessGraphicsContext()
+        widget.render(ctx)
+        fills = [c["fill"] for c in ctx.calls if c["method"] == "draw_rectangle" and c.get("fill") is not None]
+        # first full-alpha rectangle is the control surface; focus ring is translucent and drawn first.
+        surface = next(c for c in fills if c.a == 255 and c.r == Color.from_hex(expected).r and c.g == Color.from_hex(expected).g and c.b == Color.from_hex(expected).b)
+        assert surface is not None
+    # Theme switch without recreating widget updates to new host values.
+    second = switch_theme({
+        component: {"hover_bg": "#AABBCC", "active_bg": "#DDEEFF"},
+        "Input": {"hover_bg": "#123456", "active_bg": "#654321"},
+    })
+    inp._hover_progress.snap_to(1.0)
+    inp._focus_progress.snap_to(0.0)
+    ctx = HeadlessGraphicsContext()
+    widget.render(ctx)
+    assert any(c["method"] == "draw_rectangle" and c.get("fill") == Color.from_hex("#AABBCC") for c in ctx.calls)
+    inp._focus_progress.snap_to(1.0)
+    ctx = HeadlessGraphicsContext()
+    widget.render(ctx)
+    assert any(c["method"] == "draw_rectangle" and c.get("fill") == Color.from_hex("#DDEEFF") for c in ctx.calls)
+    # Explicit None restores the Input-derived default, independent from other overrides.
+    reset = switch_theme({component: {"hover_bg": None, "active_bg": None}})
+    inp._hover_progress.snap_to(0.0)
+    inp._focus_progress.snap_to(0.0)
+    ctx = HeadlessGraphicsContext()
+    widget.render(ctx)
+    assert any(c["method"] == "draw_rectangle" and c.get("fill") == reset.bg_container for c in ctx.calls)
+    assert first.components["Input"]["hover_bg"] == "#010101"
+    assert second.components["Input"]["hover_bg"] == "#123456"
+    # Reject invalid host-owned values.
+    with pytest.raises(ValueError, match="must be Color"):
+        switch_theme({component: {"hover_bg": 12}})
+    with pytest.raises(ValueError, match="must be Color"):
+        switch_theme({component: {"active_bg": "not-a-color"}})
+    # Explicit host values can be used while Input's own neutral surface remains distinct.
+    own = switch_theme({component: {"bg": "#010203", "hover_bg": "#112233"}})
+    inp._hover_progress.snap_to(1.0)
+    inp._focus_progress.snap_to(0.0)
+    ctx = HeadlessGraphicsContext()
+    widget.render(ctx)
+    assert any(c.get("fill") == Color.from_hex("#112233") for c in ctx.calls if c["method"] == "draw_rectangle")
+    assert own.bg_container != Color.from_hex("#010203")

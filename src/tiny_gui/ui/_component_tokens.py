@@ -1399,6 +1399,13 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "collapse_icon_hover": "text",
     },
 }
+# InputNumber / DatePicker 的独立状态底色（与内部 Input 默认相同，但覆盖互不影响）。
+# TimePicker/RangePicker 复用 DatePicker 的宿主配置用于内部一致性；公开覆盖入口仍为 DatePicker。
+_STATE_CONTROL_COMPONENTS = ("InputNumber", "DatePicker")
+for _state_component in _STATE_CONTROL_COMPONENTS:
+    _STATIC_COLOR_DEFAULTS.setdefault(_state_component, {}).update({
+        "bg": "bg_container", "hover_bg": "bg_container", "active_bg": "bg_container",
+    })
 # Dropdown（旧 Container 仅读过 panel_bg）与 MenuPanel 的统一色板同源；
 # 保留公开组件名与覆盖入口，避免把 Dropdown 误当作 Menu 的别名。
 _STATIC_COLOR_DEFAULTS["Dropdown"] = dict(_STATIC_COLOR_DEFAULTS["Menu"])
