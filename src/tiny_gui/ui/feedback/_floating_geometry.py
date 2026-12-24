@@ -18,6 +18,28 @@ def _clamp(value: float, low: float, high: float) -> float:
     return max(low, min(float(value), high))
 
 
+def maximized_rect(
+    container_width: float,
+    container_height: float,
+    margin: float,
+) -> FloatingRect:
+    """最大化时的可见几何：占满宿主客户区的可用区域（四周保留 ``margin``）。
+
+    最大化是明确的临时布局状态：不受用户 ``min_width`` / ``max_width`` /
+    ``min_height`` / ``max_height`` 限制；宿主缩小后只收敛到新的可用区域。
+    """
+    view_w, view_h = max(0.0, float(container_width)), max(0.0, float(container_height))
+    outer = max(0.0, float(margin))
+    inset_x = min(outer, view_w / 2.0)
+    inset_y = min(outer, view_h / 2.0)
+    return FloatingRect(
+        inset_x,
+        inset_y,
+        max(0.0, view_w - 2.0 * inset_x),
+        max(0.0, view_h - 2.0 * inset_y),
+    )
+
+
 def fit_bounds(
     x: float,
     y: float,

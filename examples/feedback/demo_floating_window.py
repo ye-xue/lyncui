@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""FloatingWindow 演示：两个独立非模态浮窗、内容交互、拖动与缩放。"""
+"""FloatingWindow 演示：两个独立非模态浮窗、内容交互、拖动、缩放与最大化。"""
 
 from tiny_gui.ui import Button, Column, Container, FloatingWindow, Input, Row, SizedBox, Text, Window
 
@@ -21,7 +21,7 @@ def create_demo_window():
         min_height=180,
         child=Column(
             children=[
-                Text("拖动标题栏移动，拖四边或四角缩放。", wrap=True),
+                Text("拖动标题栏移动，拖四边或四角缩放；点最大化按钮或双击空白标题栏可占满客户区。", wrap=True),
                 SizedBox(height=12),
                 notes,
                 SizedBox(height=12),
@@ -34,6 +34,7 @@ def create_demo_window():
     preview = FloatingWindow(
         title="快捷设置",
         bounds=(430, 150, 300, 220),
+        double_click_maximize=False,  # 仅保留按钮入口；双击空白标题栏不切换
         child=Column(
             children=[
                 Text("关闭只隐藏，内容状态和位置会保留。", wrap=True),

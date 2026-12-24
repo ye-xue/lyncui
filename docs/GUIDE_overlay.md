@@ -380,16 +380,23 @@ inspector = FloatingWindow(
     # x/y 置 None = 首次居中；width/height 置 None = 使用主题默认尺寸
     child=Input(placeholder="可正常输入"),
     footer=Button(text="关闭", on_click=lambda event: inspector.hide()),
+    maximizable=True,                 # 标题栏显示最大化 / 还原按钮（默认）
+    double_click_maximize=True,       # 双击空白标题栏也可切换（默认）
 )
 inspector.show()                    # 或 open=signal 声明式；需要归属页面时
                                     # window.show_overlay(inspector, owner=page)
+inspector.maximize()                # 或 restore() / toggle_maximize()；只影响此浮窗
+maximized = inspector.maximized     # 只读布尔状态
 ```
 
 - 仅在宿主窗口客户区内合成，不创建原生窗口、不带遮罩、不安装焦点陷阱；`layer` 只接受默认的 `popover`。
 - `geometry` 是当前实际 `(x, y, width, height)`；`bounds` 保留用户意图。拖标题栏移动，拖四边/四角缩放；最小、最大尺寸及窗口边缘会钳制拖动，客户区缩小时收敛，恢复后按 `bounds` 重新适配。
-- `closable=False` 隐藏关闭按钮；`movable=False` / `resizable=False` 禁用对应手势；`keyboard=False` 禁用窗内 ESC。`on_close` 收到关闭请求原生 Event，`on_geometry_change` 只在用户手势改变几何后收到浮点四元组。
+- `closable=False` 隐藏关闭按钮；`movable=False` / `resizable=False` 禁用对应手势；`keyboard=False` 禁用窗内 ESC。`on_close` 收到关闭请求原生 Event，`on_geometry_change` 在用户手势或最大化 / 还原改变几何后收到浮点四元组（宿主 resize 收敛不通知）。
 - `hide()` / 关闭按钮 / ESC 保留实例、内容状态与几何（通过已采用条目隐藏）；`OverlayHandle.close()` 出层也保留实例；`OverlayHandle.dispose()` 为终态。鼠标手势使用 `FocusManager` 捕获，隐藏、禁用、卸载或捕获丢失均止住手势并恢复光标。
 - 关闭按钮复用 `CloseButton` 与 Modal 同档几何：16px 图标、32px 悬停/命中盒（compact 主题随 `height_default` 收缩）；圆角与状态色沿用当前主题的组件 token。
+- **最大化 / 还原只作用于浮窗自身**：最大化占满宿主客户区四周保留 `margin` 的可用区域（忽略 `min_*` / `max_*` 尺寸上限），不改变原生窗口大小、浮层条目或 z 序。期间禁用拖动和四边/四角缩放；按钮与双击不会启动拖动。按钮在关闭件左侧，常规显示 `Border` 图标、最大化后显示 `Block` 图标；按钮可键盘 Enter / Space 操作。
+- `maximizable=False` 隐藏按钮并关闭最大化功能（双击与 `maximize()` / `toggle_maximize()` 都不再生效；若已最大化会先还原）；`double_click_maximize=False` 只关闭空白标题栏上的左键双击入口，按钮和程序化切换仍可使用。两个布尔属性均可在运行期修改。附加 `extra`、正文、页脚或按钮上的双击不触发标题栏切换。
+- 最大化前的用户 `bounds` 会保留，`restore()` 还原它（宿主已缩小则按当前客户区收敛，宿主恢复后再按保存的意图适配）；`geometry` 始终是当前实际矩形。最大化 / 还原改变几何时触发 `on_geometry_change`，宿主 resize 造成的重算不触发。隐藏再显示保留最大化状态；最大化期间显式赋 `bounds` 会退出最大化并采用新几何。最大化按钮文字 / 背景状态色由 `control`、`control_hover`、`control_bg`、`control_bg_active` 组件 token 控制。
 
 本节是给维护者/高级用户的实现说明；日常使用无需了解。
 

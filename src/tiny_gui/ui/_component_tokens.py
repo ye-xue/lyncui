@@ -1035,6 +1035,10 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "close_hover": "text",
         "close_bg": "fill_secondary",
         "close_bg_active": "fill",
+        "control": "text_tertiary",
+        "control_hover": "text",
+        "control_bg": "fill_secondary",
+        "control_bg_active": "fill",
     },
     "Message": {"bg": "bg_elevated", "text": "text", "close": "text_tertiary"},
     "Notification": {

@@ -1,6 +1,6 @@
 """FloatingWindow：窗口客户区内的非模态浮窗（移动 / 缩放 / 任意内容）。"""
 
-from typing import Any, Callable, Optional, Tuple
+from typing import Any, Callable, List, Optional, Tuple
 
 from ...core import Font, Rect
 from ...core.events import EventType, MouseEvent, MouseInputEvent
@@ -12,10 +12,11 @@ from .._metrics import floating_window_metrics, resolve_component_tokens
 from ..attributes import reactive_attr
 from ..core import BoxConstraints, Component
 from ..display.close_button import CloseButton
+from ..display.icons import Block, Border
 from ..overlay._motion import OverlayMotion, OverlayPose
 from ..overlay.component import OverlayComponent
 from ..overlay.placement import OverlayPlacement
-from ._floating_geometry import RESIZE_EDGES, FloatingRect, fit_bounds, resize_rect
+from ._floating_geometry import RESIZE_EDGES, FloatingRect, fit_bounds, maximized_rect, resize_rect
 from ._shadow import paint_shadow_group, shadow_group_bounds
 
 _MISSING: Any = object()
@@ -42,6 +43,16 @@ class FloatingWindow(OverlayComponent):
     窗体内几何全部为逻辑像素，相对最近浮层宿主客户区；实际可见矩形用 ``geometry``，
     用户几何意图用 ``bounds``。宿主缩小时内容收敛，恢复后按用户意图重新收敛。
 
+    最大化 / 还原只改变本浮窗在宿主客户区内的几何，不改变底层原生窗口状态。
+    最大化时占满宿主四周保留 ``margin`` 的可用区域，忽略 ``min_*`` / ``max_*`` 尺寸
+    限制并禁用拖动与边缘缩放；``bounds`` 保留用户意图，``restore()`` 回到最大化前的
+    用户几何（宿主变小则按宿主约束收敛）。``maximizable`` 控制是否可最大化及
+    是否显示控制栏按钮，``double_click_maximize`` 控制是否允许双击空白标题栏；
+    两个开关都默认开启，关闭双击不影响按钮与程序调用。程序可调用 ``maximize()`` /
+    ``restore()`` / ``toggle_maximize()`` 并读取只读的 ``maximized``。隐藏再显示保留
+    最大化状态；显式修改 ``bounds`` 会退出最大化并应用新意图。还原后的用户几何
+    在宿主过小时按当前约束收敛，宿主恢复后重新按保存的意图适配。
+
     Args:
         child: 任意内容组件，承载于内容视口并裁剪；保留其状态。
         title: 标题栏文字（空串仍保留可拖动标题栏）。
@@ -50,8 +61,12 @@ class FloatingWindow(OverlayComponent):
         open: 初始是否显示；支持响应式 Signal getter。
         layer: 仅支持默认的 ``popover`` 非模态层；不提供 Modal 或内联模式。
         closable: 是否显示可键盘操作的关闭按钮，默认 True。
-        movable: 是否允许拖动标题栏，默认 True。
-        resizable: 是否允许四边/四角缩放，默认 True。
+        movable: 是否允许拖动标题栏，默认 True；最大化期间禁用。
+        resizable: 是否允许四边/四角缩放，默认 True；最大化期间禁用。
+        maximizable: 是否允许最大化 / 还原并显示控制栏按钮，默认 True；False 时隐藏
+            按钮，双击与程序化切换也不可用。运行期关闭若已最大化会先还原。
+        double_click_maximize: 是否允许双击空白标题栏切换最大化 / 还原，默认 True；
+            与 ``maximizable`` 独立配置，关闭后按钮与程序调用仍可切换。
         keyboard: 焦点在窗内时是否允许 ESC 请求关闭，默认 True。
         bounds: 初始 ``(x, y, width, height)``，x/y 为 None 时居中，w/h 为 None 取
             主题偏好；单位逻辑像素。用户拖动/缩放后更新该意图。
@@ -60,8 +75,9 @@ class FloatingWindow(OverlayComponent):
         margin: 可见窗体距宿主边缘的最小间距；None 走主题令牌。
         on_close: 关闭按钮 / ESC 的请求回调，接收原生 Event；``prevent_default()``
             或置 ``is_handled`` 可阻止自动隐藏。回调运行期可替换。
-        on_geometry_change: 用户移动/缩放产生新几何时通知 ``(x, y, width, height)``
-            浮点值；非用户触发（宿主 resize 收敛）不回调。运行期可替换/置 None。
+        on_geometry_change: 用户移动/缩放、最大化/还原改变几何时通知
+            ``(x, y, width, height)`` 浮点值；纯宿主 resize 收敛不回调。
+            运行期可替换/置 None。
         padding: 内容区内边距；None 走主题令牌。
         header_height: 标题栏高度（必须为正）；None 走主题令牌。
         border_radius: 面板圆角；None 走主题令牌。
@@ -83,6 +99,8 @@ class FloatingWindow(OverlayComponent):
         closable: bool = True,
         movable: bool = True,
         resizable: bool = True,
+        maximizable: bool = True,
+        double_click_maximize: bool = True,
         keyboard: bool = True,
         bounds: Optional[_Bounds] = None,
         min_width: Optional[float] = None,
@@ -102,13 +120,18 @@ class FloatingWindow(OverlayComponent):
         self._closable = True
         self._movable = True
         self._resizable = True
+        self._maximizable = True
+        self._double_click_maximize = True
+        self._maximized = False
         self._keyboard = True
         self._child: Optional[Component] = None
         self._extra: Optional[Component] = None
         self._footer: Optional[Component] = None
         self._button: Optional[CloseButton] = None
+        self._maximize_button: Optional[CloseButton] = None
         self._bounds: _Bounds = (None, None, None, None)
         self._saved: Optional[FloatingRect] = None
+        self._restore_bounds: Optional[_Bounds] = None
         self._min_width: Optional[float] = None
         self._min_height: Optional[float] = None
         self._max_width: Optional[float] = None
@@ -140,6 +163,8 @@ class FloatingWindow(OverlayComponent):
         self.closable = closable
         self.movable = movable
         self.resizable = resizable
+        self.maximizable = maximizable
+        self.double_click_maximize = double_click_maximize
         self.keyboard = keyboard
         self._ready = True
         self.padding = padding
@@ -157,19 +182,19 @@ class FloatingWindow(OverlayComponent):
         self.overlay_dismiss_on_outside_click = False
         self.overlay_consume_outside_press = False
         if extra is not None:
-            self._extra = extra
-            self.add_child(extra)
+            self._add_optional_child("_extra", extra)
         if child is not None:
             self._child = child
             self.add_child(child)
         if footer is not None:
-            self._footer = footer
-            self.add_child(footer)
+            self._add_optional_child("_footer", footer)
         self._rebuild_close_button()
+        self._rebuild_maximize_button()
         self.on(EventType.MOUSE_DOWN, self._on_pointer_down)
         self.on(EventType.MOUSE_MOVE, self._on_pointer_move_capture, capture=True)
         self.on(EventType.MOUSE_MOVE, self._on_pointer_move)
         self.on(EventType.MOUSE_UP, self._on_pointer_up)
+        self.on(EventType.MOUSE_DOUBLE_CLICK, self._on_title_double_click, capture=True)
         self.on(EventType.MOUSE_LEAVE, self._on_pointer_leave)
         self.on(EventType.KEY_DOWN, self._on_key_down)
         self.on(EventType.FOCUS_IN, self._on_descendant_focus_in)
@@ -250,7 +275,40 @@ class FloatingWindow(OverlayComponent):
         self._closable = value
         if self._ready:
             self._rebuild_close_button()
+            if self._maximizable and self._maximize_button is None:
+                self._rebuild_maximize_button()
             self.request_layout()
+
+    @property
+    def maximizable(self) -> bool:
+        """是否显示最大化 / 还原按钮；与 ``double_click_maximize`` 独立配置。"""
+        return self._maximizable
+
+    @maximizable.setter
+    def maximizable(self, value: bool) -> None:
+        value = bool(value)
+        if not hasattr(self, "_maximizable") or self._maximizable == value:
+            return
+        self._maximizable = value
+        if not value and self._maximized:
+            self.restore()
+        if self._ready:
+            self._rebuild_maximize_button()
+            self.request_layout()
+
+    @property
+    def double_click_maximize(self) -> bool:
+        """双击空白标题栏是否切换最大化 / 还原（独立于 ``maximizable``）。"""
+        return self._double_click_maximize
+
+    @double_click_maximize.setter
+    def double_click_maximize(self, value: bool) -> None:
+        self._double_click_maximize = bool(value)
+
+    @property
+    def maximized(self) -> bool:
+        """当前是否处于最大化状态（只读；用 maximize / restore 修改）。"""
+        return self._maximized
 
     @property
     def movable(self) -> bool:
@@ -310,11 +368,7 @@ class FloatingWindow(OverlayComponent):
     def extra(self, value: Optional[Component]) -> None:
         if value is self._extra:
             return
-        if self._extra is not None:
-            self.remove_child(self._extra)
-        self._extra = value
-        if value is not None:
-            self.add_child(value)
+        self._replace_optional_child("_extra", value)
         self.request_layout()
 
     @property
@@ -325,12 +379,20 @@ class FloatingWindow(OverlayComponent):
     def footer(self, value: Optional[Component]) -> None:
         if value is self._footer:
             return
-        if self._footer is not None:
-            self.remove_child(self._footer)
-        self._footer = value
+        self._replace_optional_child("_footer", value)
+        self.request_layout()
+
+    def _replace_optional_child(self, name: str, value: Optional[Component]) -> None:
+        old = getattr(self, name)
+        if old is not None:
+            self.remove_child(old)
+        setattr(self, name, value)
         if value is not None:
             self.add_child(value)
-        self.request_layout()
+
+    def _add_optional_child(self, name: str, value: Component) -> None:
+        setattr(self, name, value)
+        self.add_child(value)
 
     @property
     def on_close(self) -> Optional[Callable]:
@@ -356,12 +418,20 @@ class FloatingWindow(OverlayComponent):
     @bounds.setter
     def bounds(self, value: Optional[_Bounds]) -> None:
         normalized = self._normalize_bounds(value)
-        if normalized == self._bounds:
+        was_maximized = self._maximized
+        if normalized == self._bounds and not was_maximized:
             return
         self._bounds = normalized
         self._saved = None
+        self._maximized = False
+        self._restore_bounds = None
         self._finish_gesture()
-        self.request_layout()
+        self._sync_maximize_button()
+        if self._ready:
+            if was_maximized:
+                self._refresh_after_geometry_change()
+            else:
+                self.request_layout()
 
     @property
     def geometry(self) -> Tuple[float, float, float, float]:
@@ -494,14 +564,42 @@ class FloatingWindow(OverlayComponent):
         if value:
             self._finish_gesture()
             self._hover_cursor = None
-            if self._button is not None:
-                self._button._reset_interaction_state()
+            self._reset_control_states()
             self.set_cursor(CursorType.ARROW)
         self.request_repaint()
+
+    def _release_control_hover(self, *controls: Optional[Component]) -> None:
+        """释放位于即将移除 / 已迁移控制按钮上的旧悬停路径。
+
+        窗口的悬停追踪按目标对象身份去重：按钮随最大化迁移后若仍是同一对象，
+        真实指针移到新位置不会再次合成 ENTER；先走既有 LEAVE 收敛，下一次真实
+        指针移动会按新布局正常 ENTER / 设置手型。只处理本浮窗的控制按钮，
+        键盘激活时若旧悬停在正文 / 页脚则不打扰其他控件。
+        """
+        window = self.get_root_window()
+        if window is None:
+            return
+        dispatcher = getattr(window, "_dispatcher", None)
+        tracked = [control for control in controls if control is not None]
+        last = dispatcher.last_component if dispatcher is not None else None
+        if dispatcher is None or last not in tracked:
+            return
+        # 不调用 Window.handle_mouse_leave：平台生命周期入口还会重置浮层悬停等状态；
+        # 这里只对目标阶段调用 LEAVE（叶子优先、不冒泡），并同步清掉追踪中的旧按钮。
+        leave = getattr(dispatcher, "_dispatch_enter_leave", None)
+        if not callable(leave):
+            return
+        for component in reversed(dispatcher.ancestor_path(last)):
+            leave(EventType.MOUSE_LEAVE, component, MouseEvent(x=-1, y=-1))
+            if component is last:
+                break
+        if dispatcher.last_component is last:
+            dispatcher.reset()
 
     def _rebuild_close_button(self) -> None:
         old = self._button
         if old is not None:
+            self._release_control_hover(old)
             self.remove_child(old)
             self._button = None
         if not self._closable:
@@ -512,8 +610,117 @@ class FloatingWindow(OverlayComponent):
             on_click=lambda event: self._request_close(event),
         )
         self._button = button
-        self.add_child(button)
+        maximize = self._maximize_button
+        if maximize is not None and maximize in self._children:
+            self.insert_child(self._children.index(maximize), button)
+        else:
+            self.add_child(button)
         self._apply_button_style()
+
+    def _rebuild_maximize_button(self) -> None:
+        old = self._maximize_button
+        if old is not None:
+            self._release_control_hover(old)
+            self.remove_child(old)
+            self._maximize_button = None
+        if not self._maximizable:
+            return
+        button = CloseButton(
+            size=float(floating_window_metrics()["close_size"]),
+            box_size=float(floating_window_metrics()["close_box_size"]), owner=self,
+            on_click=self._on_maximize_click,
+        )
+        self._maximize_button = button
+        # 子项 / 焦点遍历保持先关闭后最大化；最左控制按钮由 layout 按槽位定位。
+        self.add_child(button)
+        self._apply_maximize_button_style()
+        self._sync_maximize_button()
+
+    def _sync_maximize_button(self) -> None:
+        button = self._maximize_button
+        if button is None:
+            return
+        # 与 DragArea / 综合演示同源的内置图标：常规单框 Border，最大化叠框 Block。
+        icon = button._icon
+        svg = (Block if self._maximized else Border)(size=float(floating_window_metrics()["close_size"])).svg
+        if icon.svg != svg:
+            icon.svg = svg
+
+    def _reset_click_sequence(self) -> None:
+        """结束本轮多击计数；控制栏位置随切换迁移，下一组快速双击仍是独立手势。
+
+        ClickSynthesizer 的三击语义保留给文本控件；这里只结束浮窗已经消费的手势，
+        否则紧接的第二次双击会被合成为三击而不再派发 MOUSE_DOUBLE_CLICK。
+        """
+        window = self.get_root_window()
+        synthesizer = getattr(window, "_click_synthesizer", None) if window is not None else None
+        if synthesizer is not None:
+            synthesizer.reset()
+
+    def _on_maximize_click(self, event: Any) -> None:
+        if not self._maximizable or self.disabled or not self._visible:
+            return
+        self.toggle_maximize()
+        self._reset_click_sequence()
+
+    def maximize(self) -> None:
+        """最大化到宿主可用区域；``maximizable=False`` 或已最大化时为空操作。"""
+        self._set_maximized(True)
+
+    def restore(self) -> None:
+        """还原最大化前的用户几何（宿主过小则收敛）；未最大化时为空操作。"""
+        self._set_maximized(False)
+
+    def toggle_maximize(self) -> None:
+        """在最大化 / 还原之间切换；``maximizable=False`` 或功能已关闭时为空操作。"""
+        if self._maximized:
+            self._set_maximized(False)
+        else:
+            self._set_maximized(True)
+
+    def _set_maximized(self, value: bool) -> None:
+        if value == self._maximized:
+            return
+        if value and not self._maximizable:
+            return
+        self._finish_gesture()
+        self._reset_control_states()
+        saved_intent = self._bounds if not value else self._restore_bounds
+        self._maximized = value
+        if value:
+            self._restore_bounds = self._bounds
+        else:
+            if saved_intent is not None:
+                self._bounds = saved_intent
+            self._restore_bounds = None
+        self._saved = None
+        self._sync_maximize_button()
+        self._refresh_after_geometry_change()
+        self._release_control_hover(self._button, self._maximize_button)
+
+    def _refresh_after_geometry_change(self) -> None:
+        """最大化/还原后立即提交可见几何；下一帧重排内容。"""
+        if not self._ready:
+            return
+        host = self._host_from_parent_chain()
+        if not self._visible or host is None or host.width <= 0.0 or host.height <= 0.0:
+            self.request_layout()
+            return
+        rect = self._resolve_rect(BoxConstraints.loose(float(host.width), float(host.height)))
+        previous = self._geometry
+        self._flush_geometry(rect)
+        if rect != previous and self._on_geometry_change is not None:
+            self._on_geometry_change(rect.x, rect.y, rect.width, rect.height)
+
+    def _flush_geometry(self, rect: FloatingRect) -> None:
+        """同步当前实际几何到父层并立即刷新命中与绘制位置。"""
+        self._geometry = rect
+        layer = self.parent
+        if layer is not None and hasattr(layer, "_positioned"):
+            layer._positioned[self] = (rect.x, rect.y, rect.width, rect.height)
+        self.set_bounds_internal(rect.x, rect.y, rect.width, rect.height)
+        self.update_absolute_position(force=True)
+        self.request_layout()
 
     # ==================== 显隐与生命周期 ====================
 
@@ -555,15 +762,14 @@ class FloatingWindow(OverlayComponent):
         self._refresh_window_interaction()
 
     def hide(self) -> None:
-        """隐藏（保留实例 / 内容 / 几何，不改 z 序）；动画期间仍穿绘制期属性。"""
+        """隐藏（保留实例 / 内容 / 几何，含最大化状态；不改 z 序）。"""
         if not self._visible:
             return
         self._finish_gesture()
         self._release_focus_if_inside()
         self._visible = False
         self.request_layout()
-        if self._button is not None:
-            self._button._reset_interaction_state()
+        self._reset_control_states()
         self._hover_cursor = None
         self._motion.set_open(False)
         self._refresh_window_interaction()
@@ -635,6 +841,27 @@ class FloatingWindow(OverlayComponent):
         button.hover_background = tokens["close_bg"]
         button.active_background = tokens["close_bg_active"]
 
+    def _apply_maximize_button_style(self) -> None:
+        button = self._maximize_button
+        if button is None:
+            return
+        theme = theme_manager.current_theme
+        tokens = resolve_component_tokens("FloatingWindow")
+        metrics = floating_window_metrics()
+        button.size = float(metrics["close_size"])
+        button.box_size = float(metrics["close_box_size"])
+        button.radius = float(theme.border_radius_sm)
+        button.color = tokens["control"]
+        button.hover_color = tokens["control_hover"]
+        button.active_color = tokens["control_hover"]
+        button.hover_background = tokens["control_bg"]
+        button.active_background = tokens["control_bg_active"]
+
+    def _reset_control_states(self) -> None:
+        for button in (self._button, self._maximize_button):
+            if button is not None:
+                button._reset_interaction_state()
+
     def _content_rect(self) -> Tuple[float, float, float, float]:
         g = self._geometry
         header = min(self.effective_header_height, g.height)
@@ -655,12 +882,30 @@ class FloatingWindow(OverlayComponent):
         height = min(available, max(0.0, float(footer.height)) + 2.0 * pad_y)
         return (0.0, g.height - height, g.width, height)
 
-    def _close_button_rect(self) -> Tuple[float, float, float]:
+    def _button_slot_rect(self, slot: int, width: Optional[float] = None) -> Tuple[float, float, float]:
+        """控制栏按钮盒：槽位 0 = 关闭（最右），槽位 1 = 最大化 / 还原（紧邻其左）。"""
         metrics = floating_window_metrics()
         size = float(metrics["close_box_size"])
         gap = float(metrics["close_gap"])
         header = min(self.effective_header_height, self._geometry.height)
-        return (self._geometry.width - gap - size, (header - size) / 2.0, size)
+        total_w = self._geometry.width if width is None else float(width)
+        return (total_w - gap - size - slot * (size + gap), (header - size) / 2.0, size)
+
+    def _close_button_rect(self) -> Tuple[float, float, float]:
+        return self._button_slot_rect(0)
+
+    def _maximize_button_rect(self) -> Tuple[float, float, float]:
+        close_visible = self._button is not None and self._closable
+        return self._button_slot_rect(1 if close_visible else 0)
+
+    def _visible_control_buttons(self) -> Tuple[Tuple[Component, int], ...]:
+        """可见控制按钮及槽位（从右向左；extra 紧贴真实最左按钮）。"""
+        controls: List[Tuple[Component, int]] = []
+        if self._button is not None and self._closable:
+            controls.append((self._button, 0))
+        if self._maximize_button is not None and self._maximizable:
+            controls.append((self._maximize_button, 1 if self._closable else 0))
+        return tuple(controls)
 
     def _layout_children(self, g: FloatingRect) -> None:
         metrics = floating_window_metrics()
@@ -676,13 +921,23 @@ class FloatingWindow(OverlayComponent):
             fh = min(available, fch + 2.0 * fpy)
             footer_top = g.height - fh
             footer.set_bounds_internal(fpx, footer_top + fpy, fcw, min(fch, max(0.0, fh - 2.0 * fpy)))
-        button = self._button
-        if button is not None and self._closable:
-            self._apply_button_style()
-            bx, by, bs = self._close_button_rect()
+        for button, slot in self._visible_control_buttons():
+            bx, by, bs = self._button_slot_rect(slot, g.width)
+            if button is self._maximize_button:
+                self._apply_maximize_button_style()
+                self._sync_maximize_button()
+            else:
+                self._apply_button_style()
             bw, bh = button.layout(BoxConstraints.tight(bs, bs))
             button.set_bounds_internal(bx, by, bw, bh)
-            right -= bs + float(metrics["close_gap"])
+        close_visible = self._button is not None and self._closable
+        max_visible = self._maximize_button is not None and self._maximizable
+        if max_visible:
+            # 额外操作件位于最左控制按钮左侧，与标题一样保留统一头间距。
+            right = self._maximize_button_rect()[0] - float(metrics["header_gap"])
+        elif close_visible:
+            # 保持仅有关闭件时的原有几何：右侧留 padding 再放额外操作件。
+            right -= float(metrics["close_box_size"]) + float(metrics["close_gap"])
         extra = self._extra
         if extra is not None and extra.visible:
             avail = max(0.0, right - self.effective_padding)
@@ -721,24 +976,28 @@ class FloatingWindow(OverlayComponent):
             return FloatingRect((vw - w) / 2.0, (vh - h) / 2.0, w, h)
         return FloatingRect(b[0], b[1] or 0.0, w, h)
 
-    def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
-        if not self.visible and not self._motion.visible:
-            self.width, self.height = 0.0, 0.0
-            return (0.0, 0.0)
-        available = self._available_for_layout(constraints)
+    def _resolve_rect(self, available: BoxConstraints) -> FloatingRect:
         view_w, view_h = available.max_width, available.max_height
         desired = self._desired_rect(available)
         if view_w == float("inf"):
             view_w = desired.width + 2.0 * self.effective_margin
         if view_h == float("inf"):
             view_h = desired.height + 2.0 * self.effective_margin
-        rect = fit_bounds(
+        if self._maximized:
+            return maximized_rect(view_w, view_h, self.effective_margin)
+        return fit_bounds(
             desired.x, desired.y, desired.width, desired.height,
             preferred_width=desired.width, preferred_height=desired.height,
             min_width=self.effective_min_width, min_height=self.effective_min_height,
             max_width=self.effective_max_width, max_height=self.effective_max_height,
             container_width=view_w, container_height=view_h, margin=self.effective_margin,
         )
+
+    def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
+        if not self.visible and not self._motion.visible:
+            self.width, self.height = 0.0, 0.0
+            return (0.0, 0.0)
+        rect = self._resolve_rect(self._available_for_layout(constraints))
         self._geometry = rect
         self._layout_children(rect)
         self.set_bounds_internal(rect.x, rect.y, rect.width, rect.height)
@@ -772,7 +1031,7 @@ class FloatingWindow(OverlayComponent):
         return getattr(window, "focus_manager", None) if window is not None else None
 
     def _edge_at(self, x: float, y: float) -> Optional[str]:
-        if not self._resizable or self.disabled:
+        if not self._resizable or self.disabled or self._maximized:
             return None
         g = self._geometry
         h = min(float(floating_window_metrics()["resize_handle"]), g.width / 2.0, g.height / 2.0)
@@ -809,14 +1068,52 @@ class FloatingWindow(OverlayComponent):
         return CursorType.SIZE_NESW
 
     def _header_drag_cursor(self, x: float, y: float) -> Optional[CursorType]:
+        # 可缩放时边缘缩放热区优先；最大化时 _edge_at 被禁用且下面的状态守卫也返回 None。
         if self._edge_at(x, y) is not None:
             return None
-        if not self._movable or self.disabled:
+        if not self._movable or self.disabled or self._maximized:
             return None
         header = min(self.effective_header_height, self._geometry.height)
-        if 0.0 <= y <= header and 0.0 <= x <= self._geometry.width:
-            return CursorType.MOVE
-        return None
+        if not (0.0 <= y <= header and 0.0 <= x <= self._geometry.width):
+            return None
+        # 控制按钮（含外扩命中盒）与 extra 的点击 / 悬停由子控件接管。
+        if self._inside_control_button(x, y):
+            return None
+        extra = self._extra
+        if extra is not None and extra.visible and _in_rect(x, y, (extra.offset_x, 0.0, extra.width, header)):
+            return None
+        return CursorType.MOVE
+
+    def _on_title_double_click(self, event: Any) -> None:
+        """双击空白控制栏切换最大化 / 还原；按钮 / extra / 内容上的双击不触发。"""
+        if not isinstance(event, MouseInputEvent) or event.type != EventType.MOUSE_DOUBLE_CLICK:
+            return
+        if not event.mouse.is_left_button or event.target is not self:
+            return
+        # 完整双击（包括被禁用 / 配置拒绝的）已由浮窗消费，结束本轮多击序列；
+        # 否则紧接的下一组快速双击会被合成为三击而不再派发双击。
+        self._reset_click_sequence()
+        if not self._visible or self.disabled or not self._double_click_maximize or not self._maximizable:
+            return
+        x, y = float(event.local_x), float(event.local_y)
+        if not self._point_on_surface(x, y):
+            return
+        if self._is_title_zone(x, y):
+            event.stop_propagation()
+            self.toggle_maximize()
+
+    def _is_title_zone(self, x: float, y: float) -> bool:
+        """当前几何下局部坐标是否在可双击的空白控制栏内（不含按钮热区 / extra / 内容）。"""
+        header = min(self.effective_header_height, self._geometry.height)
+        if not (0.0 <= y <= header and 0.0 <= x <= self._geometry.width):
+            return False
+        if self._inside_control_button(x, y):
+            return False
+        extra = self._extra
+        return not (
+            extra is not None and extra.visible
+            and _in_rect(x, y, (extra.offset_x, 0.0, extra.width, header))
+        )
 
     def _bring_to_front(self) -> None:
         host = self._host_from_parent_chain()
@@ -843,13 +1140,9 @@ class FloatingWindow(OverlayComponent):
         if not self._point_on_surface(x, y):
             return
         self._bring_to_front()
-        button = self._button
-        if button is not None and self._closable:
-            bx, by, bs = self._close_button_rect()
+        if self._inside_control_button(x, y):
             # CloseButton 的命中热区也是 ≥24×24；点击它时不能开始拖拽或缩放。
-            hit = expand_hit_rect(bx, by, bs, bs)
-            if contains_hit(hit, x, y):
-                return
+            return
         edge = self._edge_at(x, y)
         if edge is not None:
             self._begin_gesture(_RESIZE, event, edge)
@@ -858,6 +1151,14 @@ class FloatingWindow(OverlayComponent):
             if cursor is CursorType.MOVE:
                 self._begin_gesture("move", event, None)
         event.stop_propagation()
+
+    def _inside_control_button(self, x: float, y: float) -> bool:
+        """局部坐标是否落在任一可见控制按钮的外扩命中盒内。"""
+        for _button, slot in self._visible_control_buttons():
+            bx, by, bs = self._button_slot_rect(slot)
+            if contains_hit(expand_hit_rect(bx, by, bs, bs), x, y):
+                return True
+        return False
 
     def _begin_gesture(self, gesture: str, event: Any, edge: Optional[str]) -> None:
         window = self.get_root_window()
@@ -887,10 +1188,12 @@ class FloatingWindow(OverlayComponent):
             return
         if self._hover_cursor is not None:
             self.set_cursor(self._hover_cursor)
-        # 手势期间按了左键的按下目标不能留给后续 UP 合成幽灵 click
-        clear_down = getattr(window, "clear_click_down", None)
-        if callable(clear_down):
-            clear_down()
+        # 缩放立即消费本次按压；移动在真正产生位移时才消费，未移动的按下 / 抬起
+        # 仍交给 ClickSynthesizer 合成 CLICK / MOUSE_DOUBLE_CLICK（控制栏双击切换）。
+        if gesture != "move":
+            clear_down = getattr(window, "clear_click_down", None)
+            if callable(clear_down):
+                clear_down()
 
     def _on_pointer_move_capture(self, event: Any) -> None:
         """目标进入子控件前清理外壳的 MOVE/缩放光标，由子控件接管光标。"""
@@ -898,8 +1201,18 @@ class FloatingWindow(OverlayComponent):
             return
         if event.target is not self and self._hover_cursor is not None:
             self._hover_cursor = None
-            if self._visible:
+            if self._visible and not self._child_owns_cursor(event.target):
+                # 普通展示内容不设置光标，离开拖动手柄进入内容时恢复箭头；
+                # 可交互子控件自己设置的 HAND / IBEAM / NO 等不能被外壳覆盖。
                 self.set_cursor(CursorType.ARROW)
+
+    @staticmethod
+    def _child_owns_cursor(target: Any) -> bool:
+        """子控件是否自行维护悬停光标（已悬停 / 可聚焦 / 注册了 ENTER 处理器）。"""
+        if getattr(target, "_focus_ring_enabled", False) or getattr(target, "_hovered", False):
+            return True
+        callbacks = (getattr(target, "_event_callbacks", None) or {}).get(EventType.MOUSE_ENTER, ())
+        return any(not getattr(callback, "_is_convenience_handler", False) for callback in callbacks)
 
     def _on_pointer_move(self, event: Any) -> None:
         if not isinstance(event, MouseInputEvent) or not isinstance(event.mouse, MouseEvent):
@@ -935,10 +1248,19 @@ class FloatingWindow(OverlayComponent):
                     container_width=view_w, container_height=view_h, margin=self.effective_margin,
                 )
             if rect != self._geometry:
+                if self._gesture == "move":
+                    # 实际拖动才吞掉点击合成；纯按下 / 抬起仍属于控制栏单击 / 双击。
+                    window = self.get_root_window()
+                    clear_down = getattr(window, "clear_click_down", None)
+                    if callable(clear_down):
+                        clear_down()
                 self._apply_gesture_geometry(rect)
             event.stop_propagation()
             return
-        if event.target is not self or not self._visible or self.disabled:
+        if event.target is not self:
+            # 子控件自己管理悬停光标（HAND / IBEAM / NO 等）；外壳只清掉上一次的拖动 /
+            # 缩放光标，不能覆盖子控件刚刚设置的光标。
+            self._hover_cursor = None
             return
         x, y = float(event.local_x), float(event.local_y)
         if not self._point_on_surface(x, y):
@@ -1042,6 +1364,11 @@ class FloatingWindow(OverlayComponent):
             result = button.find_component_at(x - button.offset_x, y - button.offset_y)
             if result is not None:
                 return result
+        maximize_button = self._maximize_button
+        if maximize_button is not None and self._maximizable:
+            result = maximize_button.find_component_at(x - maximize_button.offset_x, y - maximize_button.offset_y)
+            if result is not None:
+                return result
         extra = self._extra
         if extra is not None and extra.visible:
             header = min(self.effective_header_height, self._geometry.height)
@@ -1107,11 +1434,13 @@ class FloatingWindow(OverlayComponent):
             button = self._button
             right = g.width - self.effective_padding
             if button is not None and self._closable:
-                bx, _, bs = self._close_button_rect()
-                right = bx - float(metrics["close_gap"])
-            extra = self._extra
-            if extra is not None and extra.visible:
-                right -= float(extra.width) + float(metrics["header_gap"])
+                right = self._close_button_rect()[0] - float(metrics["close_gap"])
+            maximize_button = self._maximize_button
+            if maximize_button is not None and self._maximizable:
+                # 最大化按钮左侧统一留 header_gap，标题区随之收缩（extra 实际布局同源）。
+                right = self._maximize_button_rect()[0]
+            if self._extra is not None and self._extra.visible:
+                right -= float(self._extra.width) + float(metrics["header_gap"])
             title_w = max(0.0, right - self.effective_padding)
             if self.title and title_w > 0.0 and header_h > 0.0:
                 font = Font(size=int(tokens["title_font_size"]), weight=int(tokens["title_weight"]))
@@ -1125,6 +1454,7 @@ class FloatingWindow(OverlayComponent):
                         context.draw_text(text, Rect(self.effective_padding, ty, title_w, th), font, tokens["title"])
                     finally:
                         context.restore_clip()
+            extra = self._extra
             if extra is not None and extra.visible:
                 # extra 的布局宽度已受右边可用区约束，绘制时随父局部坐标定位。
                 context.save_clip()
@@ -1154,6 +1484,8 @@ class FloatingWindow(OverlayComponent):
                     context.restore_clip()
             if button is not None and self._closable:
                 button.paint(context)
+            if maximize_button is not None and self._maximizable:
+                maximize_button.paint(context)
             context.draw_rectangle(
                 surface, fill_color=None, border_color=tokens["border"],
                 border_width=border_w, radius=radius,

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### FloatingWindow：最大化 / 还原
+
+- [FloatingWindow](src/tiny_gui/ui/feedback/floating_window.py) 新增 `maximize()` / `restore()` / `toggle_maximize()` 与只读 `maximized`；控制栏新增最大化 / 还原按钮（关闭件左侧，`Border` / `Block` 内置图标），双击空白标题栏也可切换。最大化仅占满所在宿主 `popover` 层的可用区域（保留 `margin`），不改原生窗口状态、不新开窗口；期间禁用移动与边缘缩放。
+- 新构造属性 `maximizable: bool = True`（可最大化并显示按钮；`False` 隐藏按钮并关闭功能、若已最大化先还原）与 `double_click_maximize: bool = True`（是否允许标题栏双击；可独立关闭而保留按钮 / 程序入口）；均可运行期修改。新增 `control` / `control_hover` / `control_bg` / `control_bg_active` 组件颜色 token。
+- 保留最大化前的用户 `bounds`，还原后按当前宿主约束收敛并在宿主恢复后重新适配；最大化 / 还原触发 `on_geometry_change`，隐藏 / 显示保留状态；显式设置 `bounds` 退出最大化。[演示](examples/feedback/demo_floating_window.py)与[浮层指南](docs/GUIDE_overlay.md)已同步。
+
 ### 主题组件令牌：活跃基线、行为回归与兼容性说明
 
 - **antd 6.6.8 基线只包含未标 `@deprecated` 的字段**：生成脚本保留官方 JSDoc 的废弃标记，完整基线为 69 个入口 / 585 个字段（全声明 626，其中 41 个由官方注释标为 deprecated，另有空入口不计字段）。Popover `width/minWidth`、Button `paddingBlock*` 与 `contentLineHeight*` 仍可被 antd 兼容迁移，但不再列为活跃字段。`--from-es --check` 只核对声明集合，不验证 npm 来源；写产物必须用 `--tgz`。
