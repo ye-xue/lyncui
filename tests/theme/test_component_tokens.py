@@ -256,6 +256,7 @@ def test_color_schemas_cover_component_fields():
         "InputNumber",
         "DatePicker",
         "Calendar",
+        "FloatingWindow",
     }
     assert set(COLOR_SCHEMAS) == phase1 | phase2 | phase3
     assert set(COLOR_SCHEMAS["Button"]) == {f.name for f in fields(ButtonColors)}

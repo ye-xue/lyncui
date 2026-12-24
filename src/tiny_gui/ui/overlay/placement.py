@@ -233,6 +233,8 @@ class OverlayPlacement:
         anchor_rect_provider: 自定义锚点矩形提供者（优先于 ``anchor``）。用于
             锚点是"窗口坐标点"而非组件的场景（如 Tooltip 手动定位）；返回
             ``None`` 表示锚点不可用。
+        fixed: 自由定位条目（FloatingWindow）：由组件自行计算位置，宿主只提交
+            几何；不能与 anchor / anchor_rect_provider 同用。
     """
 
     anchor: Optional["Component"]
@@ -244,8 +246,11 @@ class OverlayPlacement:
     margin: float = 4.0
     cross_axis_align: str = "start"
     anchor_rect_provider: Optional[Callable[[], Optional[AnchorRect]]] = None
+    fixed: bool = False
 
     def __post_init__(self):
+        if self.fixed and (self.anchor is not None or self.anchor_rect_provider is not None):
+            raise ValueError("fixed placement cannot be combined with an anchor")
         side = OverlaySide.coerce(self.preferred_side)
         try:
             dx, dy = self.offset
@@ -283,6 +288,8 @@ class OverlayPlacement:
         container_size: ContainerSize,
     ) -> ResolvedPosition:
         """按当前锚点矩形解析面板位置。"""
+        if self.fixed:
+            raise RuntimeError("自由定位条目的位置由 FloatingWindow.layout 提交")
         return resolve_overlay_position(
             anchor_rect=self.anchor_rect(),
             panel_size=panel_size,

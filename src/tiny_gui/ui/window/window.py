@@ -1165,6 +1165,10 @@ class Window(WindowPlatformFacade, Component, IRootHost):
         """浮层出现/隐藏/重排后校正焦点、鼠标捕获与悬停态。"""
         self._event_router.refresh_overlay_interaction()
 
+    def clear_click_down(self, button: str = "left") -> None:
+        """取消尚未释放的鼠标按下目标（手势消费该击，不再合成 CLICK）。"""
+        self._event_router.clear_click_down(button)
+
     def refresh_interaction(self) -> None:
         """路由页进入 / 退出过渡等交互态变化后校正焦点、捕获与悬停。"""
         self._event_router.refresh_interaction()

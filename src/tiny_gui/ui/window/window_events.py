@@ -533,6 +533,10 @@ class WindowEventRouter:
             return None
         return focused
 
+    def clear_click_down(self, button: str = "left") -> None:
+        """手势消费本次按压后清除待合成点击，避免拖动/缩放结束再触发 CLICK。"""
+        self._window._click_synthesizer.clear_down(button)
+
     def refresh_interaction(self) -> None:
         """校正当前交互状态：焦点 / 鼠标捕获 / 悬停路径落在不可交互子树时清理。
 

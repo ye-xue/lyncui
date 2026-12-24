@@ -575,6 +575,29 @@ _SCHEMA_KEYS: Dict[str, Tuple[str, ...]] = {
         "border_radius",
         "border_width",
     ),
+    "floating_window": (
+        "width",
+        "height",
+        "min_width",
+        "min_height",
+        "header_height",
+        "padding_x",
+        "padding_y",
+        "footer_padding_x",
+        "footer_padding_y",
+        "header_gap",
+        "footer_gap",
+        "close_size",
+        "close_box_size",
+        "close_gap",
+        "margin",
+        "frame_margin",
+        "resize_handle",
+        "title_font_size",
+        "title_weight",
+        "border_radius",
+        "border_width",
+    ),
     "notification": (
         "width",
         "padding_top",
@@ -989,6 +1012,7 @@ COMPONENT_METRICS_SCHEMA: Dict[str, str] = {
     "Modal": "modal",
     "PerformanceOverlay": "perf_overlay",
     "Drawer": "drawer",
+    "FloatingWindow": "floating_window",
     "Notification": "notification",
     "Message": "message",
     "Tooltip": "tooltip",
@@ -2010,6 +2034,32 @@ def _build(theme: Theme) -> Dict[str, _Metrics]:
                 "close_gap": 8,
             }
         },
+        "floating_window": {
+            medium: {
+                "width": 480,
+                "height": 320,
+                "min_width": 240,
+                "min_height": 160,
+                "header_height": 44,
+                "padding_x": theme.spacing_md,
+                "padding_y": theme.spacing_sm,
+                "footer_padding_x": theme.spacing_md,
+                "footer_padding_y": theme.spacing_xs,
+                "header_gap": theme.spacing_xs,
+                "footer_gap": theme.spacing_xs,
+                # 与 Modal 同档：16px 图标 + controlHeight 命中/悬停盒。
+                "close_size": 16,
+                "close_box_size": theme.height_default,
+                "close_gap": theme.spacing_xs,
+                "margin": theme.spacing_xs,
+                "frame_margin": theme.spacing_xs,
+                "resize_handle": 8,
+                "title_font_size": theme.font_size_lg,
+                "title_weight": theme.font_weight_strong,
+                "border_radius": theme.border_radius_lg,
+                "border_width": theme.line_width,
+            }
+        },
         "perf_overlay": {
             medium: {
                 "width": 232,
@@ -2702,6 +2752,19 @@ def _apply_compact_tables(tables: Dict[str, _Metrics], theme: Theme) -> None:
     tables["transfer"] = {medium: {**tables["transfer"][medium], "header_height": 32, "item_height": 24}}
     tables["tooltip"] = {medium: {**tables["tooltip"][medium], "padding_v": 4, "padding_h": 6}}
     tables["popover"] = {medium: {**tables["popover"][medium], "padding_v": 10, "padding_h": 12}}
+    tables["floating_window"] = {
+        medium: {
+            **tables["floating_window"][medium],
+            "height": 260,
+            "header_height": 36,
+            "padding_x": theme.spacing_sm,
+            "padding_y": theme.spacing_xs,
+            "footer_padding_x": theme.spacing_sm,
+            "footer_padding_y": theme.spacing_xxs,
+            "close_box_size": theme.height_default,
+            "resize_handle": 6,
+        }
+    }
     tables["perf_overlay"] = {
         medium: {
             **tables["perf_overlay"][medium],
@@ -3664,6 +3727,11 @@ def drawer_metrics() -> Dict[str, int]:
     return _table("drawer", "Drawer")[_MEDIUM]
 
 
+def floating_window_metrics() -> Dict[str, int]:
+    """FloatingWindow 几何：偏好/最小尺寸、头尾留白、圆角、边线与缩放热区。"""
+    return _table("floating_window", "FloatingWindow")[_MEDIUM]
+
+
 def notification_metrics() -> Dict[str, int]:
     """Notification 默认：``width``、上 / 下 / 左 padding、图标 / 关闭按钮尺寸、组间距
     （``group_left`` / ``group_right``）、描述行距与关闭按钮内缩（无 size 档位）。
@@ -3816,6 +3884,7 @@ __all__ = [
     "modal_metrics",
     "perf_overlay_metrics",
     "drawer_metrics",
+    "floating_window_metrics",
     "notification_metrics",
     "message_metrics",
     "tooltip_metrics",

@@ -1027,6 +1027,15 @@ _STATIC_COLOR_DEFAULTS: Dict[str, Dict[str, ColorDefault]] = {
         "border": "border_secondary",
         "mask": "bg_mask",
     },
+    "FloatingWindow": {
+        "bg": "bg_elevated",
+        "title": "text",
+        "border": "border_secondary",
+        "close": "text_tertiary",
+        "close_hover": "text",
+        "close_bg": "fill_secondary",
+        "close_bg_active": "fill",
+    },
     "Message": {"bg": "bg_elevated", "text": "text", "close": "text_tertiary"},
     "Notification": {
         "bg": "bg_elevated",

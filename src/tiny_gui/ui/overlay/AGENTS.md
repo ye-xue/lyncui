@@ -28,6 +28,7 @@ Window
 | `OverlayHost.adopt / release / dispose` | 采用 / 出层保留 / 摘层销毁（幂等） |
 | `OverlayHost.sync_focus_trap()` | 焦点陷阱协议（进入 / 延迟进入 / 归还 / 嵌套） |
 | `OverlayHost.set_focus_scope / clear_focus_scope / focus_scope_root` | 非 barrier 焦点作用域（Tab 限制在条目子树） |
+| `OverlayPlacement(fixed=True)` | 自由定位条目（FloatingWindow）：组件提交位置，宿主只提交几何；不参与锚点解析 |
 | `OverlayHandle` | `component` / `is_open` / `is_adopted` / `close` / `dispose` / `to_front` / `to_back` |
 | `Overlay` · `OverlayComponent` | 声明式包装器 / 浮层组件基类（显隐语义 + `default_layer`） |
 

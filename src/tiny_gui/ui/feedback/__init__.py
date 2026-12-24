@@ -24,6 +24,7 @@ from .alert import Alert
 from .console import Console, ConsoleLine
 from .dialog import Modal
 from .drawer import Drawer
+from .floating_window import FloatingWindow
 from .fullscreen import Fullscreen
 from .loading import Spin
 from .message import Message
@@ -60,6 +61,7 @@ __all__ = [
         "Tooltip",
     "Popover",
     "Drawer",
+    "FloatingWindow",
     "Notification",
     "NotificationItem",
     "PerformanceOverlay",

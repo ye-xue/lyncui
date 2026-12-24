@@ -221,12 +221,15 @@ class FocusManager:
         Args:
             component: 请求捕获鼠标的组件
         """
+        previous = self._mouse_capture_component
         self._mouse_capture_component = component
         if self._capture_hook is not None:
             try:
                 self._capture_hook(True)
             except Exception as e:
                 logger.error("Mouse capture hook error: %s", e)
+        if previous is not None and previous is not component:
+            self._notify_mouse_capture_lost(previous)
 
     def release_mouse_capture(self, component=None):
         """
@@ -236,12 +239,25 @@ class FocusManager:
             component: 可选，如果指定则只在该组件是当前捕获者时释放
         """
         if component is None or self._mouse_capture_component is component:
+            previous = self._mouse_capture_component
             self._mouse_capture_component = None
             if self._capture_hook is not None:
                 try:
                     self._capture_hook(False)
                 except Exception as e:
                     logger.error("Mouse capture hook error: %s", e)
+            if previous is not None:
+                self._notify_mouse_capture_lost(previous)
+
+    @staticmethod
+    def _notify_mouse_capture_lost(component) -> None:
+        """通知失去捕获的组件结束手势；标志先清理，处理器内重入释放为 no-op。"""
+        lost = getattr(component, "_on_mouse_capture_lost", None)
+        if callable(lost):
+            try:
+                lost()
+            except Exception as e:
+                logger.error("Mouse capture lost handler error: %s", e)
 
     def get_mouse_capture(self):
         """获取当前捕获鼠标的组件"""

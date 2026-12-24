@@ -170,6 +170,8 @@ class OverlayLayer(Component):
         )
         self._placements: Dict[Component, Optional[OverlayPlacement]] = {}
         self._resolved_sides: Dict[Component, Optional[OverlaySide]] = {}
+        # 自由定位条目的几何提交槽；组件在 layout 中写入，本层只提交。
+        self._positioned: Dict[Component, Tuple[float, float, float, float]] = {}
         self._default_placement: Optional[OverlayPlacement] = placement
         if child is not None:
             self.attach(child, placement)
@@ -190,6 +192,7 @@ class OverlayLayer(Component):
             placement = self._default_placement
         self._placements[child] = placement
         self._resolved_sides.pop(child, None)
+        self._positioned.pop(child, None)
 
     def detach(self, child: Optional[Component] = None):
         """摘下子组件（不卸载，生命周期由调用方决定）。
@@ -202,6 +205,7 @@ class OverlayLayer(Component):
                 self._children.remove(target)
             self._placements.pop(target, None)
             self._resolved_sides.pop(target, None)
+            self._positioned.pop(target, None)
             if target.parent is self:
                 target.parent = None
 
@@ -224,6 +228,7 @@ class OverlayLayer(Component):
     def set_placement(self, child: Component, placement: Optional[OverlayPlacement]) -> None:
         """设置某个层内条目的放置描述（None = 非锚定 loose + (0,0)）。"""
         self._placements[child] = placement
+        self._positioned.pop(child, None)
 
     def placement_for(self, child: Component) -> Optional[OverlayPlacement]:
         return self._placements.get(child)
@@ -301,6 +306,20 @@ class OverlayLayer(Component):
             return False
         old_bounds = (child.offset_x, child.offset_y, child.width, child.height)
         placement = self._placements.get(child)
+        if placement is not None and getattr(placement, "fixed", False):
+            # 自由定位条目由组件提交几何；本层不把它重新居中/贴到 (0,0)。
+            self._resolved_sides[child] = None
+            if relayout:
+                child_w, child_h = child.layout(BoxConstraints.loose(self.width, self.height))
+                rect = self._positioned.get(child)
+                if rect is None:
+                    rect = (child.offset_x, child.offset_y, child_w, child_h)
+                child.set_bounds_internal(*rect)
+            else:
+                child.set_bounds_internal(
+                    child.offset_x, child.offset_y, child.width, child.height
+                )
+            return (child.offset_x, child.offset_y, child.width, child.height) != old_bounds
         if placement is None:
             self._resolved_sides[child] = None
             if relayout:

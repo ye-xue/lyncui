@@ -34,6 +34,7 @@ Window
 | 简单确认/提示 | 服务（`window.modal.*` / `window.modal_mask.show`） |
 | 命令式抽屉 / 全屏 | 服务（`window.drawer.open` / `window.fullscreen.enter`） |
 | 实时性能观测 | 服务（`window.perf_overlay.show`，见 [GUIDE_perf_overlay.md](GUIDE_perf_overlay.md)） |
+| 窗口内可移动 / 缩放的检查器、工具面板 | `FloatingWindow`（非模态、默认 `popover`、不抢焦点、不阻断下层） |
 | 内容依赖局部 state/context | 组件 + `layer=` |
 | 锚定到触发器 | 组件 + `layer=` + `placement=` |
 | 内联展示 | 普通组件（Alert / 内联 MessageList） |
@@ -367,6 +368,28 @@ OverlayPlacement(
 | 在可复用组件内取 `window.<service>` | 服务放在页面/窗口层，不进入可复用组件 |
 
 ## 内部模型：为什么宿主是组件
+
+### FloatingWindow（窗口内非模态浮窗）
+
+```python
+from tiny_gui.ui import Button, FloatingWindow, Input, Text
+
+inspector = FloatingWindow(
+    title="检查器",
+    bounds=(40, 60, 360, 260),       # (x, y, width, height)，逻辑像素
+    # x/y 置 None = 首次居中；width/height 置 None = 使用主题默认尺寸
+    child=Input(placeholder="可正常输入"),
+    footer=Button(text="关闭", on_click=lambda event: inspector.hide()),
+)
+inspector.show()                    # 或 open=signal 声明式；需要归属页面时
+                                    # window.show_overlay(inspector, owner=page)
+```
+
+- 仅在宿主窗口客户区内合成，不创建原生窗口、不带遮罩、不安装焦点陷阱；`layer` 只接受默认的 `popover`。
+- `geometry` 是当前实际 `(x, y, width, height)`；`bounds` 保留用户意图。拖标题栏移动，拖四边/四角缩放；最小、最大尺寸及窗口边缘会钳制拖动，客户区缩小时收敛，恢复后按 `bounds` 重新适配。
+- `closable=False` 隐藏关闭按钮；`movable=False` / `resizable=False` 禁用对应手势；`keyboard=False` 禁用窗内 ESC。`on_close` 收到关闭请求原生 Event，`on_geometry_change` 只在用户手势改变几何后收到浮点四元组。
+- `hide()` / 关闭按钮 / ESC 保留实例、内容状态与几何（通过已采用条目隐藏）；`OverlayHandle.close()` 出层也保留实例；`OverlayHandle.dispose()` 为终态。鼠标手势使用 `FocusManager` 捕获，隐藏、禁用、卸载或捕获丢失均止住手势并恢复光标。
+- 关闭按钮复用 `CloseButton` 与 Modal 同档几何：16px 图标、32px 悬停/命中盒（compact 主题随 `height_default` 收缩）；圆角与状态色沿用当前主题的组件 token。
 
 本节是给维护者/高级用户的实现说明；日常使用无需了解。
 
