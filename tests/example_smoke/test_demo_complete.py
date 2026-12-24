@@ -1,16 +1,16 @@
-"""demo_complete 回归：能力全景、自绘标题栏与窗口内日志浮层卡片。
+"""demo_complete 回归：能力全景、自绘标题栏与窗口内 FloatingWindow 日志浮窗。
 
 覆盖：
 1. 首页能力地图一眼可见：九个能力域卡片全部在首屏内、无需滚动；
 2. 九个能力域路由全部可渲染且无警告；
 3. 主窗口为无边框窗口，DragArea 自绘标题栏占满顶部并支持双击最大化；
-4. App 运行时：单主窗口 + 窗口内 AnchoredPanel 日志浮层卡片，标题栏「日志」按钮切换显隐 / 可拖动；
-5. 隐藏期间日志继续收集，浮窗自带标题栏可拖动 / 清空 / 隐藏而不销毁；
+4. App 运行时：单主窗口 + 窗口内 FloatingWindow 日志浮窗，标题栏「日志」按钮切换显隐；
+5. 隐藏期间日志继续收集，浮窗自带标题栏可拖动 / 缩放，清空 / 关闭不销毁日志缓冲；
    日志按消息类型使用 ConsoleType 语义色，并在亮 / 暗主题下按当前令牌绘制；
 6. 标题栏主题按钮实时切换亮 / 暗主题并联动窗口控件；
 7. 表单页、响应式页、主题动效页的关键交互回归。
 8. 标题栏日志图标为内置文档图标；外框直角，最大化 / 还原图标跟随窗口实际状态；
-9. 日志握把光标移动中为 MOVE，松手 / 离开后恢复标准箭头。
+9. 日志浮窗标题栏 / 边缘具有对应光标，松手 / 离开后恢复标准箭头。
 """
 
 import logging
@@ -30,6 +30,7 @@ from tiny_gui.ui import (
     Console,
     ConsoleType,
     DragArea,
+    FloatingWindow,
     Icon,
     ListView,
     Menu,
@@ -135,7 +136,7 @@ def demo():
 
 @pytest.fixture
 def runtime_env():
-    """完整运行时 headless 版：App + 主窗口（日志为窗口内 LogCard 浮层）。"""
+    """完整运行时 headless 版：App + 主窗口（日志为窗口内 FloatingWindow）。"""
     previous_theme = theme_manager.current_theme.name
     previous_motion = motion_tier()
     app = App(quit_on_last_window_closed=False, message_loop=HeadlessMessageLoop())
@@ -165,8 +166,8 @@ def _titlebar_buttons(window):
     return _find(titlebar, Button)
 
 
-def _settle(app, *runners, frames: int = 24):
-    """处理事件并推进若干帧，让 AnchoredPanel 的进出场动效收尾。"""
+def _settle(app, *runners, frames: int = 16):
+    """处理事件并推进若干帧，让路由及浮窗动效收尾。"""
     app.event_loop.process_events()
     for _ in range(frames):
         for runner in runners:
@@ -449,15 +450,23 @@ def test_titlebar_can_be_dragged_but_buttons_stay_clickable(demo):
 
 
 # ============================================================================
-# 单窗口运行时 + 窗口内日志浮层卡片（LogCard / AnchoredPanel）
+# 单窗口运行时 + 窗口内日志浮窗（FloatingWindow）
 # ============================================================================
 
 
-def _log_card(runtime):
-    return runtime.state.log_card
+def _log_window(runtime):
+    return runtime.state.log_window
 
 
-def test_runtime_builds_single_frameless_window_with_floating_log_card(runtime_env):
+def _log_button(window, log_window):
+    return next(
+        button
+        for button in _find(window, Button)
+        if button.text == "清空" and button.logical_parent is log_window.extra
+    )
+
+
+def test_runtime_builds_single_frameless_window_with_floating_log(runtime_env):
     runtime, app, main_runner = runtime_env
 
     assert len(app.windows) == 1
@@ -465,32 +474,45 @@ def test_runtime_builds_single_frameless_window_with_floating_log_card(runtime_e
     assert runtime.main_window.title_bar is False
     assert runtime.main_window.frame is True
     assert runtime.main_window.corner_radius == 0.0
-    assert not hasattr(runtime, "log_window")
-
-    # 日志 Console 位于主窗口内的 LogCard 中，而不是停靠在主窗口底部或第二个窗口。
+    # 日志 Console 位于主窗口内的 FloatingWindow 中，而不是停靠在主窗口底部或第二个窗口。
     consoles = _find(runtime.main_window, Console)
     assert consoles == [runtime.state.console]
-    card = _log_card(runtime)
-    assert isinstance(card, demo_complete.LogCard)
+    log_window = _log_window(runtime)
+    assert isinstance(log_window, FloatingWindow)
+    # 首次显示前，声明式浮窗位于主窗口内容层，尚未进入浮层。
+    assert log_window.parent is _find(runtime.main_window, type(log_window.parent))[0]
+    assert log_window.parent not in runtime.main_window.overlay_host.layers
+    assert log_window.title == "运行日志"
+    assert log_window.child is not None and _find(log_window.child, Console) == [runtime.state.console]
 
-    # 浮卡初始隐藏（尚未 adopt），但日志缓冲已记录启动日志。
+    # 浮窗初始隐藏（尚未 adopt），但日志缓冲已记录启动日志。
     assert runtime.state.log_visible() is False
-    assert not runtime.main_window.overlay_host.contains(card)
+    assert log_window.visible is False
+    assert not runtime.main_window.overlay_host.contains(log_window)
     assert runtime.state.log_count() >= 4
     assert any("能力全景演示已启动" in line for line in _log_texts(runtime.main_window))
 
-    # 浮卡头部：拖拽握把 + 标题 + 记录计数 + 清空 + 关闭按钮（打开后检查）。
+    # 浮窗头部：标题 + 记录计数 + 清空操作，由 FloatingWindow 渲染关闭按钮。
     state = runtime.state
     state.show_log()
     _settle(app, main_runner)
-    assert runtime.main_window.overlay_host.contains(card)
-    assert card.width == demo_complete.LOG_CARD_WIDTH
-    assert card.height == demo_complete.LOG_CARD_HEIGHT
-    assert len(_find(card, demo_complete.DragHandle)) == 1
-    log_buttons = _find(card, Button)
-    assert [button.text for button in log_buttons] == ["清空", ""]
-    header_texts = [component.text for component in _find(card, Text)]
-    assert "运行日志" in header_texts
+    assert runtime.main_window.overlay_host.contains(log_window)
+    assert runtime.main_window.overlays[-1] is log_window
+    assert log_window.width == 480.0 and log_window.height == 320.0
+    assert log_window.effective_padding == 12.0
+    assert log_window.child is not None
+    assert (log_window.child.offset_x, log_window.child.offset_y) == (12.0, 44.0)
+    assert (state.console.offset_x, state.console.offset_y) == (0.0, 0.0)
+    assert state.console.get_absolute_position() == (log_window.geometry[0] + 12.0, log_window.geometry[1] + 44.0)
+    assert state.console.width == log_window.width - 24.0
+    assert state.console.height == log_window.height - log_window.effective_header_height - 12.0
+    assert log_window.geometry[:2] == (runtime.main_window.width - 480.0 - 24.0, 48.0 + 8.0)
+    assert log_window.maximizable is False and log_window._maximize_button is None
+    assert [button.text for button in _find(log_window, Button)] == ["清空"]
+    texts = main_runner.pump_frame().texts()
+    assert "运行日志" in texts and f"{state.log_count()} 条" in texts
+    entry = runtime.main_window.overlay_host._get_entry(log_window)
+    assert not entry.barrier and not entry.focus_trap and not entry.dismiss_on_outside_click
 
     # 日志按消息类型着色：启动 / 路由等框架事件用 primary，其余启动说明用 info；
     # 颜色交给 Console 按 type 解析（不写死 Color 快照），亮 / 暗主题切换后仍生效。
@@ -503,88 +525,116 @@ def test_runtime_builds_single_frameless_window_with_floating_log_card(runtime_e
     assert all(line.color is None for line in state.console._lines)
 
 
-def test_log_card_open_and_close_through_titlebar_button(runtime_env):
+def test_log_window_toggle_preserves_logs_and_geometry(runtime_env):
     runtime, app, main_runner = runtime_env
     state = runtime.state
-    card = _log_card(runtime)
+    log_window = _log_window(runtime)
     log_button = state._log_button
     assert log_button.text == "日志"
     assert getattr(log_button.type, "value", log_button.type) == "default"
 
-    # 标题栏「日志」按钮 → 打开主窗口内的非模态浮层卡片。
+    # 标题栏「日志」按钮 → 打开主窗口内的非模态日志浮窗；日志立即入缓冲。
     _click(main_runner, log_button)
     _settle(app, main_runner)
-    assert runtime.main_window.overlay_host.contains(card)
-    assert card.visible is True
+    assert runtime.main_window.overlay_host.contains(log_window)
+    assert log_window.visible is True
     assert state.log_visible() is True
     assert getattr(log_button.type, "value", log_button.type) == "primary"
     assert any("日志浮层已显示" in line for line in _log_texts(runtime.main_window))
     assert len(app.windows) == 1
 
-    # 再次点击：收起浮卡（保留 Console 缓冲与卡片实例位置）。
+    # 再次点击：只隐藏浮窗，保留在层内、Console 缓冲与几何。
+    geometry = log_window.geometry
+    count_before = state.log_count()
     _click(main_runner, log_button)
     _settle(app, main_runner)
-    assert not runtime.main_window.overlay_host.contains(card)
+    assert runtime.main_window.overlay_host.contains(log_window)
+    assert log_window.visible is False and log_window.geometry == geometry
     assert state.log_visible() is False
     assert getattr(log_button.type, "value", log_button.type) == "default"
+    assert state.log_count() == count_before + 1
     assert len(app.windows) == 1
 
     # 隐藏期间日志继续写入同一 Console 缓冲。
-    count_before = state.log_count()
     state.log("[测试] 浮层隐藏期间写入的日志")
-    assert state.log_count() == count_before + 1
+    assert state.log_count() == count_before + 2
     assert state.console._lines[-1].text.endswith("[测试] 浮层隐藏期间写入的日志")
 
     # 第三次点击重新显示，历史日志与隐藏期间的日志仍在。
     _click(main_runner, log_button)
     _settle(app, main_runner)
-    assert runtime.main_window.overlay_host.contains(card)
-    assert card.visible is True
+    assert runtime.main_window.overlay_host.contains(log_window)
+    assert log_window.visible is True and log_window.geometry == geometry
     assert any("浮层隐藏期间写入的日志" in line for line in _log_texts(runtime.main_window))
 
+    # ESC 同样只隐藏、回写标题栏状态；再次显示复用同一浮窗并保留几何。
+    lines_before = len(state.console.lines)
+    state.console.request_focus()
+    _settle(app, main_runner)
+    assert state.console.is_focused
+    main_runner.dispatch_key(EventType.KEY_DOWN, 27)
+    _settle(app, main_runner)
+    assert log_window.visible is False
+    assert runtime.main_window.overlay_host.contains(log_window)
+    assert state.log_visible() is False
+    assert getattr(log_button.type, "value", log_button.type) == "default"
+    assert len(state.console.lines) == lines_before + 1
+    assert state.console.lines[-1].type is ConsoleType.INFO
+    assert state.console.lines[-1].text.endswith("日志浮层已隐藏")
+    state.show_log()
+    _settle(app, main_runner)
+    assert log_window.visible and log_window is _log_window(runtime)
+    assert log_window.geometry == geometry
 
-def test_log_card_header_buttons_hide_and_clear(runtime_env):
+
+def test_log_window_header_clear(runtime_env):
     runtime, app, main_runner = runtime_env
     state = runtime.state
-    card = _log_card(runtime)
+    log_window = _log_window(runtime)
     state.show_log()
     _settle(app, main_runner)
-    assert runtime.main_window.overlay_host.contains(card)
-    assert card.visible is True
+    assert log_window.visible
+    for index in range(3):
+        state.log(f"历史日志 {index}")
+    assert log_window.visible
+    clear_button = _log_button(runtime.main_window, log_window)
 
-    clear_button = _find_button(card, "清空")
-    close_button = next(button for button in _find(card, Button) if button.text == "")
-
-    # 清空：历史行清空后只保留一条清空提示。
+    # 点击 FloatingWindow 标题区的操作：历史行清空后只保留一条清空提示，计数同步。
     _click(main_runner, clear_button)
-    _settle(app, main_runner)
+    main_runner.pump_frame()
     assert state.log_count() == 1
     assert len(state.console._lines) == 1
-    assert any("已清空历史记录" in line for line in _log_texts(runtime.main_window))
+    assert state.console.lines[-1].text.endswith("[日志] 已清空历史记录")
+    assert "1 条" in main_runner.pump_frame().texts()
 
-    # 浮卡自带的关闭按钮只隐藏、不销毁，因此可以再次唤出。
-    _click(main_runner, close_button)
-    _settle(app, main_runner)
-    assert not runtime.main_window.overlay_host.contains(card)
-    assert state.log_visible() is False
-    assert len(app.windows) == 1
 
+def test_log_window_page_button_toggle(runtime_env):
+    runtime, app, main_runner = runtime_env
+    state = runtime.state
+    log_window = _log_window(runtime)
     state.show_log()
-    _settle(app, main_runner)
-    assert runtime.main_window.overlay_host.contains(card)
-    assert card.visible is True
-    assert state.log_visible() is True
+    assert log_window.visible
 
     # 页面中的日志按钮与标题栏共享同一控制器。
     assert isinstance(_find(runtime.main_window, RouterView)[0].current_component, demo_complete.OverviewPage)
     state.router.push("/feedback")
     _settle(app, main_runner)
     page = _find(runtime.main_window, demo_complete.FeedbackPage)[0]
-    assert page is not None
-    _find_button(page, "显示 / 隐藏日志浮层").on_click(None)
+    feedback_toggle = _find_button(page, "显示 / 隐藏日志浮层")
+    _scroll_to_bottom(page, main_runner)
+    count_before = state.log_count()
+    # 页面控件不在浮窗矩形内时可直接点击，验证下层主界面照常响应。
+    assert feedback_toggle.x + feedback_toggle.width <= log_window.geometry[0]
+    _click(main_runner, feedback_toggle)
     _settle(app, main_runner)
-    assert not runtime.main_window.overlay_host.contains(card)
+    assert state.log_count() == count_before + 1
+    assert log_window.visible is False and log_window._motion.pose.opacity == 0.0
     assert state.log_visible() is False
+    _click(main_runner, feedback_toggle)
+    _settle(app, main_runner)
+    assert log_window.visible is True
+    assert state.log_visible() is True
+    assert log_window is _log_window(runtime) and len(app.windows) == 1
 
 
 def test_titlebar_theme_button_switches_live_theme(runtime_env):
@@ -630,13 +680,13 @@ def test_titlebar_window_controls_maximize_and_minimize(runtime_env):
     assert runtime.main_window.is_minimized() is True
 
 
-def test_titlebar_close_button_exits_app_with_log_card_open(runtime_env):
+def test_titlebar_close_button_exits_app_with_log_window_open(runtime_env):
     runtime, app, main_runner = runtime_env
     state = runtime.state
-    card = _log_card(runtime)
+    log_window = _log_window(runtime)
     state.show_log()
     _settle(app, main_runner)
-    assert runtime.main_window.overlay_host.contains(card)
+    assert runtime.main_window.overlay_host.contains(log_window)
     assert len(app.windows) == 1
 
     close_button = _titlebar_buttons(runtime.main_window)[4]
@@ -647,111 +697,154 @@ def test_titlebar_close_button_exits_app_with_log_card_open(runtime_env):
     assert runtime.main_window.is_open is False
 
 
-def test_log_card_is_non_modal_and_draggable(runtime_env):
+def test_log_window_is_non_modal_draggable_and_resizable(runtime_env):
     runtime, app, main_runner = runtime_env
     state = runtime.state
-    card = state.log_card
+    log_window = _log_window(runtime)
     state.show_log()
+    assert runtime.main_window.overlay_host.contains(log_window)
     _settle(app, main_runner)
-    assert runtime.main_window.overlay_host.contains(card)
-    start_pos = (card.offset_x, card.offset_y)
-    assert start_pos[0] + card.width <= runtime.main_window.width
-    assert start_pos[1] >= state.log_card._titlebar.height
+    start = log_window.geometry
+    assert start[0] + start[2] <= runtime.main_window.width
+    assert start[1] >= _titlebar_buttons(runtime.main_window)[0].height + 24
+    count_before = state.log_count()
 
-    # 点击面板外部：不收起、不遮挡主界面。
-    main_runner.click(30, 220)
+    # 点击浮窗外部（侧栏）：浮窗不关闭，下层照常响应。
+    main_runner.click(30, 122)
     _settle(app, main_runner)
-    assert runtime.main_window.overlay_host.contains(card)
-    assert state.log_visible() is True
+    assert log_window.visible and state.log_visible()
+    assert not state.console.lines[-1].text.endswith("[日志] 日志浮层已隐藏")
+    assert state.log_count() == count_before
+    assert state.router.get_current_route().path == "/"
 
-    # 按住头部握把拖动：卡片位置跟随，夹在窗口内。
-    handle = card._drag_handle
-    hx, hy = handle.get_absolute_position()
-    start_x, start_y = int(hx + handle.width / 2), int(hy + handle.height / 2)
+    # 按住标题栏空白处移动：位置跟随并夹在窗口内，不移动底层窗口。
+    start_x, start_y = int(start[0] + 32), int(start[1] + 22)
     main_runner.dispatch_mouse(EventType.MOUSE_DOWN, start_x, start_y)
     main_runner.pump_frame()
-    assert runtime.main_window.focus_manager.get_mouse_capture() is handle
+    assert runtime.main_window.focus_manager.get_mouse_capture() is log_window
     main_runner.dispatch_mouse(EventType.MOUSE_MOVE, start_x - 80, start_y + 40)
     main_runner.pump_frame()
     main_runner.dispatch_mouse(EventType.MOUSE_UP, start_x - 80, start_y + 40)
     main_runner.pump_frame()
-    moved = (card.offset_x, card.offset_y)
-    assert moved != start_pos
-    assert 0 <= moved[0] <= runtime.main_window.width - card.width
-    assert 0 <= moved[1] <= runtime.main_window.height - card.height
+    moved = log_window.geometry
+    assert moved == (start[0] - 80, start[1] + 40, *start[2:])
+    assert 0 <= moved[0] <= runtime.main_window.width - moved[2]
+    assert 0 <= moved[1] <= runtime.main_window.height - moved[3]
+    assert len(app.windows) == 1 and runtime.main_window.is_open
 
-    # 收起再打开：停在用户拖动后的位置。
+    # 拖右下角缩放，Console 随新内容视口重排。
+    edge_x, edge_y = int(moved[0] + moved[2] - 2), int(moved[1] + moved[3] - 2)
+    main_runner.dispatch_mouse(EventType.MOUSE_DOWN, edge_x, edge_y)
+    main_runner.pump_frame()
+    assert log_window.is_resizing
+    main_runner.dispatch_mouse(EventType.MOUSE_MOVE, edge_x + 50, edge_y + 30)
+    main_runner.dispatch_mouse(EventType.MOUSE_UP, edge_x + 50, edge_y + 30)
+    main_runner.pump_frame()
+    resized = log_window.geometry
+    assert resized == (moved[0], moved[1], moved[2] + 50, moved[3] + 30)
+    assert state.console.width == resized[2] - 24.0
+    assert state.console.height == resized[3] - log_window.effective_header_height - 12.0
+
+    # 隐藏后日志继续收集；重新打开保留用户调整的几何和同一 Console。
     state.hide_log()
     _settle(app, main_runner)
-    assert not runtime.main_window.overlay_host.contains(card)
+    state.log("[测试] 调整浮窗后隐藏时的日志")
     state.show_log()
     _settle(app, main_runner)
-    assert (card.offset_x, card.offset_y) == moved
+    assert log_window.geometry == resized
+    assert any(line.text.endswith("[测试] 调整浮窗后隐藏时的日志") for line in state.console.lines)
+    assert any("调整浮窗后隐藏时的日志" in text for text in main_runner.pump_frame().texts())
 
 
-def test_log_drag_handle_cursor_recovers_after_drag(runtime_env):
-    """回归：拖动日志浮卡后握把光标立即恢复；离开握把 / 再次悬停都正确切换。"""
+def test_log_window_close_button_and_rapid_toggle(runtime_env):
+    runtime, app, main_runner = runtime_env
+    state = runtime.state
+    log_window = _log_window(runtime)
+    state.show_log()
+    _settle(app, main_runner)
+    _click(main_runner, log_window._button)
+    _settle(app, main_runner)
+    assert log_window.visible is False and state.log_visible() is False
+    assert runtime.main_window.overlay_host.contains(log_window)
+    assert state.console.lines[-1].text.endswith("日志浮层已隐藏")
+
+    # 退场未完成时再次打开：同一实例应恢复可见，而不是停在淡出状态。
+    state.console.request_focus()
+    _settle(app, main_runner)
+    main_runner.dispatch_key(EventType.KEY_DOWN, 27)
+    assert state.log_visible() is False
+    state.show_log()
+    _settle(app, main_runner)
+    assert log_window.visible and state.log_visible()
+    assert log_window._motion.pose.opacity == 1.0
+    assert not log_window._motion.is_animating
+
+
+def test_log_window_title_and_resize_cursors_recover(runtime_env):
+    """标题栏与边角各自提供对应光标；拖动 / 缩放结束或离开后恢复标准箭头。"""
     runtime, app, main_runner = runtime_env
     state = runtime.state
     window = runtime.main_window
-    card = state.log_card
-    assert isinstance(card, demo_complete.LogCard)
+    log_window = _log_window(runtime)
     state.show_log()
-    _settle(app, main_runner)
+    assert isinstance(log_window, FloatingWindow) and log_window.visible
+    main_runner.pump_frame()  # 首次显示先完成布局，再使用浮窗提交后的几何。
+    gx, gy, gw, gh = log_window.geometry
 
     def current_cursor():
         return main_runner.headless_window.cursor
 
-    handle = card._drag_handle
-    hx, hy = handle.get_absolute_position()
-    start_x, start_y = int(hx + handle.width / 2), int(hy + handle.height / 2)
-    away_x, away_y = 560, 24
+    start_x, start_y = int(gx + 32), int(gy + 22)
+    away_x, away_y = int(gx - 24), start_y
 
-    # 悬停握把显示 MOVE；移出后恢复标准箭头（不是永久 MOVE）。
+    # 空白标题区显示 MOVE；移出浮窗恢复标准箭头。
     main_runner.move_mouse(start_x, start_y)
     main_runner.pump_frame()
     assert current_cursor() == CursorType.MOVE
     main_runner.move_mouse(away_x, away_y)
     main_runner.pump_frame()
     assert current_cursor() == CursorType.ARROW
-    assert handle._hovered is False
 
-    # 按住握把拖动：浮卡移动，过程中保持 MOVE。
-    start_pos = (card.offset_x, card.offset_y)
+    # 按住标题栏拖动：浮窗位置跟随，过程中保持 MOVE。
     main_runner.move_mouse(start_x, start_y)
-    main_runner.pump_frame()
     main_runner.dispatch_mouse(EventType.MOUSE_DOWN, start_x, start_y)
     main_runner.pump_frame()
-    assert handle._dragging is True
+    assert log_window.is_moving
     assert current_cursor() == CursorType.MOVE
     main_runner.dispatch_mouse(EventType.MOUSE_MOVE, start_x - 80, start_y + 40)
     main_runner.pump_frame()
-    assert (card.offset_x, card.offset_y) != start_pos
+    assert log_window.geometry[:2] != (gx, gy)
     assert current_cursor() == CursorType.MOVE
 
-    # 松手：即使指针仍位于移动后的握把上，也立即恢复标准箭头并清掉拖动态。
+    # 松手：即使指针仍在标题栏上，也恢复标准箭头并释放捕获。
     main_runner.dispatch_mouse(EventType.MOUSE_UP, start_x - 80, start_y + 40)
     main_runner.pump_frame()
     assert current_cursor() == CursorType.ARROW
-    assert handle._dragging is False
-    assert handle._hovered is False
-    assert card._drag_origin is None
+    assert not log_window.is_moving
     assert window.focus_manager.get_mouse_capture() is None
 
-    # 移开后停在普通界面区域仍是标准箭头，不会继续显示 MOVE。
-    main_runner.move_mouse(away_x, away_y)
-    main_runner.pump_frame()
-    assert current_cursor() == CursorType.ARROW
-
-    # 再次悬停握把重新显示 MOVE；移出再次恢复箭头，位置保持在松手处。
-    hx, hy = handle.get_absolute_position()
-    main_runner.move_mouse(int(hx + handle.width / 2), int(hy + handle.height / 2))
+    # 再次在标题区移动恢复 MOVE；移出恢复箭头，位置不漂移。
+    moved = log_window.geometry
+    main_runner.move_mouse(int(moved[0] + 32), int(moved[1] + 22))
     main_runner.pump_frame()
     assert current_cursor() == CursorType.MOVE
     main_runner.move_mouse(away_x, away_y)
     main_runner.pump_frame()
     assert current_cursor() == CursorType.ARROW
-    assert (card.offset_x, card.offset_y) != start_pos
+    assert log_window.geometry == moved
+
+    # 边角有各自的缩放手势光标，松手后同样恢复。
+    for edge, offset, cursor in (
+        ("right", (moved[2] - 2, 22), CursorType.SIZE_WE),
+        ("bottom_right", (moved[2] - 2, moved[3] - 2), CursorType.SIZE_NWSE),
+    ):
+        x, y = int(moved[0] + offset[0]), int(moved[1] + offset[1])
+        main_runner.move_mouse(x, y)
+        main_runner.pump_frame()
+        assert current_cursor() is cursor, edge
+        main_runner.move_mouse(away_x, away_y)
+        main_runner.pump_frame()
+        assert current_cursor() is CursorType.ARROW
 
 
 def _drawn_text_colors(runner):

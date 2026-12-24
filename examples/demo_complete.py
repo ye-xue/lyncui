@@ -15,17 +15,17 @@ Tiny GUI 大概支持什么。
     │ …            │                                           │
     ├──────────────┴───────────────────────────────────────────┤
     │                       主窗口（无边框）                    │
-    │      ┌──────────────────────────────┐  ← 运行日志浮层卡片  │
-    │      │ 运行日志   清空 ×            │    （标题栏下方）   │
-    │      │ Console 实时日志              │                   │
-    └──────┴──────────────────────────────┴───────────────────┘
+    │                     ┌──────────────────────────────┐    │
+    │                     │ 运行日志  N 条  清空  □ ×   │    │
+    │                     │ Console 实时日志              │    │
+    │                     └──────────────────────────────┘    │
+    └──────────────────────────────────────────────────────────┘
 
 界面要点：
 - 主窗口 ``Window(title_bar=False, frame=True, corner_radius=0)``：系统标题栏
   不绘制，外框为直角，标题栏完全由组件自绘；``DragArea`` 负责拖动 / 双击最大化，按钮照常点击。
-- 标题栏「日志」按钮切换日志浮层面板的显示与隐藏；面板由主窗口的
-  ``AnchoredPanel`` 锚定在标题栏下方（``popover`` 层，非模态），不创建第二个顶层窗口；
-  可按住头部握把拖动，隐藏期间日志仍持续收集。
+- 标题栏「日志」按钮切换 ``FloatingWindow`` 日志浮窗的显示与隐藏（``popover`` 层，非模态），
+  不创建第二个顶层窗口；可拖动标题栏或调整大小，关闭只隐藏，日志仍持续收集。
   日志按消息类型使用 ``ConsoleType`` 语义色：primary（主题 / 路由 / 启动等框架事件）、
   info（普通操作记录）、success（成功结果）、warning（边界 / 取消 / 重置）、
   danger（危险操作的确认）；语义色随亮 / 暗主题实时解析，非级别流水保持默认前景色。
@@ -37,14 +37,12 @@ Tiny GUI 大概支持什么。
   为 ``reduced`` / ``off`` 时同步替换。运行：``python examples/demo_complete.py``。
 """
 
-from dataclasses import replace
 from datetime import datetime
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from tiny_gui.core import Rect, Router, create_memo, create_signal
 from tiny_gui.core.events import EventType
 from tiny_gui.platform.rendering import IGraphicsContext
-from tiny_gui.platform.window import CursorType
 from tiny_gui.theme import theme_manager
 from tiny_gui.ui import (
     CHART_BAR,
@@ -55,7 +53,6 @@ from tiny_gui.ui import (
     App,
     Avatar,
     Badge,
-    BoxConstraints,
     Breadcrumb,
     BreadcrumbItem,
     Button,
@@ -74,6 +71,7 @@ from tiny_gui.ui import (
     DragArea,
     Dropdown,
     Expanded,
+    FloatingWindow,
     For,
     Icon,
     Input,
@@ -140,10 +138,8 @@ from tiny_gui.ui.display.icons import (
     Skin,
     Sun,
     Thunderbolt,
-    create_icon,
 )
-from tiny_gui.ui.enums import CrossAxisAlignment, MainAxisAlignment, MenuMode, OverlaySide, ScrollbarMode
-from tiny_gui.ui.overlay.anchored_panel import AnchoredPanel
+from tiny_gui.ui.enums import CrossAxisAlignment, MainAxisAlignment, MainAxisSize, MenuMode, ScrollbarMode
 
 WINDOW_TITLE = "Tiny GUI · 能力全景"
 
@@ -151,15 +147,6 @@ MAIN_WIDTH = 1120
 MAIN_HEIGHT = 700
 MAIN_X = 80
 MAIN_Y = 40
-
-#: 日志浮层卡片尺寸与间距（标题栏下方、右侧留 24px）
-LOG_CARD_WIDTH = 470
-LOG_CARD_HEIGHT = 320
-LOG_CARD_GAP = 8
-LOG_CARD_MARGIN = 24
-LOG_CARD_RADIUS = 10
-LOG_CARD_HEADER = 42
-LOG_GAP = 10
 
 # ============================================================================
 # 通用辅助：时间戳、日志缓冲、主题感知表面、页面骨架
@@ -178,7 +165,7 @@ def _window_toggle_icon(maximized: bool, size: float = 14) -> Icon:
 
 
 def create_console() -> Console:
-    """创建日志浮层卡片里的 Console（终端风格，跟随主题的代码底色）。"""
+    """创建日志浮窗里的 Console（终端风格，跟随主题的代码底色）。"""
     return Console(
         max_lines=500,
         selectable=True,
@@ -408,308 +395,24 @@ CAPABILITIES: List[Dict[str, Any]] = [
 
 
 # ============================================================================
-# 演示状态、日志浮层卡片与运行时
+# 演示状态、日志浮窗与运行时
 # ============================================================================
 
-class DragHandle(Container):
-    """日志卡片头部的拖拽握把（点阵图标 + hover / 拖动反馈）。
-
-    仅在悬停握把或实际拖动期间显示移动光标；离开或松手后立即恢复标准箭头，
-    避免移动光标粘在握把或窗口其它区域。
-    """
-
-    def __init__(self, **kwargs: Any) -> None:
-        super().__init__(color=None, **kwargs)
-        self._hovered = False
-        self._dragging = False
-
-    def _sync_cursor(self) -> None:
-        """按交互态写窗口光标：悬停 / 拖动握把用 MOVE，其余（含松手）恢复 ARROW。"""
-        self.set_cursor(CursorType.MOVE if (self._dragging or self._hovered) else CursorType.ARROW)
-
-    def set_hovered(self, value: bool) -> None:
-        if self._hovered == value:
-            return
-        self._hovered = value
-        self._sync_cursor()
-        self.request_repaint()
-
-    def set_dragging(self, value: bool) -> None:
-        if self._dragging == value:
-            return
-        self._dragging = value
-        self._sync_cursor()
-        self.request_repaint()
-
-    def render(self, context: IGraphicsContext) -> None:
-        theme = theme_manager.current_theme
-        if self._dragging or self._hovered:
-            context.draw_rectangle(
-                Rect(0, 0, self.width, self.height),
-                fill_color=theme.fill if self._dragging else theme.fill_secondary,
-                radius=float(theme.border_radius_sm),
-            )
-        color = theme.text if (self._hovered or self._dragging) else theme.text_tertiary
-        cx, cy = self.width / 2.0, self.height / 2.0
-        for dx in (-3.0, 3.0):
-            for dy in (-6.0, 0.0, 6.0):
-                context.draw_ellipse(
-                    Rect(cx + dx - 1.2, cy + dy - 1.2, 2.4, 2.4),
-                    fill_color=color,
-                )
-        for child in self._children:
-            child.paint(context)
-
-
-class LogCard(AnchoredPanel):
-    """运行日志浮层（吊在标题栏下方的紧凑悬浮卡片）。
-
-    替代独立日志窗口：卡片固定 470×320，不带遮罩，点窗口其它位置也不会自动收起
-    （``dismiss_on_outside_click=False``），运行任务时可以一边操作主界面一边看日志。
-    默认位置（含窗口缩放后的翻转 / 夹取）交给 ``OverlayPlacement`` 解析；按住头部
-    握把拖动会把 ``offset`` 改成任意位置（仍夹在窗口内），关掉再打开停在用户拖到的位置。
-    """
-
-    def __init__(
-        self,
-        titlebar: "DragArea",
-        state: "DemoState",
-        on_close: Callable[[], None],
-    ) -> None:
-        self._titlebar = titlebar
-        self._state = state
-        self._on_close = on_close
-        self._offset = (0.0, 0.0)
-        self._drag_origin: Optional[Tuple[float, float, float, float, float, float]] = None
-        super().__init__(
-            titlebar,
-            anchor_rect_provider=self._anchor_rect,
-            preferred_side=OverlaySide.BOTTOM,
-            gap=float(LOG_CARD_GAP),
-            margin=float(LOG_CARD_MARGIN),
-            cross_axis_align="end",
-            dismiss_on_outside_click=False,
-            consume_outside_press=False,
-        )
-        # 初始隐藏：加入主窗口内容区时不触发 OverlayComponent.on_mount 的自动采用；
-        # 由标题栏「日志」按钮调用 open_panel() 时才进入 popover 层。
-        self.visible = False
-        self.overlay_placement = replace(self.overlay_placement, flip=False)
-        self._drag_handle = self._build_handle()
-        header = Container(
-            height=LOG_CARD_HEADER,
-            padding=(6, 0, 8, 0),
-            child=Row(
-                spacing=4,
-                cross_axis_align=CrossAxisAlignment.CENTER,
-                children=[
-                    self._drag_handle,
-                    Container(width=6),
-                    Text(text="运行日志", strong=True),
-                    Text(
-                        text=create_memo(lambda: f"{state.log_count()} 条"),
-                        font_size=12,
-                        color="secondary",
-                    ),
-                    Expanded(child=Container()),
-                    Button(text="清空", type="text", size="small", on_click=state.clear_log),
-                    Button(
-                        text="",
-                        icon=create_icon("close", size=12),
-                        type="text",
-                        size="small",
-                        padding_x=4,
-                        on_click=self._request_close,
-                    ),
-                ],
-            ),
-        )
-        self._surface = Container(
-            color=None,
-            child=Column(
-                spacing=0,
-                children=[
-                    header,
-                    Container(height=1, color=theme_manager.current_theme.border_secondary),
-                    Expanded(
-                        child=Container(
-                            padding=LOG_GAP,
-                            child=state.console,
-                        )
-                    ),
-                ],
-            ),
-        )
-        self.add_child(self._surface)
-
-    def _anchor_rect(self) -> Optional[Tuple[float, float, float, float]]:
-        """锚点矩形：整条标题栏（窗口坐标）。"""
-        bar = self._titlebar
-        if not getattr(bar, "_is_mounted", False):
-            return None
-        x, y = bar.get_absolute_position()
-        return (x, y, float(bar.width), float(bar.height))
-
-    def _build_handle(self) -> DragHandle:
-        handle = DragHandle(width=26, height=26)
-        handle.on(EventType.MOUSE_DOWN, self._on_drag_start)
-        handle.on(EventType.MOUSE_MOVE, self._on_drag_move)
-        handle.on(EventType.MOUSE_UP, self._on_drag_end)
-        handle.on(EventType.MOUSE_ENTER, self._on_drag_hover)
-        handle.on(EventType.MOUSE_LEAVE, self._on_drag_leave)
-        return handle
-
-    def _request_close(self, event: Any = None) -> None:
-        if callable(self._on_close):
-            self._on_close()
-
-    # ---------- 拖动（按住头部握把移动浮卡） ----------
-
-    def _on_drag_hover(self, event: Any = None) -> None:
-        self._drag_handle.set_hovered(True)
-
-    def _on_drag_leave(self, event: Any = None) -> None:
-        # 拖动期间移动浮卡会改变命中路径，也可能收到 LEAVE：只收起悬停高亮，
-        # MOVE 光标与拖动视觉由 _dragging 维持到松手。
-        self._drag_handle.set_hovered(False)
-
-    def _on_drag_start(self, event: Any) -> None:
-        mouse = getattr(event, "mouse", None)
-        if mouse is None or not getattr(mouse, "is_left_button", False):
-            return
-        bar = self._anchor_rect()
-        window = self.get_root_window()
-        if bar is None or window is None:
-            return
-        card_x, card_y = self.get_absolute_position()
-        # 以「按下时的卡片位置 + 鼠标位移」计算目标位置，避免逐帧夹取累积漂移；
-        # 基准点用 placement 的原始参照（BOTTOM 下边 + end 右边 + gap）。
-        self._drag_origin = (
-            float(mouse.x),
-            float(mouse.y),
-            float(card_x),
-            float(card_y),
-            float(bar[0] + bar[2] - self.width),
-            float(bar[1] + bar[3] + self.gap),
-        )
-        window.focus_manager.request_mouse_capture(self._drag_handle)
-        self._drag_handle.set_hovered(True)
-        self._drag_handle.set_dragging(True)
-        event.stop_propagation()
-
-    def _on_drag_move(self, event: Any) -> None:
-        origin = self._drag_origin
-        mouse = getattr(event, "mouse", None)
-        window = self.get_root_window()
-        if mouse is None or window is None:
-            return
-        if origin is None:
-            # 松手后若指针仍停在握把上，继续移动时恢复悬停反馈与 MOVE 光标；
-            # 移出握把则保留松手时恢复的标准箭头。
-            self._drag_handle.set_hovered(True)
-            return
-        start_x, start_y, card_x, card_y, base_x, base_y = origin
-        desired_x = card_x + (mouse.x - start_x)
-        desired_y = card_y + (mouse.y - start_y)
-        self._move_to(
-            self._clamp(desired_x, window.width, self.width) - base_x,
-            self._clamp(desired_y, window.height, self.height) - base_y,
-        )
-        event.stop_propagation()
-
-    def _on_drag_end(self, event: Any) -> None:
-        if self._drag_origin is None:
-            return
-        self._drag_origin = None
-        window = self.get_root_window()
-        if window is not None:
-            window.focus_manager.release_mouse_capture(self._drag_handle)
-        self._reset_drag_feedback()
-        event.stop_propagation()
-
-    def _reset_drag_feedback(self) -> None:
-        """松手：退出拖动与悬停视觉，恢复标准光标。
-
-        松手后立即恢复标准箭头，不把拖动落点保留为悬停；再次在握把上移动或移入握把才显示 MOVE。
-        """
-        self._drag_handle.set_dragging(False)
-        self._drag_handle.set_hovered(False)
-
-    @staticmethod
-    def _clamp(pos: float, extent: float, size: float) -> float:
-        """把卡片在某一轴上的位置夹进窗口（留 LOG_CARD_MARGIN，窗口过小时贴边）。"""
-        margin = float(LOG_CARD_MARGIN)
-        max_pos = extent - size - margin
-        return min(max(pos, margin), max(max_pos, margin))
-
-    def _move_to(self, dx: float, dy: float) -> None:
-        """按新 offset 重排浮卡（替换 placement 实例并交给所在层立即重排）。"""
-        if abs(dx - self._offset[0]) < 0.5 and abs(dy - self._offset[1]) < 0.5:
-            return
-        self._offset = (dx, dy)
-        self.overlay_placement = replace(self.overlay_placement, offset=(dx, dy), flip=False)
-        root = self.get_root_window()
-        layer = root.overlay_host.layer_for(self) if root is not None else None
-        if layer is None:
-            return
-        layer.set_placement(self, self.overlay_placement)
-        layer.request_layout()
-
-    def layout(self, constraints: BoxConstraints) -> Tuple[float, float]:
-        """尺寸固定；窗口太小时按约束收缩，位置由 placement 翻转 / 夹取。"""
-        width = min(float(LOG_CARD_WIDTH), constraints.max_width)
-        height = min(float(LOG_CARD_HEIGHT), constraints.max_height)
-        self.width, self.height = constraints.constrain(width, height)
-        self._surface.layout(BoxConstraints.tight(self.width, self.height))
-        self._surface.set_bounds_internal(0.0, 0.0, self.width, self.height)
-        return (self.width, self.height)
-
-    def _render_content(self, context: IGraphicsContext) -> None:
-        """先画一层主题软阴影，再画卡片表面（表面颜色每次绘制时读主题）。"""
-        theme = theme_manager.current_theme
-        radius = float(LOG_CARD_RADIUS)
-        rect = Rect(0.0, 0.0, self.width, self.height)
-        from tiny_gui.ui.feedback._shadow import paint_shadow_group
-
-        paint_shadow_group(context, rect, radius, group="secondary")
-        context.draw_rectangle(
-            rect,
-            fill_color=theme.bg_elevated,
-            border_color=theme.border,
-            border_width=1,
-            radius=radius,
-        )
-        for child in self._children:
-            child.paint(context)
-
-    def paint_bounds(self) -> Tuple[float, float, float, float]:
-        """脏区包含 Animatable pose 与阴影外扩量，避免移动 / 收起留下残影。"""
-        left, top, width, height = super().paint_bounds()
-        theme = theme_manager.current_theme
-        blur = max(0.0, float(getattr(theme, "shadow_secondary_blur", 0.0)))
-        offset_y = float(getattr(theme, "shadow_secondary_offset_y", 0.0))
-        return (
-            left - blur,
-            top - blur,
-            width + blur * 2,
-            height + blur * 2 + abs(offset_y),
-        )
-
-
 class DemoState:
-    """标题栏、各能力页与日志浮层卡片共享的控制器 / 状态。
+    """标题栏、各能力页与日志浮窗共享的控制器 / 状态。
 
-    - 日志只写入一个 ``Console`` 缓冲；它被放进主窗口内的 ``LogCard``（``AnchoredPanel``）。
+    - 日志只写入一个 ``Console`` 缓冲；它被放进主窗口内的 ``FloatingWindow``。
     - ``log_visible`` / ``dark_mode`` / ``log_count`` 是响应式信号，供页面与标题栏按钮同步状态。
     """
 
     def __init__(self) -> None:
         self.console = create_console()
+        self._console_box = Container(child=self.console)
         self.log_count, self._set_log_count = create_signal(0)
         self.log_visible, self._set_log_visible = create_signal(False)
         self.dark_mode, self._set_dark_signal = create_signal(theme_manager.current_theme.is_dark)
         self.main_window: Optional[Window] = None
-        self.log_card: Optional["LogCard"] = None
+        self.log_window: Optional[FloatingWindow] = None
         self.app: Optional[App] = None
         self.runtime: Optional["DemoRuntime"] = None
         self.router: Optional[Router] = None
@@ -717,6 +420,41 @@ class DemoState:
         self._theme_button: Optional[Button] = None
         self._max_buttons: List[Button] = []
         self._maximized_chrome: Optional[bool] = None
+
+    def _build_log_window(self) -> FloatingWindow:
+        """标题栏显示标题与计数、清空操作；移动 / 缩放 / 关闭由 FloatingWindow 提供。"""
+        extra = Row(
+            main_axis_size=MainAxisSize.MIN,
+            spacing=4,
+            cross_axis_align=CrossAxisAlignment.CENTER,
+            children=[
+                Text(
+                    text=create_memo(lambda: f"{self.log_count()} 条"),
+                    font_size=12,
+                    color="secondary",
+                ),
+                Button(text="清空", type="text", size="small", on_click=self.clear_log),
+            ],
+        )
+
+        def on_request_close(event: Any) -> None:
+            # 关闭 / ESC 只隐藏浮窗，清掉标题栏按钮高亮；若浮窗已经在隐藏，不重复记日志。
+            if self.log_visible():
+                self._set_log_visible(False)
+                self._sync_log_chrome()
+                self.log("[日志] 日志浮层已隐藏", type="info")
+
+        self.log_window = FloatingWindow(
+            title="运行日志",
+            extra=extra,
+            child=self._console_box,
+            open=self.log_visible,
+            maximizable=False,
+            padding=12,
+            bounds=(MAIN_WIDTH - 480 - 24, 48 + 8, None, None),
+            on_close=on_request_close,
+        )
+        return self.log_window
 
     # -------------------- 日志 --------------------
     def log(
@@ -752,37 +490,25 @@ class DemoState:
             button.variant = None
 
     def toggle_log(self, event: Any = None) -> bool:
-        """标题栏「日志」按钮 / 页面按钮：切换日志浮层卡片的显示与隐藏。"""
+        """标题栏「日志」按钮 / 页面按钮：切换日志浮窗的显示与隐藏。"""
         return self.hide_log() if self.log_visible() else self.show_log()
 
     def show_log(self, event: Any = None) -> bool:
-        card = self.log_card
-        if card is not None:
-            root = card.get_root_window()
-            host = root.overlay_host if root is not None else None
-            adopted = host is not None and host.contains(card)
-            # 未 adopt 时首次打开；关闭动画进行中再次点击则反转回打开态。
-            if not adopted or card.is_animating:
-                card.open_panel()
         if self.log_visible():
+            window = self.log_window
+            if window is not None:
+                window.show()
             return True
         self._set_log_visible(True)
         self._sync_log_chrome()
-        if card is not None:
-            self.log("[日志] 日志浮层已显示", type="info")
+        self.log("[日志] 日志浮层已显示", type="info")
         return True
 
     def hide_log(self, event: Any = None) -> bool:
         was_visible = bool(self.log_visible())
-        card = self.log_card
-        if card is not None:
-            root = card.get_root_window()
-            host = root.overlay_host if root is not None else None
-            if host is not None and host.contains(card):
-                card.close()
         self._set_log_visible(False)
         self._sync_log_chrome()
-        if card is not None and was_visible:
+        if was_visible:
             self.log("[日志] 日志浮层已隐藏", type="info")
         return True
 
@@ -876,7 +602,7 @@ class _DemoWindow(Window):
 
 
 class DemoRuntime:
-    """完整运行时：一个 ``App`` 事件循环 + 主窗口（日志为窗口内浮层卡片）。"""
+    """完整运行时：一个 ``App`` 事件循环 + 主窗口（日志为 FloatingWindow）。"""
 
     def __init__(self, app: Optional[App] = None) -> None:
         self._owns_app = app is None
@@ -891,7 +617,7 @@ class DemoRuntime:
         self.state._sync_max_chrome()
 
     def open(self) -> None:
-        """打开主窗口；日志浮层卡片默认隐藏，等待标题栏「日志」按钮首次唤出。"""
+        """打开主窗口；日志浮窗默认隐藏，等待标题栏「日志」按钮首次唤出。"""
         if not self.main_window.is_open:
             self.main_window.open()
         self.state._set_log_visible(False)
@@ -1043,7 +769,7 @@ class OverviewPage(Column):
                                     color="rgba(255,255,255,0.82)",
                                 ),
                                 self._hero_line("无边框窗口 · DragArea 自绘标题栏"),
-                                self._hero_line("日志浮层卡片 · 标题栏一键显隐"),
+                                self._hero_line("非模态日志浮窗 · 标题栏一键显隐"),
                                 self._hero_line("实时亮 / 暗主题 · 设计令牌驱动"),
                             ],
                         ),
@@ -1159,7 +885,7 @@ class NavigationPage(Column):
                     key="events",
                     label="事件回调",
                     children=Text(
-                        text="on_change 返回当前 key；切换标签会把操作写入标题栏下方的日志浮层卡片。",
+                        text="on_change 返回当前 key；切换标签会把操作写入可随时唤出的日志浮窗。",
                         font_size=13,
                         color="secondary",
                         wrap=True,
@@ -1382,10 +1108,10 @@ class FeedbackPage(Column):
                 _card(
                     "窗口服务 · 一键唤起浮层",
                     Column(cross_axis_align=CrossAxisAlignment.START, spacing=14, children=[service_buttons, _info_strip("浮层条目按插入序决定 z 序，命名层只是语义预设；服务 API 免挂树、跨页面可用，窗口销毁时统一释放。")]),
-                    subtitle="点击按钮体验真实的 Message / Notification / Modal / Drawer；所有操作都会同步写入日志浮层卡片",
+                    subtitle="点击按钮体验真实的 Message / Notification / Modal / Drawer；所有操作都会同步写入日志浮窗",
                 ),
                 _card(
-                    "日志浮层卡片 · Console",
+                    "浮动日志 · Console",
                     log_buttons,
                     subtitle="日志缓冲在 App 内共享：浮窗隐藏时仍持续收集，重新显示即可查看历史；Console 支持选择复制、换行与自动跟随滚动",
                 ),
@@ -1586,7 +1312,7 @@ class DisplayPage(Column):
                     label="窗口与日志浮层",
                     key="window",
                     children=Text(
-                        text="一个 App 独占事件循环；日志卡片以 AnchoredPanel 浮层承载在主窗口内，不创建第二个窗口。",
+                        text="一个 App 独占事件循环；日志以 FloatingWindow 承载在主窗口内，不创建第二个窗口。",
                         font_size=13,
                         color="secondary",
                         wrap=True,
@@ -1663,7 +1389,7 @@ class DisplayPage(Column):
                     "展示组件",
                     "基础展示层：Button / Tag / Badge / Avatar / Progress / Statistic / Collapse / Tree / Timeline / Table 等。",
                 ),
-                _card("Button 按钮", buttons, subtitle="语义类型 × 外观变体 × 三档尺寸，支持图标、加载态、禁用与危险操作；点击按钮可观察日志浮层卡片输出"),
+                _card("Button 按钮", buttons, subtitle="语义类型 × 外观变体 × 三档尺寸，支持图标、加载态、禁用与危险操作；点击按钮可观察日志浮窗输出"),
                 _card("Tag / Badge / Avatar", tags_badges, subtitle="语义色标签、可选 / 可关闭标签、计数与状态徽标、圆形 / 方形文字头像"),
                 _card("Statistic / Progress", Column(cross_axis_align=CrossAxisAlignment.STRETCH, spacing=16, children=[statistics, progresses]), subtitle="统计数值与线性进度条；进度支持线形 / 环形 / 仪表盘与成功 / 异常状态"),
                 _card("Collapse 折叠面板", collapse, subtitle="渐进式展开详情，支持手风琴、禁用面板与自定义展开图标"),
@@ -2366,7 +2092,7 @@ class ThemePage(Column):
                     Button(text="切换亮 / 暗主题", type="primary", variant="filled", on_click=state.toggle_theme),
                     SizedBox(width=12),
                     Text(
-                        text="与标题栏的月亮 / 太阳按钮同源，切换后主窗口与日志浮层卡片即时重绘。",
+                        text="与标题栏的月亮 / 太阳按钮同源，切换后主窗口与日志浮窗即时重绘。",
                         font_size=12,
                         color="secondary",
                     ),
@@ -2548,7 +2274,7 @@ class CorePage(Column):
                     Tag(text="事件三阶段 捕获 → 目标 → 冒泡", color="info"),
                 ],
             ),
-            subtitle="本演示自身就在使用 Router / Signal / App / OverlayHost / 主题监听：切换左侧菜单由路由驱动页面，按钮操作实时写入日志浮层",
+                    subtitle="本演示自身就在使用 Router / Signal / App / OverlayHost / 主题监听：切换左侧菜单由路由驱动页面，按钮操作实时写入日志浮窗",
         )
 
         content = Column(
@@ -2652,15 +2378,15 @@ class WindowPage(Column):
         )
 
         multi_window_card = _card(
-            "App 运行时 · 日志浮层卡片",
+            "App 运行时 · 日志浮窗",
             Column(
                 cross_axis_align=CrossAxisAlignment.START,
                 spacing=12,
                 children=[
                     Text(text=self._status, font_size=14, strong=True),
                     Text(
-                        text="一个 App 独占唯一 EventLoop；日志浮层卡片（LogCard）是主窗口内的 AnchoredPanel，"
-                        "锚定在标题栏下方，不创建第二个顶层窗口；共享同一个 Console 日志缓冲，隐藏期间仍持续收集；"
+                        text="一个 App 独占唯一 EventLoop；运行日志是主窗口内的 FloatingWindow，"
+                        "可以拖动、调整大小，不创建第二个顶层窗口；共享同一个 Console 日志缓冲，隐藏期间仍持续收集；"
                         "标题栏「日志」按钮、这里以及反馈页都可以切换它的显示与隐藏。",
                         font_size=13,
                         color="secondary",
@@ -2681,7 +2407,7 @@ class WindowPage(Column):
                     ),
                 ],
             ),
-            subtitle="日志浮层是标题栏下方的紧凑悬浮卡片：可拖动、不遮挡主界面操作、隐藏复用；主窗口关闭时由 App.quit() 统一退出",
+            subtitle="日志浮窗不遮罩、不阻断主界面操作；拖动标题栏移动、拖边角缩放、关闭后保留日志；主窗口关闭时由 App.quit() 统一退出",
         )
 
         platform_card = _card(
@@ -2715,7 +2441,7 @@ class WindowPage(Column):
                     Desktop,
                     "success",
                     "窗口与平台",
-                    "这一页解释本演示的外壳本身：无边框自绘标题栏、DragArea 事件期拖拽、App 运行时与标题栏下方的日志浮层卡片。",
+                    "这一页解释本演示的外壳本身：无边框自绘标题栏、DragArea 事件期拖拽、App 运行时与窗口内的 FloatingWindow 日志浮窗。",
                 ),
                 chrome_card,
                 multi_window_card,
@@ -2737,7 +2463,7 @@ class WindowPage(Column):
 
 
 # ============================================================================
-# 外壳：自绘标题栏、侧边导航、主窗口与日志浮层卡片
+# 外壳：自绘标题栏、侧边导航、主窗口与日志浮窗
 # ============================================================================
 
 
@@ -2927,15 +2653,14 @@ def _build_main_window(state: DemoState, app: Optional[App] = None) -> Window:
         "child": root,
     }
     window = _DemoWindow(demo_state=state, app=app, **window_kwargs)
-    state.log_card = LogCard(titlebar, state, state.hide_log)
-    window.add_child(state.log_card)
+    window.add_child(state._build_log_window())
     window.demo_state = state  # type: ignore[attr-defined]
     state.main_window = window
     state._sync_log_chrome()
     state._sync_theme_chrome()
 
     state.log("Tiny GUI 能力全景演示已启动", bold=True, type="primary")
-    state.log("  无边框窗口 + 自绘标题栏 · 日志浮层卡片 · 实时亮 / 暗主题", type="info")
+    state.log("  无边框窗口 + 自绘标题栏 · FloatingWindow 日志浮窗 · 实时亮 / 暗主题", type="info")
     state.log("  首页能力地图 / 左侧菜单 / 标题栏「日志」按钮均可交互", type="info")
     router.push("/")
     return window
@@ -2944,7 +2669,7 @@ def _build_main_window(state: DemoState, app: Optional[App] = None) -> Window:
 def create_demo_window() -> Window:
     """单窗口工厂（示例冒烟 / 嵌入使用）：返回带完整能力页的自绘标题栏主窗口。
 
-    该入口不创建 App，便于 ``HeadlessRunner`` 无头驱动；日志浮层卡片仍可在主窗口内
+    该入口不创建 App，便于 ``HeadlessRunner`` 无头驱动；日志浮窗仍可在主窗口内
     通过标题栏「日志」按钮开合。完整运行请使用 ``create_demo_runtime().run()``
     （即 ``python examples/demo_complete.py``）。
     """
@@ -2971,7 +2696,7 @@ def _print_banner() -> None:
         print(f"  {index}. {capability['title']} - {capability['desc']}")
     print("界面特性：")
     print("  - 无边框主窗口 + 自绘标题栏（DragArea 拖动 / 双击最大化）")
-    print("  - 标题栏「日志」按钮切换日志浮层卡片的显示与隐藏（可拖动）")
+    print("  - 标题栏「日志」按钮切换 FloatingWindow 日志浮窗的显示与隐藏（可拖动、缩放）")
     print("  - 标题栏主题按钮实时切换亮色 / 暗色主题")
     print("  - 左侧菜单 / 首页能力卡片进入各能力域交互演示")
     print("=" * 72)
