@@ -1,22 +1,44 @@
 # Changelog
 
-## Unreleased
+## 0.25.0 - 2026-12-25
 
-### FloatingWindow：最大化 / 还原
+> 本版新增窗口内非模态 `FloatingWindow`（支持移动、缩放、最大化与还原），补齐 antd 6.6.8 组件令牌并加强覆盖行为回归；综合演示改用 `FloatingWindow` 承载日志浮层。
+> **0.24.0 → 0.25.0 无移除的公开 API，但有默认外观、主题覆盖行为与内置图标工厂默认值变化**；仅按旧固定尺寸调用图标工厂或依赖旧默认样式的代码需调整，见[迁移说明](docs/MIGRATION_component_tokens.md)。
 
-- [FloatingWindow](src/tiny_gui/ui/feedback/floating_window.py) 新增 `maximize()` / `restore()` / `toggle_maximize()` 与只读 `maximized`；控制栏新增最大化 / 还原按钮（关闭件左侧，`Border` / `Block` 内置图标），双击空白标题栏也可切换。最大化仅占满所在宿主 `popover` 层的可用区域（保留 `margin`），不改原生窗口状态、不新开窗口；期间禁用移动与边缘缩放。
-- 新构造属性 `maximizable: bool = True`（可最大化并显示按钮；`False` 隐藏按钮并关闭功能、若已最大化先还原）与 `double_click_maximize: bool = True`（是否允许标题栏双击；可独立关闭而保留按钮 / 程序入口）；均可运行期修改。新增 `control` / `control_hover` / `control_bg` / `control_bg_active` 组件颜色 token。
-- 保留最大化前的用户 `bounds`，还原后按当前宿主约束收敛并在宿主恢复后重新适配；最大化 / 还原触发 `on_geometry_change`，隐藏 / 显示保留状态；显式设置 `bounds` 退出最大化。[演示](examples/feedback/demo_floating_window.py)与[浮层指南](docs/GUIDE_overlay.md)已同步。
+### 新增：非模态 `FloatingWindow`
 
-### 主题组件令牌：活跃基线、行为回归与兼容性说明
+- 新增并从 `tiny_gui.ui` / `tiny_gui.ui.feedback` 导出 `FloatingWindow`，可在宿主窗口内承载任意内容，支持声明式 `open`、命令式 `show_overlay`、`title` / `extra` / `footer` 和 `bounds`；仅使用 `popover` 层，不创建原生窗口、不遮罩、不阻断下层、不安装焦点陷阱。
+- 支持拖动标题栏移动、四边 / 四角缩放、可选的关闭件及窗内 ESC；手势经 `FocusManager` 捕获，隐藏、禁用、卸载或释放捕获会中止手势并恢复光标。`on_close` 接收原生事件，可阻止自动隐藏；`on_geometry_change` 报告用户手势或最大化 / 还原后的几何。
+- `hide()` / 关闭保留实例、内容状态与用户几何；浮层 `close()` 出层仍保留实例，`dispose()` 为终态。`geometry` 表示当前可见矩形，`bounds` 保留用户几何意图；宿主缩小后收敛，恢复后按意图重新适配。最小 / 最大尺寸、边距、内容内边距、标题栏高度与圆角参数均可在运行期调整并按主题令牌派生默认值。
 
-- **antd 6.6.8 基线只包含未标 `@deprecated` 的字段**：生成脚本保留官方 JSDoc 的废弃标记，完整基线为 69 个入口 / 585 个字段（全声明 626，其中 41 个由官方注释标为 deprecated，另有空入口不计字段）。Popover `width/minWidth`、Button `paddingBlock*` 与 `contentLineHeight*` 仍可被 antd 兼容迁移，但不再列为活跃字段。`--from-es --check` 只核对声明集合，不验证 npm 来源；写产物必须用 `--tgz`。
-- **Button solid 文字改按角色独立**：新增 `Button.success_solid_text_color`、`warning_solid_text_color`、`info_solid_text_color`，与既有的 `solid_text_color`、`primary_solid_text_color`、`danger_solid_text_color` 各自独立。六者默认取 `Theme.text_light_solid`，不再依赖 `theme.white` 碰巧相同；显式 `None` 恢复派生默认。默认 neutral solid 采用实底 neutral 状态矩阵；disabled 文本使用 `text_disabled`。
-- **Button 图标尺寸**：无文字且存在图标／loading 的 icon-only 按钮应用 `only_icon_size`；`0` 表示沿用 Icon 自身默认（默认主题 16、compact 14），不再解释为继承按钮字号。loading-only 默认 Spin 槽也应用该 token；带文字按钮的 loading 槽仍读独立 `loading_icon_size`。显式 `Icon.size`（含 0）优先。非 `Icon` 自定义组件只读取其 `size`，不套用 `onlyIconSize`。
-- **内置图标工厂默认值变化**：[icons.py](src/tiny_gui/ui/display/icons.py)所有工厂默认 `size=None`，未指定时随当前主题派生；默认主题仍为 16，compact 为 14，而旧版本未指定时实际以显式 16 创建会冻结尺寸。直接依赖旧“未指定也固定 16”的调用应显式传 `size=16`；需要跟随主题的不变。详见[迁移说明](docs/MIGRATION_component_tokens.md)。
-- **Input 和 Button 颜色覆盖**：`Input.active_bg` 独立参与 normal < hover < focus 的背景优先级；所有 Input 静态颜色均支持 `None` 恢复派生默认。`InputNumber` / `DatePicker` 新增独立宿主 `hover_bg` / `active_bg`（默认同 Input，互不污染内部 Input 覆盖），四项 parity 从 partial 升为 covered。`Button.link_hover_bg` 显式全透明时会抑制链接悬停背景；文本按钮仍由 `text` 与 `bg_hover` 控制。`Tag.solid_text_color` 新增独立实底文字角色（默认 `Theme.text_light_solid`，`None` 恢复默认），不再硬编码 `theme.white`。
-- **Timeline 几何同源**：preferred size、布局与绘制统一读取 `_get_item_metrics()` 的行位置／高度／步进，修复 `item_padding_bottom` 覆盖时末尾间距、相邻条目位置与首选高度漂移；内描边仍夹到节点半径。
-- **代表性 parity 状态更保守**：Source 路径审计后降级过宽的 covered（例如 DatePicker/InputNumber 共享 Input 状态、Input 单行纵向 padding、Table expanded/sort/border 子项、Tabs cardHeight/padding、Timeline dotBg、Tree/TreeSelect switcherSize 等）。当前代表样本 506 项：covered 209 / renamed 64 / derived 17 / partial 111 / missing 42 / n/a 63；可覆盖映射为 401/506，**不代表全量对齐或每项已有独立行为回归**。InputNumber/DatePicker 的 `hover_bg/active_bg` 已升级为独立宿主字段并通过行为回归；Image 的 `previewOperationColor` 通过 PreviewGroup 操作件/计数路径覆盖并保持 renamed；其它继承的边框、字号、padding 等仍保持 partial/missing。
+### 新增：最大化 / 还原
+
+- `FloatingWindow` 新增 `maximize()` / `restore()` / `toggle_maximize()` 与只读 `maximized`；标题栏关闭件左侧提供可键盘操作的最大化 / 还原按钮，双击空白标题栏也可切换。最大化只占满宿主 `popover` 层的可用区域（保留 `margin`），不改原生窗口状态或浮层层序；期间禁用移动与边缘缩放。
+- 新构造属性 `maximizable: bool = True`（`False` 隐藏按钮并关闭功能，若已最大化先还原）与 `double_click_maximize: bool = True`（是否允许标题栏双击，可独立关闭而保留按钮 / 程序入口），均可运行期修改。新增 `control` / `control_hover` / `control_bg` / `control_bg_active` 组件颜色 token。
+- 保留最大化前的用户 `bounds`，还原后按当前宿主约束收敛并在宿主恢复后重新适配；最大化 / 还原触发 `on_geometry_change`，隐藏 / 显示保留状态，显式设置 `bounds` 退出最大化。[演示](examples/feedback/demo_floating_window.py)与[浮层指南](docs/GUIDE_overlay.md)已同步。
+
+### 变更：Dropdown 独立几何
+
+- `Dropdown` 改用独立 `dropdown` schema 与 `dropdown_metrics()`，对齐 antd 的 32px 行高、4px 面板上下留白、0 行间距、12px 行内留白与 4px 条目圆角，不再继承 `Menu` 的 40px 行高、4px 行间距等几何；未显式覆盖的颜色仍沿用 `Menu`，`components["Dropdown"]` 仍可单独覆盖。依赖旧几何或 `menu_*` 令牌自定义 `Dropdown` 的项目需按新 schema 调整。
+
+### 新增 / 对齐：antd 6.6.8 组件令牌与主题覆盖
+
+- 补齐组件颜色、尺寸、间距与状态令牌映射并增加覆盖行为回归；`Input.active_bg` 独立参与 normal < hover < focus 的背景优先级，`Input` 颜色覆盖支持 `None` 重置。`InputNumber` / `DatePicker` 新增独立宿主 `hover_bg` / `active_bg`，默认同 Input 且互不污染内部 Input 覆盖，四项 parity 升级为 covered；`Button.link_hover_bg` 显式全透明时抑制链接悬停背景。
+- **Button solid 文字按角色独立**：新增 `Button.success_solid_text_color`、`warning_solid_text_color`、`info_solid_text_color`，与 `solid_text_color`、`primary_solid_text_color`、`danger_solid_text_color` 各自独立，默认取 `Theme.text_light_solid`；显式 `None` 恢复派生默认。默认 neutral solid 采用实底 neutral 状态矩阵，disabled 文本使用 `text_disabled`。`Tag.solid_text_color` 同样独立于 `theme.white`，默认取 `Theme.text_light_solid`。
+- **Button 图标尺寸**：无文字且存在图标／loading 的 icon-only 按钮应用 `only_icon_size`；`0` 恢复 Icon 自身默认（默认主题 16、compact 14），不再解释为继承按钮字号。loading-only 的默认 Spin 槽也应用该 token；带文字按钮的 loading 槽仍读 `loading_icon_size`。显式 `Icon.size`（含 0）优先；非 `Icon` 自定义组件只读取其 `size`，不套用 `onlyIconSize`。
+- **内置图标工厂省略尺寸时随主题派生**：[icons.py](src/tiny_gui/ui/display/icons.py) 所有工厂默认 `size=None`，默认主题仍为 16、compact 为 14；旧版本省略即固定为 16，依赖旧行为的调用应显式传 `size=16`，需要跟随主题的保持省略。详见[迁移说明](docs/MIGRATION_component_tokens.md)。
+- Image 预览计数和关闭 / 操作件统一读取 `PreviewGroup.preview_operation_color`，兼容字段 `preview_text` 仍保留；悬停按操作颜色 token 切换。其他样式默认外观及组件覆盖的变化见[迁移说明](docs/MIGRATION_component_tokens.md)。
+
+### 修复 / 对齐：主题覆盖、几何与兼容基线
+
+- Button 的图标尺寸解析在测量、布局与绘制间统一，按显式 `Icon.size` > 按钮 token > Icon 默认值生效；Rate 悬停缩放由绘制与 `paint_bounds()` 共用有效倍率，过界提示区保持完整。Descriptions 随主题刷新内置文字颜色，保留显式颜色和用户提供的组件；Badge 状态点的首选尺寸、布局、绘制与 `paint_bounds()` 使用同一几何，约束场景下处理状态环溢出。
+- Timeline 首选尺寸、布局与绘制统一使用 `_get_item_metrics()` 的行位置 / 高度 / 步进，修复覆盖 `item_padding_bottom` 时末尾间距、相邻条目位置与首选高度漂移；内描边仍夹到节点半径。
+- antd 6.6.8 活跃基线只包含未标 `@deprecated` 的字段：69 个入口 / 585 个字段（全声明 626，其中 41 个官方标记废弃）。`--from-es --check` 仅核对声明集合，不验证 npm 来源；写产物须使用 `--tgz`。
+- 基于来源路径审计，Downward 降级过宽的 parity 状态：如 DatePicker/InputNumber 共享几何、Input 单行纵向 padding、Table expanded/sort/border 子项、Tabs cardHeight/padding、Timeline dotBg、Tree/TreeSelect switcherSize。代表样本 506 项中 covered 209 / renamed 64 / derived 17 / partial 111 / missing 42 / n/a 63；可覆盖映射 401/506，**不代表全量对齐或每项已有独立行为回归**。InputNumber/DatePicker 的独立状态底色已通过行为回归；Image 预览操作颜色经 PreviewGroup 操作件 / 计数路径和回归覆盖，其他继承的边框、字号、padding 等仍按实际状态列为 partial / missing。
+
+### 变更：演示与主题文档
+
+- [综合演示](examples/demo_complete.py)的自绘标题栏日志层改用 `FloatingWindow` 并移除旧的自管日志浮层；新增独立浮窗演示，配套测试清单与文档同步。
 
 ## 0.24.0 - 2026-12-22
 
