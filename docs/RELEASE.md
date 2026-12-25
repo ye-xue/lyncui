@@ -13,8 +13,9 @@
 - **这是直接发布授权**：匹配指令后按顺序更新版本文件、跑门禁、commit、创建 tag、push，
   并触发远端 Release；不要只改版本号，也不要每一步再询问「是否提交 / 推送」。
 - 仅在明确给出目标版本时触发。讨论发布流程、修改本文、只给分支名或未给版本号，都不算发布指令。
-- 发布的是 `origin` 上本仓库的 GitHub Release。现有工作流只构建 wheel / sdist 并创建
-  GitHub Release，不发布到 PyPI；不要额外执行上传 PyPI 或手工 `gh release create`。
+- 发布同时覆盖 GitHub Release 与 PyPI：工作流构建 wheel / sdist 后，先通过
+  PyPI Trusted Publishing 上传到 `lyncui` 项目，再创建 GitHub Release；不要额外执行
+  手工上传 PyPI 或手工 `gh release create`。
 - 下文 `X.Y.Z` 均指目标版本，`PREV` 指发布前 `pyproject.toml` 中的当前版本（例如 `0.22.2`）。
 - **变更记录与迁移说明不放在 README**：README 只负责项目介绍、安装、快速上手与主要能力，
   不声明当前版本、不维护逐版变更记录、破坏性版本名单、升级提示或迁移清单。
@@ -42,7 +43,9 @@ git merge-base --is-ancestor origin/main HEAD
 1. **版本合法且前进**：`X.Y.Z` 必须是三段纯数字，并按数字逐段比较严格大于 `pyproject.toml` 中的当前版本。
    非法、回退或与当前版本相同：不修改任何文件，直接报告原因。
 2. **tag 未被占用**：本地与远端任一存在 `vX.Y.Z` 就停止并报告。不删除、不移动、不覆盖已有 tag；
-   需要重发时由用户决定改发下一个版本。
+   需要重发时由用户决定改发下一个版本。同时核对 PyPI 上该版本尚未存在：
+   `curl -s -o /dev/null -w "%{http_code}" https://pypi.org/pypi/lyncui/X.Y.Z/json` 应为 `404`；
+   返回 `200` 说明版本已被占用，停下报告（查询失败按远端状态未知处理）。
 3. **待发布内容已就绪**：功能 / 修复应已在发布提交之前提交；`CHANGELOG.md` 汇总
    `PREV` 对应 tag 到 `HEAD` 的全部改动。若还有属于本版的源码或文档改动未提交，先停下说明，
    不要把它们悄悄塞进 `chore(release)` 提交，也不要带着未提交内容打 tag。
@@ -183,7 +186,15 @@ git push origin vX.Y.Z
 
 触发后工作流会在 `ubuntu-latest` 上：安装 uv → `uv build` 构建 wheel 与 sdist → 核对
 `dist/lyncui-X.Y.Z-py3-none-any.whl` 与 `dist/lyncui-X.Y.Z.tar.gz` 存在且与 tag 匹配 →
+`pypa/gh-action-pypi-publish` 通过 Trusted Publishing（`id-token: write` + GitHub 环境 `pypi`）
+上传到 PyPI 的 `lyncui` 项目（`skip-existing: true`，重跑不会因同名文件失败）→
 `gh release create vX.Y.Z dist/* --generate-notes` 创建 GitHub Release。
+
+PyPI 侧一次性配置（仓库外，仅首次需要）：在 PyPI 账号的 Publishing 页面添加
+pending publisher，字段为 Project name `lyncui`、Owner `ye-xue`、Repository `LyncUI`、
+Workflow name `release.yml`、Environment name `pypi`；首次发布成功后自动转为该项目的
+trusted publisher。GitHub 仓库的 `pypi` environment 无需预先创建（工作流首次引用会自动创建），
+如需发布审批可在仓库 Settings → Environments 中配置保护规则。
 
 核对状态时区分「已触发 / 运行中 / 成功 / 失败」：
 
@@ -192,14 +203,16 @@ git push origin vX.Y.Z
 - 否则打开 Actions 工作流页面
   `https://github.com/ye-xue/LyncUI/actions/workflows/release.yml` 与发布页
   `https://github.com/ye-xue/LyncUI/releases/tag/vX.Y.Z` 核对。
+- PyPI 产物在 `https://pypi.org/project/lyncui/X.Y.Z/` 核对；PyPI 发布步骤位于创建 GitHub Release
+  之前，因此该步骤失败时 GitHub Release 不会创建。
 - 工具 / 网络无法访问 Actions 时，只能报告「tag 已推送，Release 已触发，运行状态待确认」，
-  不可把「tag 推送成功」写成「GitHub Release 已发布」。工作流失败时报告失败步骤与链接，
+  不可把「tag 推送成功」写成「GitHub Release / PyPI 已发布」。工作流失败时报告失败步骤与链接，
   不要移动 / 删除 / 重打已推送 tag；修复后按新版本重新走流程，或仅在确认是瞬时故障后由用户在
   Actions 页面重跑。
 
 最终汇报至少包含：目标版本、发布提交 SHA、tag `vX.Y.Z`、推送的分支 / 远端、三条门禁真实结果、
-Release 工作流状态（含运行链接；无法访问时注明待确认）。若中途因阻断条件停下，报告停在
-哪一步、已产生的本地 commit / tag、尚未执行的推送或触发动作，以及建议的下一步。
+Release 工作流状态与 PyPI 发布状态（含运行链接；无法访问时注明待确认）。若中途因阻断条件停下，
+报告停在哪一步、已产生的本地 commit / tag、尚未执行的推送或触发动作，以及建议的下一步。
 
 ## 7. 阻断条件速查
 
@@ -213,4 +226,5 @@ Release 工作流状态（含运行链接；无法访问时注明待确认）。
 | 无关的未提交 / 已暂存改动 | 不混入、不丢弃、不擅自还原；只处理发布相关文件 |
 | `git push origin main` 被拒绝 | 报告远端正处于领先 / 分叉或权限问题；不强推，tag 推送（Release 触发）暂缓 |
 | tag 推送被拒绝或远端不可达 | 说明 Release **未触发**；保留本地发布提交与 tag 供排查，不删除重打、不强推 |
+| PyPI 发布步骤失败 | GitHub Release 未创建；核对 PyPI trusted publisher 字段（项目名 / Owner / Repository / Workflow / Environment）与 `id-token: write`、`environment: pypi` 是否一致，或查看失败日志中的元数据拒绝原因；修复后按新版本重新走流程，或仅在确认是瞬时故障后由用户重跑 |
 | 工作流运行中 / 失败 / 无权限查看 | 如实报告触发与观察到的状态；不把触发当成功，不擅自动 tag |

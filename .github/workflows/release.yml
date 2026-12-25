@@ -6,12 +6,15 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
-    name: Build and publish GitHub Release
+    name: Build, publish to PyPI and create GitHub Release
     # 纯 Python 包（py3-none-any），无需在 Windows 上构建。
     runs-on: ubuntu-latest
+    # 与 PyPI Trusted Publishing 配置的 Environment 名保持一致；首次引用时 GitHub 会自动创建。
+    environment: pypi
     steps:
       - uses: actions/checkout@v4
 
@@ -32,6 +35,11 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
 
       - name: Create GitHub Release
         env:
