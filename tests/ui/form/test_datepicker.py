@@ -3,9 +3,9 @@ from datetime import date, datetime
 
 import pytest
 
-from tiny_gui import create_signal
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import BoxConstraints, DatePicker, Window
+from lyncui import create_signal
+from lyncui.core.events import EventType
+from lyncui.ui import BoxConstraints, DatePicker, Window
 
 
 def _settle_open(runner, picker, timeout: float = 2.0) -> None:
@@ -382,7 +382,7 @@ class TestDatePickerTriggerTheme:
     """触发器为可编辑 Input：尺寸随主题档位同步，图标颜色切主题后更新"""
 
     def test_trigger_and_icon_follow_theme_after_switch(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         d = DatePicker()
         d.mount()
@@ -400,7 +400,7 @@ class TestDatePickerTriggerTheme:
             d.unmount()
 
     def test_listener_removed_on_unmount(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         d = DatePicker()
         d.mount()

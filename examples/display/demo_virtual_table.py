@@ -24,7 +24,7 @@ Table 虚拟滚动表格完整演示
 16. cell_style 扩展样式 - 语义色背景 / 边框 / 圆角 / 字体 / 对齐
 """
 
-from tiny_gui import (
+from lyncui import (
     Button,
     Column,
     ListView,
@@ -34,10 +34,10 @@ from tiny_gui import (
     Window,
     create_signal,
 )
-from tiny_gui.core import Color
-from tiny_gui.ui import Container, Divider, Table
-from tiny_gui.ui.display.virtual_table import TableColumn
-from tiny_gui.ui.enums import (
+from lyncui.core import Color
+from lyncui.ui import Container, Divider, Table
+from lyncui.ui.display.virtual_table import TableColumn
+from lyncui.ui.enums import (
     TableCellType,
     TableColumnAlign,
     TableColumnWidthMode,

@@ -167,7 +167,7 @@
 ## 参考
 
 - `docs/adr/0001-reactive-ownership.md`、`docs/adr/0002-overlay-consolidation.md`（ADR 格式）
-- `src/tiny_gui/platform/rendering.py`（`IRenderer` 接口）
-- `src/tiny_gui/platform/window.py`（`IWindow` 已完成的每窗口收敛）
-- `src/tiny_gui/platform/headless/renderer.py`（句柄不透明性的既有证明）
+- `src/lyncui/platform/rendering.py`（`IRenderer` 接口）
+- `src/lyncui/platform/window.py`（`IWindow` 已完成的每窗口收敛）
+- `src/lyncui/platform/headless/renderer.py`（句柄不透明性的既有证明）
 - TODO T3.1

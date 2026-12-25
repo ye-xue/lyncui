@@ -7,9 +7,9 @@ Message 消息提示组件完整功能演示
 
 import asyncio
 
-from tiny_gui import create_signal
-from tiny_gui.core import run_in_background
-from tiny_gui.ui import Button, Column, Divider, ListView, Row, SizedBox, Text, Window
+from lyncui import create_signal
+from lyncui.core import run_in_background
+from lyncui.ui import Button, Column, Divider, ListView, Row, SizedBox, Text, Window
 
 
 def create_demo_window():

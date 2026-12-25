@@ -11,7 +11,7 @@ ErrorBoundary 错误边界演示
 不捕获用户事件回调（on_click 等）中的异常。
 """
 
-from tiny_gui import (
+from lyncui import (
     Button,
     Column,
     ErrorBoundary,

@@ -1,7 +1,7 @@
 import pytest
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import (
+from lyncui.core.events import EventType
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Column,
@@ -12,13 +12,13 @@ from tiny_gui.ui import (
     SizedBox,
     Window,
 )
-from tiny_gui.ui._metrics import menu_metrics, resolve_component_tokens, scrollbar_metrics
-from tiny_gui.ui.display.icon import Icon
-from tiny_gui.ui.enums import MenuMode
-from tiny_gui.ui.navigation._menu_items import POPUP_GAP as _POPUP_GAP
-from tiny_gui.ui.navigation._menu_items import WINDOW_MARGIN as _WINDOW_MARGIN
-from tiny_gui.ui.navigation._menu_panel import _AUTO_CLOSE_DELAY_MS
-from tiny_gui.ui.navigation.menu import _OVERFLOW_KEY, MenuItem
+from lyncui.ui._metrics import menu_metrics, resolve_component_tokens, scrollbar_metrics
+from lyncui.ui.display.icon import Icon
+from lyncui.ui.enums import MenuMode
+from lyncui.ui.navigation._menu_items import POPUP_GAP as _POPUP_GAP
+from lyncui.ui.navigation._menu_items import WINDOW_MARGIN as _WINDOW_MARGIN
+from lyncui.ui.navigation._menu_panel import _AUTO_CLOSE_DELAY_MS
+from lyncui.ui.navigation.menu import _OVERFLOW_KEY, MenuItem
 
 from ..display._spy_context import SpyContext
 
@@ -277,7 +277,7 @@ class TestMenuIconComponent:
     """组件形态图标（Icon / Svg 组件实例）：布局到菜单槽位并绘制，颜色跟随项状态。"""
 
     def _make_window(self, headless_runner, icon, selected_keys):
-        from tiny_gui.ui import Window
+        from lyncui.ui import Window
 
         menu = Menu(
             items=[MenuItem(key="/", label="首页", icon=icon)],
@@ -290,8 +290,8 @@ class TestMenuIconComponent:
         return icon
 
     def test_active_item_icon_laid_out_and_tinted_primary(self, headless_runner):
-        from tiny_gui.theme import theme_manager
-        from tiny_gui.ui.display.icons import Home
+        from lyncui.theme import theme_manager
+        from lyncui.ui.display.icons import Home
 
         icon = self._make_window(headless_runner, Home(size=16), selected_keys=["/"])
         # 图标按菜单槽位内最大正方形布局（槽位高 = font_size_base）
@@ -300,15 +300,15 @@ class TestMenuIconComponent:
         assert icon.color == theme_manager.current_theme.primary
 
     def test_inactive_item_icon_color_is_text(self, headless_runner):
-        from tiny_gui.theme import theme_manager
-        from tiny_gui.ui.display.icons import Home
+        from lyncui.theme import theme_manager
+        from lyncui.ui.display.icons import Home
 
         icon = self._make_window(headless_runner, Home(size=16), selected_keys=[])
         assert icon.color == theme_manager.current_theme.text
 
     def test_disabled_item_icon_color_is_text_disabled(self, headless_runner):
-        from tiny_gui.theme import theme_manager
-        from tiny_gui.ui.display.icons import Home
+        from lyncui.theme import theme_manager
+        from lyncui.ui.display.icons import Home
 
         icon = Home(size=16)
         menu = Menu(
@@ -316,7 +316,7 @@ class TestMenuIconComponent:
             mode=MenuMode.INLINE,
             selected_keys=[],
         )
-        from tiny_gui.ui import Window
+        from lyncui.ui import Window
 
         win = Window(title="T", width=400, height=300, child=menu)
         runner = headless_runner(win)
@@ -1173,7 +1173,7 @@ class TestMenuLongPopupList:
 
     def test_long_panel_uses_elevated_surface_with_shadow(self, headless_runner):
         """弹层改用次级软阴影 + bg_elevated + 表面圆角表达层级（不再用 1px 描边）。"""
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         menu, _win, runner, panel = self._make(headless_runner)
         ctx = runner.pump_frame()
@@ -1360,7 +1360,7 @@ class TestMenuLabelEllipsis:
 
     def test_full_width_punctuation_counted_as_full_width(self):
         """全角标点（，。！等）按整字号计宽，避免弹层宽度不足导致末尾被裁。"""
-        from tiny_gui.ui.navigation._menu_items import menu_text_width
+        from lyncui.ui.navigation._menu_items import menu_text_width
 
         font = 14.0
         assert menu_text_width("，", font) == font
@@ -1530,7 +1530,7 @@ class TestMenuItemDanger:
         assert MenuItem(key="copy", label="复制").danger is False
 
     def test_from_dict_and_command(self):
-        from tiny_gui.ui.command import Command
+        from lyncui.ui.command import Command
 
         item = MenuItem.from_dict({"key": "d", "label": "删除", "danger": True})
         assert item.danger is True
@@ -1540,7 +1540,7 @@ class TestMenuItemDanger:
         assert MenuItem.from_command(cmd).danger is True
 
     def test_legacy_extra_danger_still_renders(self, headless_runner):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         items = [
             MenuItem(key="a", label="普通"),
@@ -1558,7 +1558,7 @@ class TestMenuItemDanger:
         assert colors["危险"] == theme_manager.current_theme.error
 
     def test_popup_panel_danger_color(self, headless_runner):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         menu = Menu(
             items=[
@@ -1579,7 +1579,7 @@ class TestMenuItemDanger:
         assert labels and labels[0]["color"] == theme_manager.current_theme.error
 
     def test_horizontal_bar_danger_color(self, headless_runner):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         menu = Menu(
             items=[MenuItem(key="d", label="删除", danger=True)],
@@ -1655,7 +1655,7 @@ class TestMenuDisabled:
         assert events == [["p"], []]
 
     def test_render_uses_disabled_color(self, headless_runner):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         menu = Menu(items=[MenuItem(key="a", label="A")], mode=MenuMode.INLINE)
         win = Window(title="T", width=200, height=200, child=menu)
@@ -1772,7 +1772,7 @@ class TestMenuKeyboardScope:
     """键盘导航只在菜单作用域内响应（焦点在输入框时不劫持方向键）。"""
 
     def test_focused_input_keeps_arrow_keys(self, headless_runner):
-        from tiny_gui.ui import Input
+        from lyncui.ui import Input
 
         menu = Menu(
             items=[MenuItem(key="p", label="P", children=[MenuItem(key="c", label="C")])],

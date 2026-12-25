@@ -5,8 +5,8 @@
 ### 基础路由
 
 ```python
-from tiny_gui.core import Router
-from tiny_gui.ui import RouterView
+from lyncui.core import Router
+from lyncui.ui import RouterView
 
 # 创建路由器
 router = Router()
@@ -113,7 +113,7 @@ router.clear_history()
 ### RouteConfig 类
 
 ```python
-from tiny_gui.core import RouteConfig
+from lyncui.core import RouteConfig
 
 config = RouteConfig(
     path='/user/:id',
@@ -128,7 +128,7 @@ config = RouteConfig(
 ### RouteRecord 类
 
 ```python
-from tiny_gui.core import RouteRecord
+from lyncui.core import RouteRecord
 
 record = RouteRecord(
     path='/user/123',
@@ -147,7 +147,7 @@ print(record.config)    # RouteConfig对象
 ### RouterView 组件
 
 ```python
-from tiny_gui.ui import RouterView
+from lyncui.ui import RouterView
 
 # 创建路由视图（无需传 router，自动从 Window 获取）
 router_view = RouterView()
@@ -166,8 +166,8 @@ router.on_navigate(on_navigate)
 ### 1. 基础页面导航
 
 ```python
-from tiny_gui.ui import Window, Column, Text, Button
-from tiny_gui.core import Router, RouterView
+from lyncui.ui import Window, Column, Text, Button
+from lyncui.core import Router, RouterView
 
 class HomePage(Column):
     def __init__(self):

@@ -1,7 +1,7 @@
 """Card 运行期重建（主题切换 / 属性变化）的生命周期一致性"""
 
+from lyncui.ui import Card
 from tests.ui.lifecycle.lifecycle_asserts import LifecycleProbe
-from tiny_gui.ui import Card
 
 
 def test_rebuild_replaces_root_with_lifecycle():

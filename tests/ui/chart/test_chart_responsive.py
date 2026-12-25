@@ -10,8 +10,8 @@
 断言基于 ``HeadlessGraphicsContext`` 的确定性测量（ASCII 半角 / CJK 全角）。
 """
 
-from tiny_gui.ui import Chart, Window
-from tiny_gui.ui._metrics import resolve_component_tokens
+from lyncui.ui import Chart, Window
+from lyncui.ui._metrics import resolve_component_tokens
 
 _LEGEND_FONT_SIZE = 12
 

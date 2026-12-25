@@ -5,7 +5,7 @@ Switch 开关组件完整功能演示
 展示开关切换、标签、禁用、加载、尺寸等效果
 """
 
-from tiny_gui.ui import Column, ComponentSize, ListView, Row, SizedBox, Switch, Text, Window
+from lyncui.ui import Column, ComponentSize, ListView, Row, SizedBox, Switch, Text, Window
 
 
 def create_demo_window():

@@ -11,15 +11,15 @@
 
 import pytest
 
+from lyncui.core.animation import AnimationFrame
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Notification, NotificationItem, Text, Window
+from lyncui.ui._metrics import notification_metrics
+from lyncui.ui.enums import NotificationPosition
+from lyncui.ui.feedback._notice_motion import NOTICE_MOTION_OFFSET
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 from tests.ui._layered import BASE_LAYER
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Notification, NotificationItem, Text, Window
-from tiny_gui.ui._metrics import notification_metrics
-from tiny_gui.ui.enums import NotificationPosition
-from tiny_gui.ui.feedback._notice_motion import NOTICE_MOTION_OFFSET
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
 
 _CONSTRAINTS = BoxConstraints(0, 800, 0, 600)
 

@@ -1,5 +1,5 @@
-from tiny_gui.ui import BoxConstraints, Input
-from tiny_gui.ui.enums import InputType
+from lyncui.ui import BoxConstraints, Input
+from lyncui.ui.enums import InputType
 
 
 class TestInput:
@@ -37,7 +37,7 @@ class TestInput:
         assert inp.multiline is True
 
     def test_default_height(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
         inp = Input()
         assert inp.effective_height == theme_manager.current_theme.height_default
 
@@ -189,7 +189,7 @@ class TestInputTextareaScrollbar:
     """
     @staticmethod
     def _make_textarea(text, height=100, font_size=14, padding_y=5):
-        from tiny_gui.ui.layouts.scrollbar import Scrollbar
+        from lyncui.ui.layouts.scrollbar import Scrollbar
 
         inp = Input(value=text, type=InputType.TEXTAREA, font_size=font_size)
         inp._padding_x = 11
@@ -205,7 +205,7 @@ class TestInputTextareaScrollbar:
     def test_wheel_step_normalized(self):
         from types import SimpleNamespace
 
-        from tiny_gui.core.events import EventType, MouseInputEvent
+        from lyncui.core.events import EventType, MouseInputEvent
 
         text = "\n".join([f"第{i}行内容" for i in range(30)])
         inp = self._make_textarea(text)
@@ -239,7 +239,7 @@ class TestInputTextareaScrollbar:
         # 拖拽 +20px → scroll 应线性增加
         from types import SimpleNamespace
 
-        from tiny_gui.core.events import EventType, MouseInputEvent
+        from lyncui.core.events import EventType, MouseInputEvent
 
         start_pos = inp._padding_y + thumb_y + thumb_h // 2
         inp._scrollbar_drag_start_pos = start_pos
@@ -299,7 +299,7 @@ class TestInputFocusCallbacks:
         _is_window = True
 
         def __init__(self):
-            from tiny_gui.core.focus_manager import FocusManager
+            from lyncui.core.focus_manager import FocusManager
 
             self.focus_manager = FocusManager(window=None)
 
@@ -403,7 +403,7 @@ class TestInputTextClamp:
         assert inp.selection_end == -1
 
     def test_reactive_text_shrink_clamps(self):
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         text_signal, set_text = create_signal("hello")
         inp = Input(value=text_signal)
@@ -421,7 +421,7 @@ class TestInputImeParams:
         assert inp.ime_allowed is False
 
     def test_ime_purpose_kept(self):
-        from tiny_gui.core.events import ImePurpose
+        from lyncui.core.events import ImePurpose
 
         inp = Input(ime_purpose=ImePurpose.PASSWORD)
         assert inp.ime_purpose == ImePurpose.PASSWORD
@@ -697,7 +697,7 @@ class TestInputRightSlotOrder:
 
     @staticmethod
     def _make_full():
-        from tiny_gui.ui import Text
+        from lyncui.ui import Text
 
         inp = Input(
             value="secret",
@@ -809,7 +809,7 @@ class TestInputPrefixSuffix:
     """回归：prefix/suffix 布局与命中测试"""
 
     def _make(self):
-        from tiny_gui.ui import Text
+        from lyncui.ui import Text
 
         prefix = Text("$")
         suffix = Text("kg")
@@ -834,7 +834,7 @@ class TestInputPrefixSuffix:
         assert inp.find_component_at(suffix.offset_x + 1, suffix.offset_y + 1) is suffix
 
     def test_suffix_avoids_right_buttons(self):
-        from tiny_gui.ui import Text
+        from lyncui.ui import Text
 
         inp = Input(value="secret", type=InputType.PASSWORD, visibility_toggle=True, suffix=Text("kg"))
         inp.width = 240
@@ -845,7 +845,7 @@ class TestInputPrefixSuffix:
         assert inp.suffix.offset_x + inp.suffix.width <= toggle_rect[0]
 
     def test_replacing_prefix_unregisters_old_child(self):
-        from tiny_gui.ui import Text
+        from lyncui.ui import Text
 
         old = Text("$")
         inp = Input(value="x", prefix=old)

@@ -5,8 +5,8 @@ InputNumber 数字输入框演示
 展示步进器、min/max/step/precision、formatter/parser、前后缀与尺寸
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui import Column, InputNumber, ListView, Row, SizedBox, Text, Window
+from lyncui import create_signal
+from lyncui.ui import Column, InputNumber, ListView, Row, SizedBox, Text, Window
 
 
 def create_demo_window():

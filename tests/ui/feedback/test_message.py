@@ -6,13 +6,13 @@
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import Column, MessageItem, Notification, NotificationItem, Window
-from tiny_gui.ui.core import BoxConstraints
-from tiny_gui.ui.enums import MessagePosition, MessageType
-from tiny_gui.ui.feedback.message import Message
+from lyncui.core import Color
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import Column, MessageItem, Notification, NotificationItem, Window
+from lyncui.ui.core import BoxConstraints
+from lyncui.ui.enums import MessagePosition, MessageType
+from lyncui.ui.feedback.message import Message
 
 
 class TestMessageView:

@@ -10,8 +10,8 @@ import sys
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessTheme
-from tiny_gui.platform.system import ISystemTheme, SystemThemeEvent
+from lyncui.platform.headless import HeadlessTheme
+from lyncui.platform.system import ISystemTheme, SystemThemeEvent
 
 
 class TestAbstractContract:
@@ -36,7 +36,7 @@ class TestHeadlessThemeRefresh:
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows-specific platform tests")
 class TestWindowsThemeRefresh:
     def _theme(self):
-        from tiny_gui.platform.windows.system import WindowsSystemTheme
+        from lyncui.platform.windows.system import WindowsSystemTheme
 
         return WindowsSystemTheme()
 
@@ -64,11 +64,11 @@ class TestWindowsThemeRefresh:
         theme.refresh_from_system()
 
     def test_private_on_setting_change_removed(self):
-        from tiny_gui.platform.windows.system import WindowsSystemTheme
+        from lyncui.platform.windows.system import WindowsSystemTheme
 
         assert not hasattr(WindowsSystemTheme, "_on_setting_change")
 
     def test_refresh_from_system_is_public_interface(self):
-        from tiny_gui.platform.windows.system import WindowsSystemTheme
+        from lyncui.platform.windows.system import WindowsSystemTheme
 
         assert callable(WindowsSystemTheme.refresh_from_system)

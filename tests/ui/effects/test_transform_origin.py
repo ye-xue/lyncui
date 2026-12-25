@@ -2,8 +2,8 @@
 
 import pytest
 
-from tiny_gui.ui.core import BoxConstraints, Component
-from tiny_gui.ui.effects import Transform
+from lyncui.ui.core import BoxConstraints, Component
+from lyncui.ui.effects import Transform
 
 
 class _MockGraphicsContext:

@@ -17,10 +17,10 @@
 import logging
 from importlib.metadata import version
 
-from tiny_gui.core import Router, RouteRecord
-from tiny_gui.core.logger import logger
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Router, RouteRecord
+from lyncui.core.logger import logger
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     Button,
     Column,
     Container,
@@ -34,7 +34,7 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.enums import MenuMode
+from lyncui.ui.enums import MenuMode
 
 
 class _Session:
@@ -54,7 +54,7 @@ class HomePage(Column):
             children=[
                 Text(text="🏠 首页", font_size=24, strong=True),
                 SizedBox(height=16),
-                Text(text="欢迎使用 Tiny GUI 路由系统！", font_size=16),
+                Text(text="欢迎使用 LyncUI 路由系统！", font_size=16),
                 SizedBox(height=24),
                 Text(text="功能演示：", font_size=16, strong=True),
                 SizedBox(height=10),
@@ -81,7 +81,7 @@ class HomePage(Column):
                             text="🔍 搜索页面（查询参数）",
                             height=40,
                             on_click=lambda e: self.get_router().push(
-                                "/search", query={"q": "tiny gui", "page": "1"}
+                                "/search", query={"q": "lyncui", "page": "1"}
                             ),
                         ),
                         SizedBox(height=8),
@@ -146,7 +146,7 @@ class AboutPage(Column):
             children=[
                 Text(text="ℹ️ 关于页面", font_size=24, strong=True),
                 SizedBox(height=16),
-                Text(text=f"Tiny GUI {version('tiny_gui')}", font_size=18),
+                Text(text=f"LyncUI {version('lyncui')}", font_size=18),
                 SizedBox(height=8),
                 Text(text="基于 Flutter 约束布局与 Ant Design 6 主题令牌的 Python GUI 框架"),
                 SizedBox(height=24),
@@ -692,7 +692,7 @@ def create_demo_window() -> Window:
 
     # RouterView 挂载后自动绑定 router；initial="/" 在首次布局时自动导航
     return Window(
-        title="Tiny GUI 路由示例",
+        title="LyncUI 路由示例",
         width=960,
         height=700,
         child=Row(

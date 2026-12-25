@@ -22,9 +22,9 @@ builder 函数可直接读取 item 字段渲染（无需手动 create_memo）：
   3. 配合 create_memo 过滤
 """
 
-from tiny_gui.core import create_memo, create_signal
-from tiny_gui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
-from tiny_gui.ui.control_flow import For, Show
+from lyncui.core import create_memo, create_signal
+from lyncui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
+from lyncui.ui.control_flow import For, Show
 
 
 def create_demo_window():
@@ -32,7 +32,7 @@ def create_demo_window():
 
     todos, set_todos = create_signal(
         [
-            {"id": 1, "text": "学习 Tiny GUI", "done": False},
+            {"id": 1, "text": "学习 LyncUI", "done": False},
             {"id": 2, "text": "写文档", "done": True},
             {"id": 3, "text": "发布 v1.0", "done": False},
         ]

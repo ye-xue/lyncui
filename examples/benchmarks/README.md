@@ -1,6 +1,6 @@
 # 性能基线（Benchmarks）
 
-本目录是 Tiny GUI 的**性能基线工具**，用于让"是否需要把某段逻辑下沉到 C"成为
+本目录是 LyncUI 的**性能基线工具**，用于让"是否需要把某段逻辑下沉到 C"成为
 **由数据触发的决策**，而不是主观判断。
 
 > 本目录不参与 pytest 收集（`pyproject.toml` 的 `norecursedirs` 已排除），
@@ -60,7 +60,7 @@ uv run python -m benchmarks.compare --current benchmarks/results/e2e_XXXX.json -
 
 Tier 2 场景：`e2e_flat_1000`、`e2e_list_10k_scroll`、`e2e_anim_100`、`e2e_mixed`、
 `e2e_overlay_anim`（浮层隔离：动画浮层不触发 base 重绘，用于对比 DComp 分层渲染与
-D2D 单层渲染，`TINY_GUI_RENDERER=dcomp|d2d` 切换）。
+D2D 单层渲染，`LYNCUI_RENDERER=dcomp|d2d` 切换）。
 
 ## 指标定义
 

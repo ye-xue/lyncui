@@ -12,9 +12,9 @@
 
 import pytest
 
-from tiny_gui.core import RouteConfig, Router, RouteRecord
-from tiny_gui.ui import RouterView, Window
-from tiny_gui.ui.core import BoxConstraints, Component
+from lyncui.core import RouteConfig, Router, RouteRecord
+from lyncui.ui import RouterView, Window
+from lyncui.ui.core import BoxConstraints, Component
 
 
 def _make_rv(router=None, **kwargs):

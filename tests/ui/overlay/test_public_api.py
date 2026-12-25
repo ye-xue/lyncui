@@ -26,7 +26,7 @@ import inspect
 
 import pytest
 
-from tiny_gui.ui import Component, OverlayHandle, Text, Window
+from lyncui.ui import Component, OverlayHandle, Text, Window
 
 #: 未实现 API 的固定标记：严格 xfail，完成实现后必须移除
 PENDING = pytest.mark.xfail(strict=True, reason="O1–O5 目标 API 尚未实现")
@@ -85,13 +85,13 @@ class TestExistingPublicSurface:
             assert name in params, f"show_overlay 缺少契约参数 {name}"
 
     def test_overlay_placement_resolves_geometry(self):
-        from tiny_gui.ui.overlay import OverlayPlacement
+        from lyncui.ui.overlay import OverlayPlacement
 
         placement = OverlayPlacement(anchor=None, margin=4)
         assert placement.resolve((100, 50), (400, 300))[2].value in ("top", "bottom", "left", "right")
 
     def test_overlay_placement_exported_from_ui(self):
-        from tiny_gui.ui import OverlayPlacement  # noqa: F401
+        from lyncui.ui import OverlayPlacement  # noqa: F401
 
         assert OverlayPlacement is not None
 
@@ -112,7 +112,7 @@ class TestComponentLayerProperty:
 
 class TestOverlayEntryPoints:
     def test_overlay_wrapper_is_public_component(self):
-        from tiny_gui.ui import Overlay
+        from lyncui.ui import Overlay
 
         assert issubclass(Overlay, Component)
         params = inspect.signature(Overlay).parameters
@@ -120,8 +120,8 @@ class TestOverlayEntryPoints:
             assert name in params, f"Overlay 缺少契约参数 {name}"
 
     def test_overlay_of_resolves_nearest_host(self):
-        from tiny_gui.ui import Overlay
-        from tiny_gui.ui.overlay import OverlayHost
+        from lyncui.ui import Overlay
+        from lyncui.ui.overlay import OverlayHost
 
         host = OverlayHost()
         win = _make_window()
@@ -131,7 +131,7 @@ class TestOverlayEntryPoints:
         assert Overlay.of(child) is host
 
     def test_dialog_accepts_layer_keyword(self):
-        from tiny_gui.ui import Modal
+        from lyncui.ui import Modal
 
         dialog = Modal(layer="modal", title="提示", content="内容")
         assert dialog.layer == "modal"
@@ -140,14 +140,14 @@ class TestOverlayEntryPoints:
 
 class TestOverlayHostComponent:
     def test_overlay_host_component_importable(self):
-        from tiny_gui.ui.overlay.host import OverlayHost
+        from lyncui.ui.overlay.host import OverlayHost
 
         assert issubclass(OverlayHost, Component)
         params = inspect.signature(OverlayHost).parameters
         assert "layers" in params
 
     def test_host_query_surface_is_split_public_internal(self):
-        from tiny_gui.ui.overlay.host import OverlayHost
+        from lyncui.ui.overlay.host import OverlayHost
 
         host = OverlayHost()
         # B5：调试/渲染内部查询下沉为下划线方法
@@ -189,7 +189,7 @@ class TestOverlayHostComponent:
             assert hasattr(host, name), f"OverlayHost 用户面缺少 {name}"
 
     def test_overlay_host_exposes_layer_name_set(self):
-        from tiny_gui.ui.overlay.host import OverlayHost
+        from lyncui.ui.overlay.host import OverlayHost
 
         host = OverlayHost(layers=["message", "modal", "tooltip"])
         names = {layer.name for layer in host.layers}
@@ -197,7 +197,7 @@ class TestOverlayHostComponent:
         assert names == {"message", "modal", "tooltip"}
 
     def test_overlay_host_adopt_release_dispose(self):
-        from tiny_gui.ui.overlay.host import OverlayHost
+        from lyncui.ui.overlay.host import OverlayHost
 
         host = OverlayHost()
         panel = Text("panel")
@@ -235,7 +235,7 @@ class TestImperativeHandleContract:
         handle.dispose()
 
     def test_show_overlay_cannot_steal_component_from_another_host(self):
-        from tiny_gui.ui.overlay import OverlayHost
+        from lyncui.ui.overlay import OverlayHost
 
         win = _make_window()
         inner_host = OverlayHost()
@@ -286,7 +286,7 @@ class TestWindowServices:
 
 class TestLegacyPublicSurfaceRemoved:
     def test_legacy_stack_not_exported_from_core(self):
-        import tiny_gui.core as core
+        import lyncui.core as core
 
         assert not hasattr(core, "ContentStack")
         assert not hasattr(core, "ContentEntry")
@@ -298,22 +298,22 @@ class TestLegacyPublicSurfaceRemoved:
         assert not hasattr(win, "overlay_manager")
 
     def test_legacy_manager_name_not_exported(self):
-        import tiny_gui.ui.overlay as overlay_pkg
+        import lyncui.ui.overlay as overlay_pkg
 
         assert not hasattr(overlay_pkg, "OverlayManager")
         assert "OverlayManager" not in getattr(overlay_pkg, "__all__", ())
 
     def test_overlay_component_is_public_base(self):
-        from tiny_gui.ui import Modal, OverlayComponent
+        from lyncui.ui import Modal, OverlayComponent
 
         assert issubclass(Modal, OverlayComponent)
 
     def test_legacy_overlay_base_import_fails(self):
         with pytest.raises(ImportError):
-            from tiny_gui.ui.feedback._overlay_base import _OverlayComponentBase  # noqa: F401
+            from lyncui.ui.feedback._overlay_base import _OverlayComponentBase  # noqa: F401
 
     def test_overlay_layer_name_class_attribute_removed(self):
-        from tiny_gui.ui import Message, Modal, Notification
+        from lyncui.ui import Message, Modal, Notification
 
         assert not hasattr(Modal, "_overlay_layer_name")
         assert not hasattr(Message, "_overlay_layer_name")

@@ -8,11 +8,11 @@ from typing import Any, List
 
 import pytest
 
-from tiny_gui import create_signal
-from tiny_gui.core import Color
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import Button, Column, Overlay, Show, Text, ThemeScope, Window
+from lyncui import create_signal
+from lyncui.core import Color
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import Button, Column, Overlay, Show, Text, ThemeScope, Window
 
 BRAND_PRIMARY = "rgb(114, 46, 209)"
 

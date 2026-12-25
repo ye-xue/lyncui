@@ -8,7 +8,7 @@
 """
 
 
-from tiny_gui.ui.core import Component
+from lyncui.ui.core import Component
 
 
 class _TrackComponent(Component):

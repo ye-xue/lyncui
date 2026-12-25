@@ -9,11 +9,11 @@
 
 import pytest
 
-from tiny_gui.platform import shutdown_system
-from tiny_gui.platform.headless import HeadlessMessageLoop, HeadlessSystem
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui.application import App
-from tiny_gui.ui.motion import MotionTier, motion_tier, reset_motion_state, set_motion_tier, should_animate
+from lyncui.platform import shutdown_system
+from lyncui.platform.headless import HeadlessMessageLoop, HeadlessSystem
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui.application import App
+from lyncui.ui.motion import MotionTier, motion_tier, reset_motion_state, set_motion_tier, should_animate
 
 
 @pytest.fixture

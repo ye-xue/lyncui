@@ -6,9 +6,9 @@
 tip / delay 提示，以及 window.loading 窗口级 Loading 服务（引用计数 / 整窗遮罩）等效果
 """
 
-from tiny_gui import create_memo, create_signal
-from tiny_gui.core import Color
-from tiny_gui.ui import (
+from lyncui import create_memo, create_signal
+from lyncui.core import Color
+from lyncui.ui import (
     Button,
     Column,
     Container,

@@ -5,8 +5,8 @@ Chart 图表组件完整参数演示
 参考 Chart.js 接口设计，覆盖所有构造参数
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.ui import (
     CHART_BAR,
     CHART_BUBBLE,
     CHART_DOUGHNUT,

@@ -11,8 +11,8 @@
 
 import pytest
 
-from tiny_gui.platform.rendering import BASE_LAYER
-from tiny_gui.ui import BoxConstraints, Component, Container, Message, Modal, OverlayComponent, Text, Window
+from lyncui.platform.rendering import BASE_LAYER
+from lyncui.ui import BoxConstraints, Component, Container, Message, Modal, OverlayComponent, Text, Window
 
 
 class _Probe(Component):
@@ -345,7 +345,7 @@ class TestDetachChildContract:
     """ADR 0002 / T2.5：detach_child 必须同步清空单子组件包装器的 _child。"""
 
     def test_detach_child_clears_children_and_single_child_slot(self):
-        from tiny_gui.ui import Opacity
+        from lyncui.ui import Opacity
 
         inner = _Probe()
         wrapper = Opacity(opacity=0.5, child=inner)
@@ -358,7 +358,7 @@ class TestDetachChildContract:
         assert inner.parent is None
 
     def test_promoting_wrapper_child_to_overlay_stops_wrapper_painting(self, headless_runner):
-        from tiny_gui.ui import Opacity
+        from lyncui.ui import Opacity
 
         win, runner = _make_window(headless_runner)
         inner = _Probe(preferred=(40, 20))

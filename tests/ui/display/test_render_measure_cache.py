@@ -8,8 +8,8 @@
 
 from unittest.mock import MagicMock
 
-from tiny_gui.ui import BoxConstraints, Button, Divider, Text, Window
-from tiny_gui.ui.enums import DividerOrientation
+from lyncui.ui import BoxConstraints, Button, Divider, Text, Window
+from lyncui.ui.enums import DividerOrientation
 
 
 class TestRenderDoesNotMeasure:

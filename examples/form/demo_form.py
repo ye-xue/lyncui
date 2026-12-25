@@ -10,8 +10,8 @@ Form 表单体系演示
 
 from datetime import date, time
 
-from tiny_gui import create_signal
-from tiny_gui.ui import (
+from lyncui import create_signal
+from lyncui.ui import (
     Button,
     Calendar,
     Cascader,
@@ -46,7 +46,7 @@ from tiny_gui.ui import (
     Window,
     use_form,
 )
-from tiny_gui.ui.display.tree import TreeNode
+from lyncui.ui.display.tree import TreeNode
 
 REGION_OPTIONS = [
     {

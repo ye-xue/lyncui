@@ -5,8 +5,8 @@ Select 下拉选择组件完整功能演示
 展示基础选择、禁用选项、占位文本、不同尺寸等效果
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui import Button, Column, ComponentSize, ListView, Row, Select, SelectOption, SizedBox, Text, Window
+from lyncui import create_signal
+from lyncui.ui import Button, Column, ComponentSize, ListView, Row, Select, SelectOption, SizedBox, Text, Window
 
 
 def _build_remote_select(remote_users):

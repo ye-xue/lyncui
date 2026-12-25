@@ -10,7 +10,7 @@ import dataclasses
 
 import pytest
 
-from tiny_gui.platform.capabilities import BackendCapabilities
+from lyncui.platform.capabilities import BackendCapabilities
 
 _EXPECTED_FIELDS = {
     "tray",
@@ -39,9 +39,9 @@ _EXPECTED_FIELDS = {
 @pytest.fixture
 def capabilities(system_backend):
     if system_backend == "headless":
-        from tiny_gui.platform.headless import get_backend_capabilities
+        from lyncui.platform.headless import get_backend_capabilities
     else:
-        from tiny_gui.platform.windows import get_backend_capabilities
+        from lyncui.platform.windows import get_backend_capabilities
     return get_backend_capabilities()
 
 
@@ -69,7 +69,7 @@ class TestCapabilitiesConsistency:
         """headless 任务栏声明与 IWindow 查询/降级契约一致（Windows 在 opt-in 真实窗口测试覆盖）。"""
         if system_backend != "headless":
             pytest.skip("Windows 任务栏能力一致性在真实窗口 opt-in 测试中覆盖")
-        from tiny_gui.platform.headless import HeadlessWindow
+        from lyncui.platform.headless import HeadlessWindow
 
         window = HeadlessWindow("t", 100, 80)
         assert capabilities.taskbar_progress is window.supports_taskbar_progress()
@@ -84,11 +84,11 @@ class TestCapabilitiesConsistency:
 
     def test_platform_get_capabilities_matches_resolved_backend(self):
         """platform.get_capabilities() 返回当前解析后端的声明。"""
-        from tiny_gui.platform import get_capabilities, get_platform_backend
+        from lyncui.platform import get_capabilities, get_platform_backend
 
         backend = get_platform_backend()
         if backend == "headless":
-            from tiny_gui.platform.headless import get_backend_capabilities
+            from lyncui.platform.headless import get_backend_capabilities
         else:
-            from tiny_gui.platform.windows import get_backend_capabilities
+            from lyncui.platform.windows import get_backend_capabilities
         assert get_capabilities() == get_backend_capabilities()

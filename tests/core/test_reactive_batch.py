@@ -5,9 +5,9 @@
 
 import threading
 
-from tiny_gui import create_effect, create_memo, create_signal
-from tiny_gui.core import is_reactive
-from tiny_gui.core.reactive import batch, untrack
+from lyncui import create_effect, create_memo, create_signal
+from lyncui.core import is_reactive
+from lyncui.core.reactive import batch, untrack
 
 # ============================================================
 # batch 批量更新
@@ -483,7 +483,7 @@ def test_effect_execution_order():
 
 def test_store_write_during_effect_deferred():
     """effect 内写 store（内部 batch 路径）不得同步重入通知循环"""
-    from tiny_gui import create_store
+    from lyncui import create_store
 
     store, _set_store = create_store({"n": 0})
     s, set_s = create_signal(0)

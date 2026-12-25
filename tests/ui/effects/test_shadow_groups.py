@@ -13,10 +13,10 @@ from typing import List, Tuple
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui.core import BoxConstraints, Component
-from tiny_gui.ui.effects import Shadow
+from lyncui.core import Color
+from lyncui.theme import theme_manager
+from lyncui.ui.core import BoxConstraints, Component
+from lyncui.ui.effects import Shadow
 
 
 class _MockChild(Component):

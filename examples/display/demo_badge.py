@@ -5,8 +5,8 @@ Badge 徽标组件完整功能演示
 展示数字徽标、小红点、自定义颜色等效果
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import Badge, Button, Column, ListView, Row, SizedBox, Text, Window
+from lyncui.core import Color
+from lyncui.ui import Badge, Button, Column, ListView, Row, SizedBox, Text, Window
 
 
 def create_demo_window():

@@ -5,8 +5,8 @@
 - 无模块级单例。
 """
 
-from tiny_gui.ui import Container, Window
-from tiny_gui.ui.services import OverlayService
+from lyncui.ui import Container, Window
+from lyncui.ui.services import OverlayService
 
 
 class _FakeService(OverlayService):
@@ -79,7 +79,7 @@ class TestWindowServicesContainer:
     def test_no_module_level_singleton(self):
         import types
 
-        import tiny_gui.ui.services as services_pkg
+        import lyncui.ui.services as services_pkg
 
         # 子模块允许存在（services.message 等），但不得有模块级服务实例
         assert not hasattr(services_pkg, "default_service")
@@ -136,7 +136,7 @@ class TestOwnerDefault:
         assert panel.logical_parent is win
 
     def test_explicit_owner_used(self, headless_runner):
-        from tiny_gui.ui import Column, Text
+        from lyncui.ui import Column, Text
 
         page = Column(children=[Text("page")])
         win, runner = _make_window(headless_runner, page)

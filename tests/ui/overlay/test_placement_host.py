@@ -10,9 +10,9 @@
 - ``resolved_side`` / ``on_overlay_side_resolved`` 对每个面板分别生效。
 """
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Container, ListView, Padding, Window
-from tiny_gui.ui.overlay import OverlayPlacement, OverlaySide
+from lyncui.core.events import EventType
+from lyncui.ui import Container, ListView, Padding, Window
+from lyncui.ui.overlay import OverlayPlacement, OverlaySide
 
 
 class _Probe(Container):

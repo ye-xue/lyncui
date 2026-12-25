@@ -7,11 +7,11 @@
 
 import pytest
 
-from tiny_gui.ui import Text, Window
-from tiny_gui.ui.services.dialog import ModalService
-from tiny_gui.ui.services.loading import LoadingService
-from tiny_gui.ui.services.message import MessageService
-from tiny_gui.ui.services.notification import NotificationService
+from lyncui.ui import Text, Window
+from lyncui.ui.services.dialog import ModalService
+from lyncui.ui.services.loading import LoadingService
+from lyncui.ui.services.message import MessageService
+from lyncui.ui.services.notification import NotificationService
 
 
 def _make_window(headless_runner):

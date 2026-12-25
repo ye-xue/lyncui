@@ -10,8 +10,8 @@
 
 import pytest
 
+from lyncui.ui import Alert, BoxConstraints, Notification, NotificationItem, Window
 from tests.ui._focus_ring_helpers import ring_calls, ring_visual_rect
-from tiny_gui.ui import Alert, BoxConstraints, Notification, NotificationItem, Window
 
 _ENTER = 13
 _SPACE = 32
@@ -266,7 +266,7 @@ def test_notification_close_paints_focus_ring_only_when_focused(headless_runner)
 
 
 def test_notification_close_hit_expands_without_layout_change(headless_runner):
-    from tiny_gui.ui._metrics import notification_metrics
+    from lyncui.ui._metrics import notification_metrics
 
     window, runner, view, item = _mount_notification(headless_runner)
     metrics = notification_metrics()
@@ -291,7 +291,7 @@ def test_notification_close_hit_expands_without_layout_change(headless_runner):
 
 
 def test_notification_close_far_point_is_not_hit(headless_runner):
-    from tiny_gui.ui._metrics import notification_metrics
+    from lyncui.ui._metrics import notification_metrics
 
     window, runner, view, item = _mount_notification(headless_runner)
     metrics = notification_metrics()

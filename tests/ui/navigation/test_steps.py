@@ -1,8 +1,8 @@
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Steps
-from tiny_gui.ui.enums import StepsOrientation
-from tiny_gui.ui.navigation.steps import StepItem
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Steps
+from lyncui.ui.enums import StepsOrientation
+from lyncui.ui.navigation.steps import StepItem
 
 
 class TestStepItem:
@@ -84,7 +84,7 @@ class TestStepsHeightReservation:
     """回归：带描述的水平 Steps 必须为标题 + 描述预留足够高度（内容不被裁切）。"""
 
     def test_description_fits_inside_layout_height(self):
-        from tiny_gui.ui._metrics import steps_metrics
+        from lyncui.ui._metrics import steps_metrics
 
         steps = Steps(
             items=[

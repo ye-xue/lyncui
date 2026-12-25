@@ -2,15 +2,15 @@
 
 import pytest
 
-from tiny_gui import (
+from lyncui import (
     Component,
     create_effect,
     create_memo,
     create_signal,
     on,
 )
-from tiny_gui.core import batch
-from tiny_gui.ui.display.text import Text
+from lyncui.core import batch
+from lyncui.ui.display.text import Text
 
 
 def test_on_immediate_first_run():

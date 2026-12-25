@@ -2,9 +2,9 @@
 测试 Spin 子组件功能
 """
 
-from tiny_gui.ui import Column, Window
-from tiny_gui.ui.display.button import Button
-from tiny_gui.ui.feedback.loading import Spin
+from lyncui.ui import Column, Window
+from lyncui.ui.display.button import Button
+from lyncui.ui.feedback.loading import Spin
 
 
 def test_spinner_without_child():

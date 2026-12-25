@@ -1,8 +1,8 @@
 """测试 SimpleLoading 和 DotLoading 轻量加载指示器"""
 
-from tiny_gui.core import Color
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui.feedback.simple_loading import DotLoading, SimpleLoading
+from lyncui.core import Color
+from lyncui.theme import theme_manager
+from lyncui.ui.feedback.simple_loading import DotLoading, SimpleLoading
 
 
 class TestSimpleLoading:

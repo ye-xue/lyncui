@@ -15,7 +15,7 @@ import sys
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessWindow
+from lyncui.platform.headless import HeadlessWindow
 
 
 class _Root:
@@ -84,7 +84,7 @@ class TestWindowsFrameContract:
     """WM_TIMER 回退路径的帧契约（不创建真实窗口）。"""
 
     def _window(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         invalidated = []
         monkeypatch.setattr(

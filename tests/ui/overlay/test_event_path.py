@@ -8,8 +8,8 @@
 - 嵌套宿主：内层浮层事件冒泡到内层声明者，局部坐标按当前 target 换算。
 """
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import (
+from lyncui.core.events import EventType
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Column,
@@ -21,7 +21,7 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.overlay import OverlayHost
+from lyncui.ui.overlay import OverlayHost
 
 
 class _Probe(Component):

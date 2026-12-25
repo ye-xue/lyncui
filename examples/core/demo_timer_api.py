@@ -4,7 +4,7 @@
 展示如何使用 set_timer 和 set_interval
 """
 
-from tiny_gui import Button, Column, Text, Window
+from lyncui import Button, Column, Text, Window
 
 
 class TimerDemoComponent(Column):

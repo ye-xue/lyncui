@@ -12,7 +12,7 @@
 """
 
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     BoxConstraints,
     Center,
     Column,
@@ -23,7 +23,7 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.core import Component
+from lyncui.ui.core import Component
 
 # ==================== BoxConstraints ====================
 
@@ -250,7 +250,7 @@ class TestContainer:
         assert cont.height == 100
 
     def test_container_renders_background(self, headless_runner):
-        from tiny_gui.core import Color
+        from lyncui.core import Color
 
         cont = Container(width=200, height=100, color=Color(255, 0, 0), child=Text("hi"))
         win = Window(title="T", width=400, height=300, child=cont)

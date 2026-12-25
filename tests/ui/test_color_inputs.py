@@ -11,9 +11,9 @@ from typing import Any, Callable, Optional
 
 import pytest
 
-from tiny_gui import create_signal
-from tiny_gui.core import Color
-from tiny_gui.ui import (
+from lyncui import create_signal
+from lyncui.core import Color
+from lyncui.ui import (
     Alert,
     Avatar,
     Badge,
@@ -46,8 +46,8 @@ from tiny_gui.ui import (
     TimelineItem,
     Tooltip,
 )
-from tiny_gui.ui.effects import Background, Border, Disabled, Shadow
-from tiny_gui.ui.feedback import Console, ConsoleLine
+from lyncui.ui.effects import Background, Border, Disabled, Shadow
+from lyncui.ui.feedback import Console, ConsoleLine
 
 _HEX = "#FF5500"
 _RGB = "rgb(255, 85, 0)"

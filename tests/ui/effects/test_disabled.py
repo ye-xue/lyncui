@@ -1,9 +1,9 @@
 """测试 Disabled 禁用包装组件"""
 
-from tiny_gui import create_signal
-from tiny_gui.ui import Button, Column, Text
-from tiny_gui.ui.core import BoxConstraints
-from tiny_gui.ui.effects import Disabled
+from lyncui import create_signal
+from lyncui.ui import Button, Column, Text
+from lyncui.ui.core import BoxConstraints
+from lyncui.ui.effects import Disabled
 
 
 class TestDisabledBasic:
@@ -201,7 +201,7 @@ class TestDisabledOverlay:
 
     def test_mask_uses_bg_disabled_token(self):
         """遮罩颜色使用 bg_disabled 令牌"""
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         bg_disabled = theme_manager.current_theme.fill_quaternary
         assert bg_disabled is not None

@@ -6,17 +6,17 @@
 
 from unittest.mock import MagicMock
 
-from tiny_gui.core.graphics import Rect
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Component, Window
-from tiny_gui.ui._focus_ring import (
+from lyncui.core.graphics import Rect
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Component, Window
+from lyncui.ui._focus_ring import (
     FOCUS_RING_ALPHA,
     FOCUS_RING_SPREAD,
     FocusableMixin,
     focus_ring_bounds,
     paint_focus_ring,
 )
-from tiny_gui.ui._hit_area import HIT_MIN_SIZE, contains_hit, expand_hit_rect, hit_slack
+from lyncui.ui._hit_area import HIT_MIN_SIZE, contains_hit, expand_hit_rect, hit_slack
 
 # ==================== 焦点环 ====================
 

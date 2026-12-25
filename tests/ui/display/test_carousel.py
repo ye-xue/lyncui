@@ -2,7 +2,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.ui import BoxConstraints, Carousel, Text
+from lyncui.ui import BoxConstraints, Carousel, Text
 
 
 class _MockRoot:

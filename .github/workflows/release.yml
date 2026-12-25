@@ -23,8 +23,8 @@ jobs:
 
       - name: Verify built artifacts match tag
         run: |
-          wheel="dist/tiny_gui-${GITHUB_REF_NAME#v}-py3-none-any.whl"
-          sdist="dist/tiny_gui-${GITHUB_REF_NAME#v}.tar.gz"
+          wheel="dist/lyncui-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+          sdist="dist/lyncui-${GITHUB_REF_NAME#v}.tar.gz"
           for artifact in "$wheel" "$sdist"; do
             if [ ! -f "$artifact" ]; then
               echo "::error::Tag ${GITHUB_REF_NAME} does not match built artifact ${artifact}"

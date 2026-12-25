@@ -10,9 +10,9 @@ ContextMenu 右键菜单演示
 4. 交互关闭 - 点击外部 / 滚轮 / Esc 关闭，↑ ↓ + Enter 键盘选择
 """
 
-from tiny_gui import create_memo, create_signal
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui import create_memo, create_signal
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     Button,
     Column,
     Container,

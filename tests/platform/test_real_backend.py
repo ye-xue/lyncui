@@ -11,7 +11,7 @@
 
 运行方式（CI 默认跳过）::
 
-    $env:TINY_GUI_REAL_WINDOW_TESTS = "1"
+    $env:LYNCUI_REAL_WINDOW_TESTS = "1"
     .venv\\Scripts\\python -m pytest tests/platform/test_real_backend.py -q
 
 或使用 ``pytest --windows-gui``。测试不使用 ``time.sleep`` 同步：事件通过
@@ -40,8 +40,8 @@ def _paint(ui):
 @pytest.fixture
 def real_ui_window():
     """创建真实 HWND + UI Window；不可用环境（服务会话/无桌面）跳过。"""
-    from tiny_gui.platform.windows import WindowsWindow
-    from tiny_gui.ui import Text, Window
+    from lyncui.platform.windows import WindowsWindow
+    from lyncui.ui import Text, Window
 
     ui = None
     pw = None
@@ -70,7 +70,7 @@ def real_ui_window():
 
 class TestRealWindowLifecycle:
     def test_create_paint_resize_minimize_restore_close(self, real_ui_window):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         ui, pw = real_ui_window
         hwnd = ui.hwnd
@@ -110,8 +110,8 @@ class TestRealWindowLifecycle:
             assert hwnd not in compositions
 
     def test_recreate_after_close(self, real_ui_window):
-        from tiny_gui.platform.windows import WindowsWindow
-        from tiny_gui.ui import Text, Window
+        from lyncui.platform.windows import WindowsWindow
+        from lyncui.ui import Text, Window
 
         ui, _pw = real_ui_window
         first_hwnd = ui.hwnd
@@ -133,7 +133,7 @@ class TestRealWindowLifecycle:
 
 class TestRealDpiSwitch:
     def test_wm_dpichanged_updates_state_and_layout(self, real_ui_window, monkeypatch):
-        from tiny_gui.platform.windows.window import WM_DPICHANGED
+        from lyncui.platform.windows.window import WM_DPICHANGED
 
         ui, pw = real_ui_window
         _paint(ui)
@@ -175,9 +175,9 @@ class TestRealDpiSwitch:
 
 class TestRealLayeredRendering:
     def test_dirty_overlay_repaints_only_its_layer(self, real_ui_window, monkeypatch):
-        from tiny_gui.core import Color
-        from tiny_gui.platform.rendering import BASE_LAYER
-        from tiny_gui.ui import Container
+        from lyncui.core import Color
+        from lyncui.platform.rendering import BASE_LAYER
+        from lyncui.ui import Container
 
         ui, _pw = real_ui_window
         renderer = ui.renderer
@@ -229,9 +229,9 @@ class TestRealLayeredRendering:
         assert comp.layer_order == [BASE_LAYER]
 
     def test_device_lost_injection_recovers_next_frame(self, real_ui_window, monkeypatch):
-        from tiny_gui.platform.rendering import BASE_LAYER
-        from tiny_gui.platform.windows import d2d_renderer as d2d
-        from tiny_gui.platform.windows import dcomp_renderer as dcm
+        from lyncui.platform.rendering import BASE_LAYER
+        from lyncui.platform.windows import d2d_renderer as d2d
+        from lyncui.platform.windows import dcomp_renderer as dcm
 
         ui, _pw = real_ui_window
         renderer = ui.renderer
@@ -270,10 +270,10 @@ class TestRealLayeredRendering:
 
 class TestRealResourceLifecycle:
     def test_close_releases_window_route_and_factory_reference(self):
-        from tiny_gui.platform.windows import WindowsWindow
-        from tiny_gui.platform.windows import d2d_renderer as d2d
-        from tiny_gui.platform.windows import window as win_mod
-        from tiny_gui.ui import Text, Window
+        from lyncui.platform.windows import WindowsWindow
+        from lyncui.platform.windows import d2d_renderer as d2d
+        from lyncui.platform.windows import window as win_mod
+        from lyncui.ui import Text, Window
 
         baseline_refs = d2d._d2d_factory_refcount
         manager = win_mod._get_window_manager()

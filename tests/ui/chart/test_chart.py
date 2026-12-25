@@ -8,9 +8,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.core.events import EventType, MouseInputEvent
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.core.events import EventType, MouseInputEvent
+from lyncui.ui import (
     CHART_BAR,
     CHART_BUBBLE,
     CHART_DOUGHNUT,
@@ -23,7 +23,7 @@ from tiny_gui.ui import (
     Chart,
     ChartType,
 )
-from tiny_gui.ui._metrics import chart_metrics
+from lyncui.ui._metrics import chart_metrics
 
 # ==================== 1. type — 8 种图表类型 ====================
 
@@ -414,7 +414,7 @@ class TestInnerRadiusRatio:
 
 class TestGridColor:
     def test_default(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         assert Chart().effective_grid_color == theme_manager.current_theme.border_secondary
 
@@ -633,24 +633,24 @@ class TestStacked:
 
 class TestIndexAxis:
     def test_default(self):
-        from tiny_gui.ui import ChartIndexAxis
+        from lyncui.ui import ChartIndexAxis
 
         assert Chart().index_axis is ChartIndexAxis.X
 
     def test_y(self):
-        from tiny_gui.ui import ChartIndexAxis
+        from lyncui.ui import ChartIndexAxis
 
         assert Chart(index_axis="y").index_axis is ChartIndexAxis.Y
 
     def test_setter(self):
-        from tiny_gui.ui import ChartIndexAxis
+        from lyncui.ui import ChartIndexAxis
 
         c = Chart()
         c.index_axis = "y"
         assert c.index_axis is ChartIndexAxis.Y
 
     def test_back_to_x(self):
-        from tiny_gui.ui import ChartIndexAxis
+        from lyncui.ui import ChartIndexAxis
 
         c = Chart(index_axis="y")
         c.index_axis = "x"
@@ -1235,7 +1235,7 @@ class TestEdgeCases:
 class TestChartThemeSwitch:
     def test_default_colors_follow_theme(self):
         """默认配色是构建时快照：切主题后必须重新派生"""
-        from tiny_gui.theme import SeedTokens, Theme, theme_manager
+        from lyncui.theme import SeedTokens, Theme, theme_manager
 
         c = Chart(data=[1, 2, 3])
         c.mount()
@@ -1251,7 +1251,7 @@ class TestChartThemeSwitch:
 
     def test_mount_after_theme_switch_derives_new_colors(self):
         """构造后切主题再挂载：on_mount 补算默认配色（T4.4）。"""
-        from tiny_gui.theme import SeedTokens, Theme, theme_manager
+        from lyncui.theme import SeedTokens, Theme, theme_manager
 
         c = Chart(data=[1, 2, 3])
         original = theme_manager.current_theme.name
@@ -1267,7 +1267,7 @@ class TestChartThemeSwitch:
 
     def test_explicit_colors_survive_theme_switch(self):
         """用户显式传入的配色不随主题切换被重置"""
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         custom = [Color.from_hex("#123456")]
         c = Chart(data=[1, 2, 3], colors=custom)

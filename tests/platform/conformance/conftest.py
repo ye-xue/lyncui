@@ -9,7 +9,7 @@ def _d2d_available() -> bool:
     if sys.platform != "win32":
         return False
     try:
-        from tiny_gui.platform.windows.d2d_renderer import DIRECT2D_AVAILABLE
+        from lyncui.platform.windows.d2d_renderer import DIRECT2D_AVAILABLE
 
         return bool(DIRECT2D_AVAILABLE)
     except Exception:
@@ -30,18 +30,18 @@ def backend(request):
 @pytest.fixture
 def renderer(backend):
     if backend == "headless":
-        from tiny_gui.platform.headless import HeadlessRenderer
+        from lyncui.platform.headless import HeadlessRenderer
 
         yield HeadlessRenderer()
         return
 
     if backend == "headless_layered":
-        from tiny_gui.platform.headless import HeadlessLayeredRenderer
+        from lyncui.platform.headless import HeadlessLayeredRenderer
 
         yield HeadlessLayeredRenderer()
         return
 
-    from tiny_gui.platform.windows.d2d_renderer import D2DRenderer
+    from lyncui.platform.windows.d2d_renderer import D2DRenderer
 
     r = D2DRenderer()
     yield r
@@ -52,11 +52,11 @@ def renderer(backend):
 def context(backend, renderer):
     """依赖 renderer：确保 D2D 的工厂级资源（D2D/DWrite/WIC）已初始化。"""
     if backend in ("headless", "headless_layered"):
-        from tiny_gui.platform.headless import HeadlessGraphicsContext
+        from lyncui.platform.headless import HeadlessGraphicsContext
 
         return HeadlessGraphicsContext(dpi_scale=renderer.dpi_scale)
 
-    from tiny_gui.platform.windows.d2d_renderer import D2DGraphicsContext
+    from lyncui.platform.windows.d2d_renderer import D2DGraphicsContext
 
     return D2DGraphicsContext(None)
 
@@ -73,12 +73,12 @@ def system_backend(request):
 def system(system_backend):
     """ISystem 一致性矩阵 fixture（构造 WindowsSystem 无需 D2D）。"""
     if system_backend == "headless":
-        from tiny_gui.platform.headless import HeadlessSystem
+        from lyncui.platform.headless import HeadlessSystem
 
         yield HeadlessSystem()
         return
 
-    from tiny_gui.platform.windows.system import WindowsSystem
+    from lyncui.platform.windows.system import WindowsSystem
 
     s = WindowsSystem()
     yield s

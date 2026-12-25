@@ -2,7 +2,7 @@
 
 import pytest
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Column,
@@ -15,8 +15,8 @@ from tiny_gui.ui import (
     Tag,
     Text,
 )
-from tiny_gui.ui.enums import DividerOrientation
-from tiny_gui.ui.layouts.scrollbar import Scrollbar
+from lyncui.ui.enums import DividerOrientation
+from lyncui.ui.layouts.scrollbar import Scrollbar
 
 
 def _make_components():

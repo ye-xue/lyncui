@@ -18,7 +18,7 @@ signal 的 owner 集合。
 
 from typing import Callable, List, Optional, Tuple
 
-from tiny_gui.ui import Component, Text
+from lyncui.ui import Component, Text
 
 __all__ = [
     "LifecycleProbe",

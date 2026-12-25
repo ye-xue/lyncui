@@ -19,8 +19,8 @@ Tooltip 与 Popover 共享同一套锚定浮层放置协议：四方向 + 自动
   7. 应用场景 - 帮助 / 操作确认
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.ui import (
     Button,
     Center,
     Column,
@@ -34,7 +34,7 @@ from tiny_gui.ui import (
     Tooltip,
     Window,
 )
-from tiny_gui.ui.enums import OverlaySide, TriggerMode
+from lyncui.ui.enums import OverlaySide, TriggerMode
 
 
 def create_demo_window():

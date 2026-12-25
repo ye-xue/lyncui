@@ -5,8 +5,8 @@ Upload 文件上传演示
 点击 / 拖拽选择文件，类型与大小限制，模拟上传进度与状态
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui import Button, Column, ListView, SizedBox, Text, Upload, Window
+from lyncui import create_signal
+from lyncui.ui import Button, Column, ListView, SizedBox, Text, Upload, Window
 
 
 def create_demo_window():

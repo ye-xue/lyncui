@@ -2,14 +2,14 @@
 
 import pytest
 
-from tiny_gui.core import create_signal
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.platform.window import CursorType
-from tiny_gui.ui import BoxConstraints, Splitter, SplitterPanel, Text
-from tiny_gui.ui._metrics import splitter_metrics
-from tiny_gui.ui.enums import SplitterOrientation
-from tiny_gui.ui.layouts.splitter import _chevron_points
+from lyncui.core import create_signal
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.platform.window import CursorType
+from lyncui.ui import BoxConstraints, Splitter, SplitterPanel, Text
+from lyncui.ui._metrics import splitter_metrics
+from lyncui.ui.enums import SplitterOrientation
+from lyncui.ui.layouts.splitter import _chevron_points
 
 
 def _layout(splitter: Splitter, width: float = 500, height: float = 300):

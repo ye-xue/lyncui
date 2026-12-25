@@ -4,8 +4,8 @@ from datetime import date
 
 import pytest
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Calendar, Window
+from lyncui.core.events import EventType
+from lyncui.ui import Calendar, Window
 
 
 def _cell_center(calendar: Calendar, target: date):
@@ -21,7 +21,7 @@ def _button_center(button):
 
 
 def test_calendar_exports():
-    from tiny_gui.ui import form
+    from lyncui.ui import form
 
     assert form.Calendar is Calendar
 
@@ -89,7 +89,7 @@ def test_min_max_setters_refresh_styles(headless_runner):
 
 
 def test_theme_switch_keeps_calendar_usable(headless_runner):
-    from tiny_gui.theme import theme_manager
+    from lyncui.theme import theme_manager
 
     calendar = Calendar(value=date(2024, 6, 15))
     window = Window(title="T", width=400, height=400, child=calendar)

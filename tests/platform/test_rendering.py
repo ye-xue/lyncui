@@ -1,7 +1,7 @@
 """测试渲染系统抽象接口"""
 
-from tiny_gui.core import DEFAULT_FALLBACK_FAMILIES, Color, Font, Rect
-from tiny_gui.platform.rendering import IGraphicsContext
+from lyncui.core import DEFAULT_FALLBACK_FAMILIES, Color, Font, Rect
+from lyncui.platform.rendering import IGraphicsContext
 
 # ==================== Rect ====================
 
@@ -302,8 +302,8 @@ def test_color_init_rejects_unsupported_text():
 
 
 def test_color_toplevel_export():
-    """Color 从 tiny_gui 顶层导出，且与 core.Color 为同一类"""
-    from tiny_gui import Color as TopLevelColor
+    """Color 从 lyncui 顶层导出，且与 core.Color 为同一类"""
+    from lyncui import Color as TopLevelColor
 
     assert TopLevelColor is Color
 
@@ -381,7 +381,7 @@ def test_font_is_final():
 def test_irenderer_has_no_create_context():
     """create_context 已从接口移除：D2D 无法脱离窗口提供真实上下文，
     独立上下文统一走 create_measure_context。"""
-    from tiny_gui.platform.rendering import IRenderer
+    from lyncui.platform.rendering import IRenderer
 
     assert not hasattr(IRenderer, "create_context")
 
@@ -390,14 +390,14 @@ def test_path_is_abstract():
     """Path 已改为 ABC，不能直接实例化。"""
     import pytest
 
-    from tiny_gui.platform.rendering import Path
+    from lyncui.platform.rendering import Path
 
     with pytest.raises(TypeError):
         Path()
 
 
 def test_path_declares_full_abstract_surface():
-    from tiny_gui.platform.rendering import Path
+    from lyncui.platform.rendering import Path
 
     assert Path.__abstractmethods__ == {
         "move_to",

@@ -16,9 +16,9 @@ from collections import Counter
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui._token_meta import TOKEN_META
+from lyncui.core import Color
+from lyncui.theme import theme_manager
+from lyncui.ui._token_meta import TOKEN_META
 
 from .antd_component_token_map import ANTD_VERSION, COMPONENT_TOKEN_MAP, STATUSES
 from .antd_component_tokens_668 import (

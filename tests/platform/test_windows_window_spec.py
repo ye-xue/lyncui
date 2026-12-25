@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tiny_gui.platform.window import WindowSpec
+from lyncui.platform.window import WindowSpec
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32",
@@ -14,7 +14,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_initial_window_styles_matrix():
-    from tiny_gui.platform.windows import window as win_mod
+    from lyncui.platform.windows import window as win_mod
 
     for title_bar in (True, False):
         for frame in (True, False):
@@ -25,8 +25,8 @@ def test_initial_window_styles_matrix():
 
 
 def test_windows_window_creation_applies_spec_at_create_window(monkeypatch):
-    from tiny_gui.platform.windows import window as win_mod
-    from tiny_gui.platform.windows.threading_support import current_thread_id
+    from lyncui.platform.windows import window as win_mod
+    from lyncui.platform.windows.threading_support import current_thread_id
 
     create_call = {}
     chrome_calls = []
@@ -131,7 +131,7 @@ def test_windows_window_creation_applies_spec_at_create_window(monkeypatch):
 
 def test_windows_window_creation_uses_client_area_and_scale_factor(monkeypatch):
     """WindowSpec 宽高是逻辑客户区：创建期扩展非客户区并叠加自定义缩放。"""
-    from tiny_gui.platform.windows import window as win_mod
+    from lyncui.platform.windows import window as win_mod
 
     create_call = {}
 
@@ -208,8 +208,8 @@ def test_windows_window_creation_uses_client_area_and_scale_factor(monkeypatch):
 
 
 def test_show_after_first_paint_paints_before_show(monkeypatch):
-    from tiny_gui.platform.windows import window as win_mod
-    from tiny_gui.platform.windows.threading_support import current_thread_id
+    from lyncui.platform.windows import window as win_mod
+    from lyncui.platform.windows.threading_support import current_thread_id
 
     events = []
 
@@ -236,8 +236,8 @@ def test_show_after_first_paint_paints_before_show(monkeypatch):
 
 
 def test_show_after_first_paint_without_root_just_shows(monkeypatch):
-    from tiny_gui.platform.windows import window as win_mod
-    from tiny_gui.platform.windows.threading_support import current_thread_id
+    from lyncui.platform.windows import window as win_mod
+    from lyncui.platform.windows.threading_support import current_thread_id
 
     events = []
     window = object.__new__(win_mod.WindowsWindow)

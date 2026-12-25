@@ -1,8 +1,8 @@
 """Window.open() 创建期 WindowSpec 与首帧后显示路径测试。"""
 
-from tiny_gui import App, Text
-from tiny_gui.platform.headless import HeadlessMessageLoop
-from tiny_gui.platform.window import WindowSpec
+from lyncui import App, Text
+from lyncui.platform.headless import HeadlessMessageLoop
+from lyncui.platform.window import WindowSpec
 
 
 class _CountingRenderer:
@@ -71,7 +71,7 @@ class _RecordingPlatformWindowWithoutDeferredShow(_RecordingPlatformWindow):
 
 
 def _open_window_with_fake(monkeypatch, platform_cls, **window_kwargs):
-    import tiny_gui.ui.window.window as window_mod
+    import lyncui.ui.window.window as window_mod
 
     platform_cls.instances = []
     renderer = _CountingRenderer()
@@ -137,7 +137,7 @@ def test_open_falls_back_to_show_when_platform_lacks_first_frame_show(monkeypatc
 
 def test_open_passes_custom_scale_factor_in_spec(monkeypatch):
     """open() 创建平台窗口时把自定义 scale_factor 传给 WindowSpec。"""
-    import tiny_gui.ui.window.window as window_mod
+    import lyncui.ui.window.window as window_mod
 
     _RecordingPlatformWindow.instances = []
     renderer = _CountingRenderer()

@@ -22,10 +22,10 @@ from typing import Any, Dict, Optional
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Chart,
     Drawer,
@@ -53,24 +53,24 @@ from tiny_gui.ui import (
     TreeNode,
     Upload,
 )
-from tiny_gui.ui._component_overrides import validate_component_overrides
-from tiny_gui.ui._component_tokens import COLOR_SCHEMAS, prepare_component_colors
-from tiny_gui.ui._metrics import (
+from lyncui.ui._component_overrides import validate_component_overrides
+from lyncui.ui._component_tokens import COLOR_SCHEMAS, prepare_component_colors
+from lyncui.ui._metrics import (
     _SCHEMA_KEYS,
     COMPONENT_METRICS_SCHEMAS,
     resolve_component_tokens,
 )
-from tiny_gui.ui._token_meta import (
+from lyncui.ui._token_meta import (
     TOKEN_META,
     TokenMeta,
     internal_token_keys,
     public_token_keys,
     token_meta,
 )
-from tiny_gui.ui.enums import ComponentSize
+from lyncui.ui.enums import ComponentSize
 
 MEDIUM = ComponentSize.MEDIUM
-_UI_ROOT = Path(__file__).resolve().parents[2] / "src" / "tiny_gui" / "ui"
+_UI_ROOT = Path(__file__).resolve().parents[2] / "src" / "lyncui" / "ui"
 _OVERRIDE_COLOR = "#123456"
 _OVERRIDE_SIZE = 987
 _seq = itertools.count()

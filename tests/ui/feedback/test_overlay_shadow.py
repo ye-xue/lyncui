@@ -10,9 +10,9 @@
 - 本任务字重收口：popover 标题 / Menu 激活项 / 菜单面板激活项 == 600。
 """
 
-from tiny_gui.core import Color, Rect
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Color, Rect
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     Button,
     Cascader,
     Drawer,
@@ -25,8 +25,8 @@ from tiny_gui.ui import (
     Tooltip,
     Window,
 )
-from tiny_gui.ui.enums import MenuMode
-from tiny_gui.ui.feedback._shadow import (
+from lyncui.ui.enums import MenuMode
+from lyncui.ui.feedback._shadow import (
     _LAYERS,
     paint_elevated_shadow,
     paint_shadow_group,

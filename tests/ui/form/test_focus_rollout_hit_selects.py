@@ -8,14 +8,14 @@ Space 切换勾选；左右穿梭按钮命中 ≥24；组件级 disabled 只禁�
 测试点击点取视觉矩形外 3–5px，落在命中区内但仍远离视觉矩形。
 """
 
+from lyncui.platform.window import CursorType
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Cascader, Padding, Transfer, TreeSelect, Window
+from lyncui.ui._component_tokens import surface_colors
+from lyncui.ui._hit_area import HIT_MIN_SIZE
+from lyncui.ui.display.tree import TreeNode
+from lyncui.ui.form.transfer import TransferItem
 from tests.ui._focus_ring_helpers import ring_calls
-from tiny_gui.platform.window import CursorType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Cascader, Padding, Transfer, TreeSelect, Window
-from tiny_gui.ui._component_tokens import surface_colors
-from tiny_gui.ui._hit_area import HIT_MIN_SIZE
-from tiny_gui.ui.display.tree import TreeNode
-from tiny_gui.ui.form.transfer import TransferItem
 
 _SPACE = 32
 _LEFT = 37

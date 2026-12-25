@@ -5,8 +5,8 @@ Tag 标签组件完整功能演示
 展示预设颜色、外观变体、尺寸、可关闭与组合场景
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import CheckableTag, Column, ComponentSize, ListView, Row, SizedBox, Tag, Text, Window
+from lyncui.core import Color
+from lyncui.ui import CheckableTag, Column, ComponentSize, ListView, Row, SizedBox, Tag, Text, Window
 
 
 def create_demo_window():

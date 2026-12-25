@@ -9,9 +9,9 @@
 不依赖任何二进制测试素材。
 """
 
+from lyncui.platform.headless import HeadlessRenderer
+from lyncui.ui import Image, Window
 from tests._image_data import make_bmp, make_gif, make_jpeg_header, make_png
-from tiny_gui.platform.headless import HeadlessRenderer
-from tiny_gui.ui import Image, Window
 
 
 class TestHeadlessMeasureImage:

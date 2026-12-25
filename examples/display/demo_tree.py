@@ -7,7 +7,7 @@ Tree 树形控件组件完整功能演示
 
 import asyncio
 
-from tiny_gui.ui import Column, Container, ListView, SizedBox, Text, Tree, TreeNode, Window
+from lyncui.ui import Column, Container, ListView, SizedBox, Text, Tree, TreeNode, Window
 
 
 def N(title, children=None, disabled=False):

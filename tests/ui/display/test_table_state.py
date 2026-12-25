@@ -20,11 +20,11 @@
 
 from typing import List, Tuple
 
-from tiny_gui.core.events import EventType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Button, SizedBox, Window
-from tiny_gui.ui._metrics import empty_metrics
-from tiny_gui.ui.display.virtual_table import Table, TableColumn
+from lyncui.core.events import EventType
+from lyncui.theme import theme_manager
+from lyncui.ui import Button, SizedBox, Window
+from lyncui.ui._metrics import empty_metrics
+from lyncui.ui.display.virtual_table import Table, TableColumn
 
 
 def _columns() -> List[TableColumn]:

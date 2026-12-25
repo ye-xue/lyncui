@@ -15,11 +15,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.ui import Text
-from tiny_gui.ui._presence import Presence
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
-from tiny_gui.ui.overlay._motion import VISIBLE_POSE, OverlayPose
+from lyncui.core.animation import AnimationFrame
+from lyncui.ui import Text
+from lyncui.ui._presence import Presence
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.ui.overlay._motion import VISIBLE_POSE, OverlayPose
 
 
 class _MockRoot:

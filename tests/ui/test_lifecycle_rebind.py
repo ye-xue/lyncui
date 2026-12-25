@@ -7,8 +7,8 @@
 - 卸载期间切换为新的响应式值：使用新 getter
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui import Column, Text, Window
+from lyncui import create_signal
+from lyncui.ui import Column, Text, Window
 
 
 class TestBindingRebuild:

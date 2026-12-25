@@ -14,8 +14,8 @@ from datetime import date, time
 
 import pytest
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Calendar,
@@ -27,8 +27,8 @@ from tiny_gui.ui import (
     TreeSelect,
     Window,
 )
-from tiny_gui.ui._component_overrides import validate_component_overrides
-from tiny_gui.ui._metrics import (
+from lyncui.ui._component_overrides import validate_component_overrides
+from lyncui.ui._metrics import (
     COMPONENT_METRICS_ALIASES,
     COMPONENT_METRICS_PENDING,
     COMPONENT_METRICS_SCHEMA,

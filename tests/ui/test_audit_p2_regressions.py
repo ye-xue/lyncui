@@ -10,9 +10,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.core.events import KeyEvent
-from tiny_gui.ui import (
+from lyncui.core.animation import AnimationFrame
+from lyncui.core.events import KeyEvent
+from lyncui.ui import (
     Badge,
     BoxConstraints,
     Card,
@@ -44,8 +44,8 @@ from tiny_gui.ui import (
     TreeNode,
     Window,
 )
-from tiny_gui.ui._metrics import card_metrics
-from tiny_gui.ui.enums import ComponentSize, ScrollbarMode
+from lyncui.ui._metrics import card_metrics
+from lyncui.ui.enums import ComponentSize, ScrollbarMode
 
 
 class _Evt:
@@ -76,7 +76,7 @@ def _center(component):
 
 class TestDisabledSemantics:
     def test_table_disabled_ignores_row_click(self):
-        from tiny_gui.ui import Table, TableColumn
+        from lyncui.ui import Table, TableColumn
 
         calls = []
         t = Table(
@@ -111,7 +111,7 @@ class TestDisabledSemantics:
     def test_image_disabled_blocks_preview(self, monkeypatch):
         calls = []
         monkeypatch.setattr(
-            "tiny_gui.ui.display.image._show_image_preview",
+            "lyncui.ui.display.image._show_image_preview",
             lambda *args, **kwargs: calls.append(args),
         )
         img = Image(src="no-such-file.png", preview=True, disabled=True)
@@ -292,12 +292,12 @@ class TestRuntimeProperties:
 
 class TestEnumCleanup:
     def test_dead_enums_removed(self):
-        import tiny_gui.ui as ui
+        import lyncui.ui as ui
 
         assert not hasattr(ui, "CheckState")
         assert not hasattr(ui, "SliderStyle")
 
-        from tiny_gui.ui import Slider
+        from lyncui.ui import Slider
 
         with pytest.raises((TypeError, ValueError)):
             Slider(style="bar")  # type: ignore[call-arg]
@@ -384,7 +384,7 @@ class TestOverlayRegressions:
         assert panel.visible is False, "嵌套宿主采用的浮层必须能收到外点关闭"
 
     def test_animated_overlay_open_in_kwargs(self):
-        from tiny_gui.ui.overlay.component import _AnimatedOverlayBase
+        from lyncui.ui.overlay.component import _AnimatedOverlayBase
 
         class _Animated(_AnimatedOverlayBase):
             pass
@@ -398,8 +398,8 @@ class TestOverlayRegressions:
 
 class TestScrollbarRegressions:
     def test_mode_switch_resets_auto_fade(self):
-        from tiny_gui.ui import Scrollbar
-        from tiny_gui.ui.enums import ScrollbarMode
+        from lyncui.ui import Scrollbar
+        from lyncui.ui.enums import ScrollbarMode
 
         bar = Scrollbar(orientation="vertical", mode="auto")
         bar._opacity = 0.0
@@ -411,8 +411,8 @@ class TestScrollbarRegressions:
         assert bar._is_visible() is True
 
     def test_right_button_does_not_start_drag(self):
-        from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-        from tiny_gui.ui import Scrollbar
+        from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+        from lyncui.ui import Scrollbar
 
         bar = Scrollbar(orientation="vertical", mode="always")
         bar.layout(BoxConstraints.tight(8, 100))
@@ -437,8 +437,8 @@ class TestScrollbarRegressions:
 
 class TestFeedbackRegressions:
     def test_alert_runtime_properties(self):
-        from tiny_gui.ui import Alert, Button
-        from tiny_gui.ui.enums import AlertType
+        from lyncui.ui import Alert, Button
+        from lyncui.ui.enums import AlertType
 
         action = Button(text="重试")
         alert = Alert(title="提示", description="内容", banner=False, action=None)
@@ -453,7 +453,7 @@ class TestFeedbackRegressions:
         assert alert.type is AlertType.SUCCESS
 
     def test_alert_hidden_not_hit(self):
-        from tiny_gui.ui import Alert
+        from lyncui.ui import Alert
 
         alert = Alert(title="提示")
         alert.layout(BoxConstraints.tight(300, 60))
@@ -462,7 +462,7 @@ class TestFeedbackRegressions:
         assert alert.find_component_at(10, 10) is None
 
     def test_skeleton_hidden_not_hit(self):
-        from tiny_gui.ui import Skeleton
+        from lyncui.ui import Skeleton
 
         skeleton = Skeleton(loading=False, child=Text("content"))
         skeleton.layout(BoxConstraints.tight(200, 60))
@@ -470,9 +470,9 @@ class TestFeedbackRegressions:
         assert skeleton.find_component_at(5, 5) is None
 
     def test_console_defaults_to_code_background_and_paints(self):
-        from tiny_gui.core import Color
-        from tiny_gui.theme import theme_manager
-        from tiny_gui.ui import Console
+        from lyncui.core import Color
+        from lyncui.theme import theme_manager
+        from lyncui.ui import Console
 
         console = Console()
         # 与浏览器控制台一致：默认跟随主题容器底色（不再固定 bg_code 深色终端底）
@@ -487,7 +487,7 @@ class TestFeedbackRegressions:
         assert isinstance(first.kwargs.get("fill_color"), Color)
 
     def test_dot_loading_dot_count_rebuilds_arrays(self):
-        from tiny_gui.ui import DotLoading
+        from lyncui.ui import DotLoading
 
         dot = DotLoading(dot_count=3)
         assert len(dot._phases) == 3
@@ -499,7 +499,7 @@ class TestFeedbackRegressions:
             dot.dot_count = 0
 
     def test_spin_delay_defers_overlay(self, headless_runner):
-        from tiny_gui.ui import Button, Spin
+        from lyncui.ui import Button, Spin
 
         spinner = Spin(child=Button(text="提交"), delay=5.0)
         win = Window(title="t", width=200, height=120, child=spinner)
@@ -521,15 +521,15 @@ class TestFeedbackRegressions:
 
 class TestPickerRegressions:
     def test_time_panel_explicit_font_size_survives_theme_change(self):
-        from tiny_gui.ui import TimePanel
+        from lyncui.ui import TimePanel
 
         panel = TimePanel(font_size=20)
         panel._on_theme_changed("_other")
         assert panel._font_size == 20
 
     def test_time_panel_default_font_follows_theme(self):
-        from tiny_gui.ui import TimePanel
-        from tiny_gui.ui._metrics import time_panel_metrics
+        from lyncui.ui import TimePanel
+        from lyncui.ui._metrics import time_panel_metrics
 
         panel = TimePanel()
         panel._on_theme_changed("_other")
@@ -538,7 +538,7 @@ class TestPickerRegressions:
     def test_range_picker_disabled_hides_clear(self):
         import datetime as dt
 
-        from tiny_gui.ui import RangePicker
+        from lyncui.ui import RangePicker
 
         picker = RangePicker(value=(dt.date(2024, 6, 1), dt.date(2024, 6, 5)))
         picker._hovered = True
@@ -547,7 +547,7 @@ class TestPickerRegressions:
         assert picker._trigger.clear_visible() is False
 
     def test_clearing_value_discards_panel_draft(self):
-        from tiny_gui.ui import DatePicker
+        from lyncui.ui import DatePicker
 
         picker = DatePicker(value="2024-06-15", show_time=True, need_confirm=True)
         picker._capture_panel_snapshot()
@@ -564,8 +564,8 @@ class TestPickerRegressions:
 
 class TestSelectRuntimeStyle:
     def test_color_drives_hover_border(self):
-        from tiny_gui.core import Color
-        from tiny_gui.ui import Select
+        from lyncui.core import Color
+        from lyncui.ui import Select
 
         custom = Color.from_hex("#123456")
         select = Select(options=[{"label": "A", "value": "a"}], color=custom)
@@ -574,7 +574,7 @@ class TestSelectRuntimeStyle:
         assert border == custom
 
     def test_font_size_updates_trigger_text(self, headless_runner):
-        from tiny_gui.ui import Select
+        from lyncui.ui import Select
 
         select = Select(options=[{"label": "A", "value": "a"}], value="a", font_size=12)
         win = Window(title="t", width=300, height=120, child=select)
@@ -589,7 +589,7 @@ class TestSelectRuntimeStyle:
             runner.teardown()
 
     def test_item_height_runtime_effective_value(self):
-        from tiny_gui.ui import Select
+        from lyncui.ui import Select
 
         select = Select(options=[{"label": "A", "value": "a"}])
         default = select.effective_item_height
@@ -602,7 +602,7 @@ class TestSelectRuntimeStyle:
 
 class TestChartStacked:
     def test_stacked_value_extents_use_group_sums(self):
-        from tiny_gui.ui import Chart
+        from lyncui.ui import Chart
 
         extents = Chart._stacked_value_extents([[10, 20], [5, 15]])
         assert extents == (0, 35)
@@ -610,7 +610,7 @@ class TestChartStacked:
         assert mixed == (-10, 15)
 
     def test_vertical_stacked_bars_stay_inside_plot(self):
-        from tiny_gui.ui import Chart
+        from lyncui.ui import Chart
 
         chart = Chart(type="bar", stacked=True, datasets=[{"data": [10, 20]}, {"data": [5, 15]}])
         chart.layout(BoxConstraints.tight(400, 250))
@@ -625,7 +625,7 @@ class TestChartStacked:
             assert x + w <= chart.width + 1
 
     def test_horizontal_stacked_bars_are_horizontal(self):
-        from tiny_gui.ui import Chart
+        from lyncui.ui import Chart
 
         chart = Chart(
             type="bar",
@@ -722,8 +722,8 @@ class TestLayoutNavigationRemainder:
         assert view.scrollbar.thumb_rect.height > 0
 
     def test_dropdown_hover_uses_target_phase(self):
-        from tiny_gui.core.events import EventType
-        from tiny_gui.ui import Dropdown
+        from lyncui.core.events import EventType
+        from lyncui.ui import Dropdown
 
         dropdown = Dropdown(child=Text("trigger"), menu=[MenuItem("edit", "编辑")])
         assert dropdown._capture_callbacks.get(EventType.MOUSE_ENTER, []) == []
@@ -731,7 +731,7 @@ class TestLayoutNavigationRemainder:
         assert dropdown._event_callbacks.get(EventType.MOUSE_ENTER)
 
     def test_breadcrumb_preferred_width_measures_content(self):
-        from tiny_gui.ui import Breadcrumb, BreadcrumbItem
+        from lyncui.ui import Breadcrumb, BreadcrumbItem
 
         breadcrumb = Breadcrumb(items=[BreadcrumbItem(title="A"), BreadcrumbItem(title="B")])
         width, _height = breadcrumb.get_preferred_size()
@@ -744,7 +744,7 @@ class TestLayoutNavigationRemainder:
 
 class TestTableContracts:
     def test_runtime_row_height_survives_size_change(self):
-        from tiny_gui.ui import Table, TableColumn
+        from lyncui.ui import Table, TableColumn
 
         table = Table(columns=[TableColumn("a", "A")], data_source=[{"a": 1}])
         table.row_height = 52
@@ -752,7 +752,7 @@ class TestTableContracts:
         assert table.row_height == 52.0
 
     def test_expandable_keeps_runtime_row_height_func(self):
-        from tiny_gui.ui import Table, TableColumn, Text
+        from lyncui.ui import Table, TableColumn, Text
 
         table = Table(
             columns=[TableColumn("a", "A")],
@@ -769,7 +769,7 @@ class TestTableContracts:
         assert table._get_row_height_at(0) == 50.0 + table._expand_height
 
     def test_columns_replacement_keeps_row_series_column(self):
-        from tiny_gui.ui import Table, TableColumn
+        from lyncui.ui import Table, TableColumn
 
         table = Table(
             columns=[TableColumn("a", "A")],
@@ -781,15 +781,15 @@ class TestTableContracts:
         assert Table._ROW_SERIES_COLUMN_KEY in keys
 
     def test_row_series_explicit_text_header_disables_checkbox(self):
-        from tiny_gui.ui.display.virtual_table.row_series_number import TableRowSeriesNumber
+        from lyncui.ui.display.virtual_table.row_series_number import TableRowSeriesNumber
 
         config = TableRowSeriesNumber(cell_type="checkbox", header_type="text")
         assert config.selection_type == "checkbox"
         assert config.header_type == ""
 
     def test_clipboard_copies_none_as_empty(self, monkeypatch):
-        import tiny_gui.platform as platform_module
-        from tiny_gui.ui import Table, TableColumn
+        import lyncui.platform as platform_module
+        from lyncui.ui import Table, TableColumn
 
         written = {}
 
@@ -816,7 +816,7 @@ class TestTableContracts:
 
 class TestTokensAndServices:
     def test_menu_and_scrollbar_metrics(self):
-        from tiny_gui.ui._metrics import menu_metrics, scrollbar_metrics
+        from lyncui.ui._metrics import menu_metrics, scrollbar_metrics
 
         assert menu_metrics()["item_pad_x"] == 16  # antd itemPaddingInline = padding(16)
         assert scrollbar_metrics()["size"] == 8
@@ -862,7 +862,7 @@ class TestTokensAndServices:
 
 class TestSingleChildProperties:
     def test_tooltip_child_replacement(self):
-        from tiny_gui.ui import Text, Tooltip
+        from lyncui.ui import Text, Tooltip
 
         tooltip = Tooltip(title="提示", child=Text("old"))
         old = tooltip.child
@@ -874,7 +874,7 @@ class TestSingleChildProperties:
         assert old.parent is None
 
     def test_card_child_replacement(self):
-        from tiny_gui.ui import Card, Text
+        from lyncui.ui import Card, Text
 
         card = Card(title="标题", child=Text("old"))
         old = card.child
@@ -884,7 +884,7 @@ class TestSingleChildProperties:
         assert old._is_mounted is False
 
     def test_fullscreen_child_replacement(self):
-        from tiny_gui.ui import Fullscreen, Text
+        from lyncui.ui import Fullscreen, Text
 
         overlay = Fullscreen(child=Text("old"))
         old = overlay.child
@@ -895,7 +895,7 @@ class TestSingleChildProperties:
         assert old.parent is None
 
     def test_shortcuts_child_replacement(self):
-        from tiny_gui.ui import Shortcuts, Text
+        from lyncui.ui import Shortcuts, Text
 
         shortcuts = Shortcuts(child=Text("old"))
         new = Text("new")
@@ -909,7 +909,7 @@ class TestSingleChildProperties:
 
 class TestServiceDisplayPaths:
     def test_loading_metrics_defaults(self):
-        from tiny_gui.ui._metrics import loading_metrics
+        from lyncui.ui._metrics import loading_metrics
 
         assert loading_metrics() == {"spinner_size": 24, "gap": 8}
 
@@ -937,7 +937,7 @@ class TestServiceDisplayPaths:
         assert view.visible is True
 
     def test_fullscreen_reenter_moves_to_front_and_replaces_child(self, headless_runner):
-        from tiny_gui.ui import Text
+        from lyncui.ui import Text
 
         win = Window(title="t", width=400, height=300)
         runner = headless_runner(win)
@@ -965,7 +965,7 @@ class TestServiceDisplayPaths:
 
 class TestSetterEqualityGuards:
     def test_container_padding_repeated_assignment_is_noop(self, monkeypatch):
-        from tiny_gui.ui import Container
+        from lyncui.ui import Container
 
         container = Container(padding=(1, 2, 3, 4))
         calls = []
@@ -976,7 +976,7 @@ class TestSetterEqualityGuards:
         assert calls == [True]
 
     def test_grid_view_columns_repeated_assignment_is_noop(self, monkeypatch):
-        from tiny_gui.ui import GridView
+        from lyncui.ui import GridView
 
         grid = GridView(children=[Text("a")], columns=3)
         calls = []
@@ -987,7 +987,7 @@ class TestSetterEqualityGuards:
         assert calls == [True]
 
     def test_divider_title_and_image_src_repeated_assignment_is_noop(self, monkeypatch):
-        from tiny_gui.ui import Divider, Image
+        from lyncui.ui import Divider, Image
 
         divider = Divider(title="A")
         calls = []
@@ -1009,8 +1009,8 @@ class TestSetterEqualityGuards:
 
 class TestControlFlowGuards:
     def test_show_builder_and_fallback_same_reference_noop(self, monkeypatch):
-        from tiny_gui.ui import Text
-        from tiny_gui.ui.control_flow import Show
+        from lyncui.ui import Text
+        from lyncui.ui.control_flow import Show
 
         def builder() -> Text:
             return Text("main")
@@ -1031,8 +1031,8 @@ class TestControlFlowGuards:
         assert calls == [True]
 
     def test_for_builder_same_reference_noop(self, monkeypatch):
-        from tiny_gui.ui import Text
-        from tiny_gui.ui.control_flow import For
+        from lyncui.ui import Text
+        from lyncui.ui.control_flow import For
 
         def builder(item) -> Text:
             return Text(str(item))
@@ -1045,8 +1045,8 @@ class TestControlFlowGuards:
         assert calls == []
 
     def test_for_key_fn_property(self):
-        from tiny_gui.ui import Text
-        from tiny_gui.ui.control_flow import For
+        from lyncui.ui import Text
+        from lyncui.ui.control_flow import For
 
         def key_fn(item):
             return item
@@ -1060,8 +1060,8 @@ class TestControlFlowGuards:
         assert for_each.key_fn is new_key
 
     def test_error_boundary_child_same_reference_noop(self, monkeypatch):
-        from tiny_gui.ui import Text
-        from tiny_gui.ui.control_flow import ErrorBoundary
+        from lyncui.ui import Text
+        from lyncui.ui.control_flow import ErrorBoundary
 
         def child() -> Text:
             return Text("ok")
@@ -1079,7 +1079,7 @@ class TestControlFlowGuards:
 
 class TestComponentMetrics:
     def test_new_metric_schemas(self):
-        from tiny_gui.ui._metrics import (
+        from lyncui.ui._metrics import (
             carousel_metrics,
             collapse_metrics,
             empty_metrics,
@@ -1094,7 +1094,7 @@ class TestComponentMetrics:
         assert loading_metrics()["spinner_size"] == 24
 
     def test_tree_select_overflow_counter_matches_hidden_tags(self):
-        from tiny_gui.ui import TreeNode, TreeSelect
+        from lyncui.ui import TreeNode, TreeSelect
 
         nodes = [TreeNode(title=f"节点{i}", key=f"k{i}") for i in range(8)]
         select = TreeSelect(
@@ -1116,7 +1116,7 @@ class TestComponentMetrics:
 
 class TestContainerFormChoice:
     def test_container_margin_offsets_child(self):
-        from tiny_gui.ui import Container, Text
+        from lyncui.ui import Container, Text
 
         child = Text("c")
         container = Container(child=child, margin=10, padding=20)
@@ -1125,7 +1125,7 @@ class TestContainerFormChoice:
         assert child.offset_y == 30
 
     def test_rate_character_property(self, monkeypatch):
-        from tiny_gui.ui import Rate
+        from lyncui.ui import Rate
 
         rate = Rate(character="♥")
         assert rate.character == "♥"
@@ -1138,7 +1138,7 @@ class TestContainerFormChoice:
         assert not hasattr(rate, "icon")
 
     def test_input_number_placeholder_and_font_size(self):
-        from tiny_gui.ui import InputNumber
+        from lyncui.ui import InputNumber
 
         number = InputNumber(placeholder="请输入", font_size=18)
         assert number.placeholder == "请输入"
@@ -1149,7 +1149,7 @@ class TestContainerFormChoice:
         assert number._input.font_size == 20
 
     def test_slider_and_switch_layout_invalidations(self, monkeypatch):
-        from tiny_gui.ui import Slider, Switch
+        from lyncui.ui import Slider, Switch
 
         slider = Slider()
         calls = []
@@ -1169,9 +1169,9 @@ class TestContainerFormChoice:
 
 class TestFinalTails:
     def test_avatar_color_normalization_and_font_scale(self):
-        from tiny_gui.core import Color
-        from tiny_gui.theme import theme_manager
-        from tiny_gui.ui import Avatar
+        from lyncui.core import Color
+        from lyncui.theme import theme_manager
+        from lyncui.ui import Avatar
 
         avatar = Avatar(text="张", color="#112233", text_color=(255, 0, 0))
         assert avatar.color == Color.from_hex("#112233")
@@ -1186,7 +1186,7 @@ class TestFinalTails:
         assert Avatar(text="张", size=64).effective_font_size > theme.font_size_base
 
     def test_loading_base_visible_setter_relayouts(self, monkeypatch):
-        from tiny_gui.ui import Spin
+        from lyncui.ui import Spin
 
         spinner = Spin(spinning=False)
         spinner.visible = False
@@ -1198,7 +1198,7 @@ class TestFinalTails:
         assert calls == [True]
 
     def test_carousel_interval_guard_and_set_children(self):
-        from tiny_gui.ui import Carousel, Text
+        from lyncui.ui import Carousel, Text
 
         old = Text("old")
         carousel = Carousel(children=[old])
@@ -1212,8 +1212,8 @@ class TestFinalTails:
         assert new.parent is carousel
 
     def test_tag_checkable_uses_custom_color(self):
-        from tiny_gui.core import Color
-        from tiny_gui.ui import Tag
+        from lyncui.core import Color
+        from lyncui.ui import Tag
 
         custom = Color.from_hex("#123456")
         tag = Tag(text="x", checkable=True, checked=True, color=custom)
@@ -1224,7 +1224,7 @@ class TestFinalTails:
         assert solid_bg is not None
 
     def test_tooltip_component_switch_removes_old(self, headless_runner):
-        from tiny_gui.ui import Text, Tooltip
+        from lyncui.ui import Text, Tooltip
 
         tooltip = Tooltip(title="t", child=Text("hover"))
         win = Window(title="t", width=300, height=200, child=tooltip)
@@ -1246,7 +1246,7 @@ class TestFinalTails:
         assert first.parent is None
 
     def test_form_required_mark_toggle(self):
-        from tiny_gui.ui import Form, FormItem, Input
+        from lyncui.ui import Form, FormItem, Input
 
         item = FormItem(name="username", label="用户名", rules=[{"required": True}], child=Input())
         form = Form(children=[item])
@@ -1256,7 +1256,7 @@ class TestFinalTails:
         assert item._required_mark.visible is False
 
     def test_input_click_requests_repaint(self, headless_runner):
-        from tiny_gui.ui import Input
+        from lyncui.ui import Input
 
         field = Input(value="abcdef")
         win = Window(title="t", width=300, height=100, child=field)
@@ -1287,8 +1287,8 @@ class TestFinalTails:
 
 class TestNavLayoutTails:
     def test_tabs_items_replacement_syncs_content_children(self):
-        from tiny_gui.ui import Tabs, Text
-        from tiny_gui.ui.navigation.tabs import TabItem
+        from lyncui.ui import Tabs, Text
+        from lyncui.ui.navigation.tabs import TabItem
 
         first = Text("first")
         second = Text("second")
@@ -1299,8 +1299,8 @@ class TestNavLayoutTails:
         assert tabs._children.count(second) == 1
 
     def test_steps_items_shrink_clamps_current(self):
-        from tiny_gui.ui import Steps
-        from tiny_gui.ui.navigation.steps import StepItem
+        from lyncui.ui import Steps
+        from lyncui.ui.navigation.steps import StepItem
 
         steps = Steps(items=[StepItem(title=f"s{i}") for i in range(5)], current=4)
         steps.items = [StepItem(title="only")]
@@ -1308,7 +1308,7 @@ class TestNavLayoutTails:
         assert steps.items[steps.current].title == "only"
 
     def test_spacer_min_size_honored(self):
-        from tiny_gui.ui import Spacer
+        from lyncui.ui import Spacer
 
         spacer = Spacer(min_size=12)
         w, h = spacer.layout(BoxConstraints(0, 100, 0, 40))
@@ -1324,7 +1324,7 @@ class TestNavLayoutTails:
         assert win._media_query_data.dpi_scale == 1.5
 
     def test_overscan_count_requests_layout(self, monkeypatch):
-        from tiny_gui.ui import ListView
+        from lyncui.ui import ListView
 
         view = ListView(children=[Text("a")])
         calls = []
@@ -1335,8 +1335,8 @@ class TestNavLayoutTails:
         assert calls == [True]
 
     def test_context_menu_padding_x_drives_item_pad(self):
-        from tiny_gui.ui import ContextMenu, MenuItem
-        from tiny_gui.ui._metrics import context_menu_metrics
+        from lyncui.ui import ContextMenu, MenuItem
+        from lyncui.ui._metrics import context_menu_metrics
 
         menu = ContextMenu(items=[MenuItem(key="a", label="A")])
         assert menu.menu_item_pad_x() == float(context_menu_metrics()["padding_x"])
@@ -1346,7 +1346,7 @@ class TestNavLayoutTails:
 
 class TestFinalSweep:
     def test_tree_empty_hit_subtracts_search_offset(self):
-        from tiny_gui.ui import Tree
+        from lyncui.ui import Tree
 
         tree = Tree(tree_data=[])
         tree._search_height = 30
@@ -1354,9 +1354,9 @@ class TestFinalSweep:
         assert empty_hit is not tree
 
     def test_effects_disabled_blocks_child_hit(self):
-        from tiny_gui.core import Color
-        from tiny_gui.ui import Text
-        from tiny_gui.ui.effects import Border
+        from lyncui.core import Color
+        from lyncui.ui import Text
+        from lyncui.ui.effects import Border
 
         effect = Border(child=Text("x"), color=Color.from_hex("#1677ff"))
         effect.layout(BoxConstraints.loose(100, 100))
@@ -1367,7 +1367,7 @@ class TestFinalSweep:
         assert effect.find_component_at(1, 1) is effect
 
     def test_popover_width_property(self):
-        from tiny_gui.ui import Popover, Text
+        from lyncui.ui import Popover, Text
 
         popover = Popover(content="c", child=Text("t"), width=240)
         assert popover.popover_width == 240
@@ -1377,8 +1377,8 @@ class TestFinalSweep:
             popover.popover_width = 0
 
     def test_router_view_unbinds_on_unmount(self):
-        from tiny_gui.core.router import Router
-        from tiny_gui.ui.router_view import RouterView
+        from lyncui.core.router import Router
+        from lyncui.ui.router_view import RouterView
 
         router = Router()
         view = RouterView()
@@ -1389,7 +1389,7 @@ class TestFinalSweep:
         assert view._on_router_navigate not in router._on_navigate_callbacks
 
     def test_disabled_component_not_focusable(self, headless_runner):
-        from tiny_gui.ui import Input, Window
+        from lyncui.ui import Input, Window
 
         field = Input(disabled=True)
         win = Window(title="t", width=300, height=100, child=field)
@@ -1399,7 +1399,7 @@ class TestFinalSweep:
         assert win.focus_manager.get_focused() is not field
 
     def test_input_max_length_replaces_selection(self):
-        from tiny_gui.ui import Input
+        from lyncui.ui import Input
 
         field = Input(value="abc", max_length=3)
         field._text_model.selection_start = 0
@@ -1409,7 +1409,7 @@ class TestFinalSweep:
         assert field.value == "x"
 
     def test_input_zero_length_selection_not_selection(self):
-        from tiny_gui.ui import Input
+        from lyncui.ui import Input
 
         field = Input(value="abc")
         field._text_model.selection_start = 2
@@ -1417,7 +1417,7 @@ class TestFinalSweep:
         assert field.has_selection() is False
 
     def test_grid_view_runtime_item_extent_creates_scrollbar(self):
-        from tiny_gui.ui import GridView, Text
+        from lyncui.ui import GridView, Text
 
         grid = GridView(children=[Text(str(i)) for i in range(30)], columns=2)
         assert grid.scrollbar is None
@@ -1427,7 +1427,7 @@ class TestFinalSweep:
         assert grid.scrollbar is None
 
     def test_transfer_target_keys_shrink_clamps_scroll(self):
-        from tiny_gui.ui import Transfer, TransferItem
+        from lyncui.ui import Transfer, TransferItem
 
         items = [TransferItem(key=str(i), title=str(i)) for i in range(30)]
         transfer = Transfer(data_source=items, target_keys=[str(i) for i in range(30)])
@@ -1436,7 +1436,7 @@ class TestFinalSweep:
         assert transfer._scroll_offset_right == 0
 
     def test_console_culls_offscreen_lines(self, headless_runner):
-        from tiny_gui.ui import Console, Window
+        from lyncui.ui import Console, Window
 
         console = Console()
         win = Window(title="t", width=300, height=120, child=console)
@@ -1450,8 +1450,8 @@ class TestFinalSweep:
         assert "L0" not in texts
 
     def test_upload_accept_property_and_metrics(self):
-        from tiny_gui.ui import Upload
-        from tiny_gui.ui._metrics import button_metrics, console_metrics, upload_metrics
+        from lyncui.ui import Upload
+        from lyncui.ui._metrics import button_metrics, console_metrics, upload_metrics
 
         upload = Upload()
         assert upload.accept == []
@@ -1467,7 +1467,7 @@ class TestFinalSweep:
 
 class TestLastBatch:
     def test_modal_child_replacement(self):
-        from tiny_gui.ui import ModalMask, Text
+        from lyncui.ui import ModalMask, Text
 
         modal = ModalMask(child=Text("old"))
         old = modal.child
@@ -1478,7 +1478,7 @@ class TestLastBatch:
         assert old.parent is None
 
     def test_drawer_child_replacement(self):
-        from tiny_gui.ui import Drawer, Text
+        from lyncui.ui import Drawer, Text
 
         drawer = Drawer(child=Text("old"))
         old = drawer.child
@@ -1488,7 +1488,7 @@ class TestLastBatch:
         assert old.parent is None
 
     def test_cascader_tag_overflow_hides_unplaced(self):
-        from tiny_gui.ui import Cascader, CascaderOption
+        from lyncui.ui import Cascader, CascaderOption
 
         options = [CascaderOption(value=str(i), label=f"很长的选项{i}") for i in range(8)]
         cascader = Cascader(options=options, multiple=True, value=[[str(i)] for i in range(8)])

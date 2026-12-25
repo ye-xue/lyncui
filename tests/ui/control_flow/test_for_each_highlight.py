@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import pytest
 
-from tiny_gui import create_signal
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import For, Text, Window
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui import create_signal
+from lyncui.theme import theme_manager
+from lyncui.ui import For, Text, Window
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 FRAME = 1.0 / 60.0
 DEFAULT_DURATION = 2.0

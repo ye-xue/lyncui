@@ -1,6 +1,6 @@
 """基准指标采集辅助。
 
-与 ``tiny_gui.core.perf_stats.PerfStats`` 的分工：
+与 ``lyncui.core.perf_stats.PerfStats`` 的分工：
 
 - ``PerfStats``：框架内部阶段耗时（layout / render_components / total）与分位数
 - 本模块：基准脚本自身采集的原始样本（wall-clock 帧时间、draw-call 数、
@@ -96,7 +96,7 @@ def count_component_bounds_sets() -> Iterator[Dict[str, int]]:
     每次调用 = 一次子组件布局定位（代理"本帧参与布局的组件数"）。
     会引入每组件一次 Python 包装调用开销，仅用于独立的插桩 pass，不用于计时 pass。
     """
-    from tiny_gui.ui.core import Component
+    from lyncui.ui.core import Component
 
     counter: Dict[str, int] = {"count": 0}
     original = Component.set_bounds_internal

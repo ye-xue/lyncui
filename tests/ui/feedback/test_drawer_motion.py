@@ -15,10 +15,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame, Curves
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Drawer, Text, Window
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.core.animation import AnimationFrame, Curves
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Drawer, Text, Window
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 from .._layered import BASE_LAYER
 
@@ -144,7 +144,7 @@ class TestSlideHitSync:
         assert drawer._visible is False
 
     def test_paint_bounds_extends_for_slide(self):
-        from tiny_gui.ui.feedback._shadow import shadow_group_bounds
+        from lyncui.ui.feedback._shadow import shadow_group_bounds
 
         drawer = self._prepared("right")
         offset = float(theme_manager.current_theme.shadow_secondary_offset_y)

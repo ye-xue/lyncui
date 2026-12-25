@@ -1,6 +1,6 @@
 """空 / 加载 / 错误三态共享视图测试（审计 P0 基础设施，GUIDE_design §3.4）。
 
-覆盖 ``tiny_gui.ui._empty_state`` 的四个出口：
+覆盖 ``lyncui.ui._empty_state`` 的四个出口：
 - ``create_empty_view``：Empty 统一构造（主文案 / 次级说明 / extra 操作）；
 - ``create_loading_view``：Spin 居中且不改变容器尺寸；
 - ``create_error_view``：Alert 错误通道 + 重试按钮可点击；
@@ -13,11 +13,10 @@
 
 from unittest.mock import MagicMock
 
-from tests.ui.display._spy_context import SpyContext
-from tiny_gui.core.graphics import Rect
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Button, Component, Window
-from tiny_gui.ui._empty_state import (
+from lyncui.core.graphics import Rect
+from lyncui.theme import theme_manager
+from lyncui.ui import Button, Component, Window
+from lyncui.ui._empty_state import (
     EMPTY_DESCRIPTION,
     EMPTY_GRAPHIC,
     EMPTY_IMAGE,
@@ -26,7 +25,8 @@ from tiny_gui.ui._empty_state import (
     create_loading_view,
     draw_empty_state,
 )
-from tiny_gui.ui._metrics import empty_metrics
+from lyncui.ui._metrics import empty_metrics
+from tests.ui.display._spy_context import SpyContext
 
 
 def _empty_graphic_count(ctx) -> int:
@@ -82,7 +82,7 @@ def test_empty_view_accepts_explicit_text_graphic(headless_runner):
 
 
 def test_empty_graphic_sentinel_matches_empty_component_default():
-    from tiny_gui.ui import Empty
+    from lyncui.ui import Empty
 
     assert Empty().image is EMPTY_GRAPHIC
 

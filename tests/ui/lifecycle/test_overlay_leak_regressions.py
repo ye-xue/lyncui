@@ -14,9 +14,9 @@ import gc
 import time
 import weakref
 
-from tiny_gui.core import Router
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import (
+from lyncui.core import Router
+from lyncui.core.events import EventType
+from lyncui.ui import (
     Button,
     Column,
     Container,

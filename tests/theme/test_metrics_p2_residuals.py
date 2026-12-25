@@ -16,10 +16,10 @@ import itertools
 
 import pytest
 
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import BoxConstraints, Scrollbar
+from lyncui.ui._metrics import _SCHEMA_KEYS, chart_metrics, scrollbar_metrics
 from tests.ui.display._spy_context import SpyContext
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import BoxConstraints, Scrollbar
-from tiny_gui.ui._metrics import _SCHEMA_KEYS, chart_metrics, scrollbar_metrics
 
 _THEME_SEQ = itertools.count()
 _COMPACT_THEME_NAME = "_p2_metrics_residual_compact"
@@ -170,8 +170,8 @@ def test_chart_compact_keys_stable(compact_theme):
 
 def test_chart_compact_layout_reads_compact_metrics(compact_theme):
     """compact 布局偏移 / 绘图区高度读收缩后的 metrics，且渲染不报错。"""
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
-    from tiny_gui.ui import Chart
+    from lyncui.platform.headless import HeadlessGraphicsContext
+    from lyncui.ui import Chart
 
     chart = Chart(
         type="line",

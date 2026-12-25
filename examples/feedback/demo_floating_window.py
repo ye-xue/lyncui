@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """FloatingWindow 演示：两个独立非模态浮窗、内容交互、拖动、缩放与最大化。"""
 
-from tiny_gui.ui import Button, Column, Container, FloatingWindow, Input, Row, SizedBox, Text, Window
+from lyncui.ui import Button, Column, Container, FloatingWindow, Input, Row, SizedBox, Text, Window
 
 
 def create_demo_window():

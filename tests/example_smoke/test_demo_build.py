@@ -10,8 +10,8 @@ import logging
 
 import pytest
 
+from lyncui.platform.headless import HeadlessRunner
 from tests.example_smoke.demo_manifest import WINDOW_DEMOS
-from tiny_gui.platform.headless import HeadlessRunner
 
 
 def resolve_factory(module):

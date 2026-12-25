@@ -2,10 +2,10 @@
 测试 Message 视图完全透明，子组件自己负责 hit_test
 """
 
-from tiny_gui.ui import MessageItem, Window
-from tiny_gui.ui.display import Button, Text
-from tiny_gui.ui.feedback import Message
-from tiny_gui.ui.layouts import Column, Row, SizedBox
+from lyncui.ui import MessageItem, Window
+from lyncui.ui.display import Button, Text
+from lyncui.ui.feedback import Message
+from lyncui.ui.layouts import Column, Row, SizedBox
 
 
 def test_message_transparent_container():

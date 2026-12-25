@@ -5,9 +5,9 @@ Fullscreen 全屏组件完整功能演示
 展示基础用法、响应式绑定、回调与窗口服务等效果
 """
 
-from tiny_gui import create_memo, create_signal
-from tiny_gui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
-from tiny_gui.ui.feedback.fullscreen import Fullscreen
+from lyncui import create_memo, create_signal
+from lyncui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
+from lyncui.ui.feedback.fullscreen import Fullscreen
 
 
 def create_demo_window():

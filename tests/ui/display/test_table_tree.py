@@ -4,10 +4,10 @@ import copy
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Table, Window
-from tiny_gui.ui._metrics import table_metrics
-from tiny_gui.ui.display.virtual_table import TableColumn
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Table, Window
+from lyncui.ui._metrics import table_metrics
+from lyncui.ui.display.virtual_table import TableColumn
 
 from ._spy_context import SpyContext
 
@@ -123,7 +123,7 @@ class TestTreeExpand:
     def test_arrow_click_toggles(self):
         t = _table()
         _win, runner = _mount(t)
-        from tiny_gui.core.events import EventType
+        from lyncui.core.events import EventType
 
         ax, ay = t.get_absolute_position()
         runner.dispatch_mouse(
@@ -136,7 +136,7 @@ class TestTreeExpand:
     def test_row_click_expands_when_enabled(self):
         t = _table(tree_expand_on_row_click=True)
         _win, runner = _mount(t)
-        from tiny_gui.core.events import EventType
+        from lyncui.core.events import EventType
 
         ax, ay = t.get_absolute_position()
         runner.dispatch_mouse(EventType.MOUSE_DOWN, int(ax + 80), int(ay + t.header_height + 5))
@@ -185,7 +185,7 @@ class TestTreeSelection:
 
     def test_disabled_half_checked_row_uses_disabled_colors(self):
         """禁用父行半选时不再画主色块：底色 / 标记走 Checkbox 禁用 token。"""
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         t = _table(default_expand_all_rows=True)
         t.row_selection = {

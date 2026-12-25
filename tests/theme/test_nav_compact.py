@@ -13,19 +13,19 @@ import itertools
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import BoxConstraints, Breadcrumb, Pagination, Steps
-from tiny_gui.ui._metrics import (
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import BoxConstraints, Breadcrumb, Pagination, Steps
+from lyncui.ui._metrics import (
     _SCHEMA_KEYS,
     breadcrumb_metrics,
     dropdown_metrics,
     pagination_metrics,
     steps_metrics,
 )
-from tiny_gui.ui.enums import ComponentSize
-from tiny_gui.ui.navigation.breadcrumb import BreadcrumbItem
-from tiny_gui.ui.navigation.steps import StepItem
+from lyncui.ui.enums import ComponentSize
+from lyncui.ui.navigation.breadcrumb import BreadcrumbItem
+from lyncui.ui.navigation.steps import StepItem
 
 _SEQ = itertools.count()
 _SIZES = (ComponentSize.SMALL, ComponentSize.MEDIUM, ComponentSize.LARGE)
@@ -147,7 +147,7 @@ class TestNonCompactBaseline:
     def test_dropdown_baseline_unchanged(self, default_theme):
         # Dropdown 集中对齐 antd Dropdown 独立几何：controlHeight 32 / paddingXXS 4 /
         # 行间距 0 / item 圆角 borderRadiusSM 4 / 面板圆角 borderRadiusLG 8。
-        from tiny_gui.ui._metrics import menu_metrics
+        from lyncui.ui._metrics import menu_metrics
 
         metrics = dropdown_metrics()
         assert set(metrics) == set(_SCHEMA_KEYS["dropdown"])
@@ -310,7 +310,7 @@ def test_nav_metrics_keys_stable_across_themes(default_theme, compact_theme):
     ):
         assert set(getter()) == set(_SCHEMA_KEYS[schema]), schema
     # Dropdown 独立 dropdown schema：几何不再随 Menu，key 集合与声明一致。
-    from tiny_gui.ui._metrics import menu_metrics
+    from lyncui.ui._metrics import menu_metrics
 
     assert set(dropdown_metrics()) == set(_SCHEMA_KEYS["dropdown"])
     assert dropdown_metrics() != menu_metrics()

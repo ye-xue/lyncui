@@ -9,8 +9,8 @@
 - 浮层出现/隐藏后校正焦点与鼠标捕获。
 """
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import BoxConstraints, Column, Component, Container, Modal, Text, Window
+from lyncui.core.events import EventType
+from lyncui.ui import BoxConstraints, Column, Component, Container, Modal, Text, Window
 
 
 class _Focusable(Component):

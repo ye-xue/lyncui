@@ -1,7 +1,7 @@
 # 组件属性速查表（reactive_attr 声明式属性）
 
 > 配套规范：`AGENTS.md` §11「属性赋值规范」/ §12「Property 定义规范」/ §17「effective_xxx」。
-> 实现源码：`src/tiny_gui/ui/attributes.py`。
+> 实现源码：`src/lyncui/ui/attributes.py`。
 > 组件公共参数（Form `label_width`、Table `row_selection`、Tabs `type`、Drawer `size` 等）
 > 见 [MIGRATION_0.13.md](MIGRATION_0.13.md)。
 
@@ -71,7 +71,7 @@ class Button(Component):
 ### 响应式赋值（自动订阅）
 
 ```python
-from tiny_gui.core import create_signal
+from lyncui.core import create_signal
 
 text_sig = create_signal("Hello")
 label = Text(text=text_sig)       # getter 直接赋给 descriptor → 自动订阅
@@ -194,10 +194,10 @@ self.size = size
 ## 🔗 相关
 
 - 规范：`AGENTS.md` §11 / §12 / §17
-- 实现：`src/tiny_gui/ui/attributes.py`（`ReactiveAttr` / `reactive_attr`）
-- 尺寸映射：`src/tiny_gui/ui/_metrics.py`（`control_metrics` / `tag_metrics` 等）
-- 语义色：`src/tiny_gui/ui/_semantic_colors.py`（`resolve_color` / `make_variants`）
-- 绑定管道：`src/tiny_gui/core/binding.py`、`ui/core.py` 的 `_wrap_property_setter`
+- 实现：`src/lyncui/ui/attributes.py`（`ReactiveAttr` / `reactive_attr`）
+- 尺寸映射：`src/lyncui/ui/_metrics.py`（`control_metrics` / `tag_metrics` 等）
+- 语义色：`src/lyncui/ui/_semantic_colors.py`（`resolve_color` / `make_variants`）
+- 绑定管道：`src/lyncui/core/binding.py`、`ui/core.py` 的 `_wrap_property_setter`
 - 测试：`tests/ui/test_attributes.py`（descriptor 行为基线）、`tests/ui/test_metrics.py`、`tests/ui/test_semantic_colors.py`
 - 迁移参考样例：`ui/display/tag.py`、`ui/display/progress.py`、`ui/display/avatar.py`、`ui/display/divider.py`
 

@@ -11,10 +11,10 @@
 
 import pytest
 
-from tiny_gui.core import Font
-from tiny_gui.libs.lru_cache import LruCache
-from tiny_gui.ui.display.virtual_table.render.theme_cache import ThemeCacheMixin
-from tiny_gui.ui.enums import ComponentSize
+from lyncui.core import Font
+from lyncui.libs.lru_cache import LruCache
+from lyncui.ui.display.virtual_table.render.theme_cache import ThemeCacheMixin
+from lyncui.ui.enums import ComponentSize
 
 
 class _FakeMeasureContext:
@@ -70,7 +70,7 @@ def host():
 
 class TestThemeCacheMixinImport:
     def test_import_path(self):
-        assert ThemeCacheMixin.__module__ == "tiny_gui.ui.display.virtual_table.render.theme_cache"
+        assert ThemeCacheMixin.__module__ == "lyncui.ui.display.virtual_table.render.theme_cache"
 
     def test_class_name(self):
         assert ThemeCacheMixin.__name__ == "ThemeCacheMixin"

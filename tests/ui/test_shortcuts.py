@@ -2,9 +2,9 @@
 
 from unittest.mock import MagicMock
 
-from tiny_gui.core.events import EventType, KeyEvent, KeyInputEvent, MouseEvent, MouseInputEvent
-from tiny_gui.ui.core import BoxConstraints, Component
-from tiny_gui.ui.shortcuts import Actions, Shortcut, Shortcuts
+from lyncui.core.events import EventType, KeyEvent, KeyInputEvent, MouseEvent, MouseInputEvent
+from lyncui.ui.core import BoxConstraints, Component
+from lyncui.ui.shortcuts import Actions, Shortcut, Shortcuts
 
 
 class _MockChild(Component):

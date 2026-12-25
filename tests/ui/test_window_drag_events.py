@@ -1,7 +1,7 @@
 """窗口级 / 组件级文件拖拽悬停事件测试。"""
 
-from tiny_gui.core.events import DragEvent, DragInputEvent, EventType
-from tiny_gui.ui import Text, Upload, Window
+from lyncui.core.events import DragEvent, DragInputEvent, EventType
+from lyncui.ui import Text, Upload, Window
 
 
 def _drag(event_type, files, x, y):

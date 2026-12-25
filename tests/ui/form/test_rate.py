@@ -1,7 +1,7 @@
 import pytest
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Component, Icon, Rate, Svg, Window
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Component, Icon, Rate, Svg, Window
 
 from ..display._spy_context import SpyContext
 

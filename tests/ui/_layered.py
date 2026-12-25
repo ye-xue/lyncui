@@ -24,11 +24,11 @@
 
 from typing import Any, List, Optional
 
-from tiny_gui.platform.headless import HeadlessGraphicsContext, HeadlessRenderer
+from lyncui.platform.headless import HeadlessGraphicsContext, HeadlessRenderer
 
 #: 便捷导入面：测试常同时需要 BASE_LAYER
-from tiny_gui.platform.rendering import BASE_LAYER
-from tiny_gui.ui import Window
+from lyncui.platform.rendering import BASE_LAYER
+from lyncui.ui import Window
 
 __all__ = [
     "BASE_LAYER",

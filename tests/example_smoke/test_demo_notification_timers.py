@@ -1,10 +1,10 @@
 """demo_notification：堆叠展开（hover）暂停自动关闭，移出后按剩余时间继续。"""
 
 from examples.feedback import demo_notification
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import BoxConstraints
+from lyncui.core.animation import AnimationFrame
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import BoxConstraints
 
 
 class _TimerClock:

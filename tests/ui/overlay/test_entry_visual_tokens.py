@@ -8,9 +8,9 @@
 
 import pytest
 
+from lyncui.ui import Container, SizedBox, Text, Window
+from lyncui.ui.overlay import OverlayHost
 from tests.ui._layered import BASE_LAYER, LayeredHeadlessRenderer
-from tiny_gui.ui import Container, SizedBox, Text, Window
-from tiny_gui.ui.overlay import OverlayHost
 
 
 def _make_window(headless_runner, content=None, renderer=None):

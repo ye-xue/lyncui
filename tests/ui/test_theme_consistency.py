@@ -8,12 +8,12 @@
 4. 组件默认色随主题切换动态解析（effective_xxx）
 """
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Button, Text, Window
-from tiny_gui.ui.display import Tag
-from tiny_gui.ui.enums import ButtonType
-from tiny_gui.ui.feedback.dialog import ModalType
-from tiny_gui.ui.form import Checkbox, Rate, Slider, Switch
+from lyncui.theme import theme_manager
+from lyncui.ui import Button, Text, Window
+from lyncui.ui.display import Tag
+from lyncui.ui.enums import ButtonType
+from lyncui.ui.feedback.dialog import ModalType
+from lyncui.ui.form import Checkbox, Rate, Slider, Switch
 
 
 class TestThemeSwitchReactivity:
@@ -94,7 +94,7 @@ class TestEffectiveColorDynamic:
         assert sw.effective_inactive_color == theme_manager.current_theme.text_quaternary
 
     def test_icon_default_color_is_text(self):
-        from tiny_gui.ui.display.icons import Home
+        from lyncui.ui.display.icons import Home
 
         icon = Home()
         assert icon.effective_color == theme_manager.current_theme.text
@@ -104,7 +104,7 @@ class TestModalErrorIcon:
     """回归：ERROR 对话框图标颜色 = error（共享类型 → 语义色解析）"""
 
     def test_error_type_maps_to_error_token(self):
-        from tiny_gui.ui._semantic_colors import resolve_type_color
+        from lyncui.ui._semantic_colors import resolve_type_color
 
         theme = theme_manager.current_theme
         assert resolve_type_color(ModalType.ERROR, default_token="info") == theme.error
@@ -119,8 +119,8 @@ class TestTableCellRender:
     """回归：cells_mixin border_secondaryer 拼写（渲染 checkbox/radio 单元格不再 AttributeError）"""
 
     def test_checkbox_cell_render_no_crash(self, headless_runner):
-        from tiny_gui.ui import Window
-        from tiny_gui.ui.display.virtual_table import Table, TableColumn
+        from lyncui.ui import Window
+        from lyncui.ui.display.virtual_table import Table, TableColumn
 
         win = Window(
             width=400,
@@ -135,8 +135,8 @@ class TestTableCellRender:
         assert ctx is not None
 
     def test_radio_cell_render_no_crash(self, headless_runner):
-        from tiny_gui.ui import Window
-        from tiny_gui.ui.display.virtual_table import Table, TableColumn
+        from lyncui.ui import Window
+        from lyncui.ui.display.virtual_table import Table, TableColumn
 
         win = Window(
             width=400,

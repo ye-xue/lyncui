@@ -7,9 +7,9 @@
 - 暗色主题下阴影令牌跟随。
 """
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import BoxConstraints, Card, Text
-from tiny_gui.ui.feedback._shadow import _LAYERS, shadow_group_bounds
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import BoxConstraints, Card, Text
+from lyncui.ui.feedback._shadow import _LAYERS, shadow_group_bounds
 
 from ._spy_context import SpyContext
 

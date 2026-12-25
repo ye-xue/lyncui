@@ -17,10 +17,10 @@ from contextlib import contextmanager
 from typing import Any, Iterator, List
 from unittest.mock import MagicMock
 
-from tiny_gui.core import Color
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import BoxConstraints, Chart
-from tiny_gui.ui._metrics import chart_metrics
+from lyncui.core import Color
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import BoxConstraints, Chart
+from lyncui.ui._metrics import chart_metrics
 
 _THEME_SEQ = itertools.count()
 

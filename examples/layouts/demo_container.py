@@ -6,8 +6,8 @@ Container 通用容器组件完整功能演示
 同时覆盖 Padding 的四边设置/嵌套与 SizedBox 的间距/约束用法。
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.ui import (
     Button,
     Column,
     Container,
@@ -20,8 +20,8 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.core import BoxConstraints
-from tiny_gui.ui.enums import ContainerAlignment
+from lyncui.ui.core import BoxConstraints
+from lyncui.ui.enums import ContainerAlignment
 
 
 def create_demo_window():

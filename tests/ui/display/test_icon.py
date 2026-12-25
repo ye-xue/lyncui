@@ -1,9 +1,9 @@
 """测试 Icon 图标组件"""
 
-from tiny_gui.core import Color
-from tiny_gui.ui import BoxConstraints
-from tiny_gui.ui.display.icon import Icon
-from tiny_gui.ui.display.svg import Svg
+from lyncui.core import Color
+from lyncui.ui import BoxConstraints
+from lyncui.ui.display.icon import Icon
+from lyncui.ui.display.svg import Svg
 
 
 def _svg(d, **attrs):

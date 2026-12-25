@@ -2,10 +2,10 @@
 
 import pytest
 
-from tiny_gui.core import Rect
-from tiny_gui.platform import hints
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui.feedback._shadow import _LAYERS, paint_elevated_shadow
+from lyncui.core import Rect
+from lyncui.platform import hints
+from lyncui.theme import theme_manager
+from lyncui.ui.feedback._shadow import _LAYERS, paint_elevated_shadow
 
 
 class _Offscreen:
@@ -116,7 +116,7 @@ class TestElevatedShadowCache:
 
 
 class TestBitmapCacheHint:
-    """``TINY_GUI_BITMAP_CACHE=0`` 关闭离屏缓存（远程桌面逃生口）。"""
+    """``LYNCUI_BITMAP_CACHE=0`` 关闭离屏缓存（远程桌面逃生口）。"""
 
     RADIUS = 8.0
 

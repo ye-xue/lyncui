@@ -1,6 +1,6 @@
 """Command / CommandSet 与菜单集成测试。"""
 
-from tiny_gui.ui import Actions, Command, CommandSet, MenuItem, Window
+from lyncui.ui import Actions, Command, CommandSet, MenuItem, Window
 
 
 def test_command_run_respects_enabled():

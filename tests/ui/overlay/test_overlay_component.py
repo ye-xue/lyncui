@@ -8,8 +8,8 @@
 
 import pytest
 
-from tiny_gui.core import create_signal
-from tiny_gui.ui import (
+from lyncui.core import create_signal
+from lyncui.ui import (
     BoxConstraints,
     Column,
     Container,
@@ -69,7 +69,7 @@ class TestLayerDeclaration:
 
     def test_legacy_base_import_fails(self):
         with pytest.raises(ImportError):
-            from tiny_gui.ui.feedback._overlay_base import _OverlayComponentBase  # noqa: F401
+            from lyncui.ui.feedback._overlay_base import _OverlayComponentBase  # noqa: F401
 
 
 class TestVisibilitySemantics:
@@ -110,8 +110,8 @@ class TestVisibilitySemantics:
             assert not hasattr(panel, name), f"OverlayComponent 不应再有 {name}"
 
     def test_message_close_renamed(self):
-        from tiny_gui.ui import Message
-        from tiny_gui.ui.services.message import MessageService
+        from lyncui.ui import Message
+        from lyncui.ui.services.message import MessageService
 
         # C1b：关闭消息是服务策略；视图不再提供 close_message
         assert hasattr(MessageService, "destroy")

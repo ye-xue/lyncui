@@ -25,10 +25,10 @@ from typing import Any, Dict, Iterator, List, Optional
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessGraphicsContext, HeadlessRunner
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import BoxConstraints, Chart, ComponentSize, Table, TableColumn, Window
-from tiny_gui.ui._metrics import chart_metrics, table_metrics
+from lyncui.platform.headless import HeadlessGraphicsContext, HeadlessRunner
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import BoxConstraints, Chart, ComponentSize, Table, TableColumn, Window
+from lyncui.ui._metrics import chart_metrics, table_metrics
 
 _THEME_SEQ = itertools.count()
 _DIGIT_RE = re.compile(r"^-?\d+(\.\d+)?$")

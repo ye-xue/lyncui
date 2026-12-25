@@ -7,9 +7,9 @@ Image 图片组件完整功能演示
 
 import struct
 
-from tiny_gui.core import Color
-from tiny_gui.ui import Column, Container, Image, ListView, PreviewGroup, Row, SizedBox, Text, Window
-from tiny_gui.ui.enums import ImageFit
+from lyncui.core import Color
+from lyncui.ui import Column, Container, Image, ListView, PreviewGroup, Row, SizedBox, Text, Window
+from lyncui.ui.enums import ImageFit
 
 
 def create_demo_window():
@@ -288,7 +288,7 @@ def create_demo_window():
 
 
 def Center(child=None):
-    from tiny_gui.ui import Center as Ctr
+    from lyncui.ui import Center as Ctr
 
     return Ctr(child=child)
 

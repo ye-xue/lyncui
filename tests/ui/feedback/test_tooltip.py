@@ -1,4 +1,4 @@
-from tiny_gui.ui import BoxConstraints, Button, Tooltip
+from lyncui.ui import BoxConstraints, Button, Tooltip
 
 
 class TestTooltip:

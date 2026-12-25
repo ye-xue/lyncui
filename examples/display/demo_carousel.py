@@ -5,8 +5,8 @@ Carousel 轮播图组件完整功能演示
 展示自动播放、指示器、切换箭头等效果
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import Carousel, Column, Container, ListView, SizedBox, Text, Window
+from lyncui.core import Color
+from lyncui.ui import Carousel, Column, Container, ListView, SizedBox, Text, Window
 
 
 def create_demo_window():
@@ -73,7 +73,7 @@ def create_demo_window():
 
 
 def CenterContent(text, color):
-    from tiny_gui.ui import Center
+    from lyncui.ui import Center
 
     return Center(child=Text(text=text, font_size=24, strong=True))
 

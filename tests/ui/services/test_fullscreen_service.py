@@ -7,9 +7,9 @@
 
 import pytest
 
-from tiny_gui.ui import Column, Text, Window
-from tiny_gui.ui.feedback.fullscreen import Fullscreen
-from tiny_gui.ui.services.fullscreen import FullscreenService
+from lyncui.ui import Column, Text, Window
+from lyncui.ui.feedback.fullscreen import Fullscreen
+from lyncui.ui.services.fullscreen import FullscreenService
 
 
 def _make_window(headless_runner, content=None):

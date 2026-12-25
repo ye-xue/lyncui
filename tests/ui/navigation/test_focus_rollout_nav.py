@@ -8,18 +8,18 @@
 - 命中外扩：Tabs 关闭按钮 12→24、Breadcrumb 链接命中 ≥24 高，且布局尺寸不变。
 """
 
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.platform.window import CursorType
+from lyncui.ui import BoxConstraints, Breadcrumb, Menu, Pagination, Steps, Tabs, Window
+from lyncui.ui._focus_ring import FOCUS_RING_SPREAD
+from lyncui.ui._hit_area import HIT_MIN_SIZE
+from lyncui.ui._metrics import resolve_component_tokens
+from lyncui.ui.navigation.breadcrumb import BreadcrumbItem
+from lyncui.ui.navigation.menu import MenuItem
+from lyncui.ui.navigation.steps import StepItem
+from lyncui.ui.navigation.tabs import TabItem
 from tests.ui._focus_ring_helpers import ring_calls, ring_visual_rect
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.platform.window import CursorType
-from tiny_gui.ui import BoxConstraints, Breadcrumb, Menu, Pagination, Steps, Tabs, Window
-from tiny_gui.ui._focus_ring import FOCUS_RING_SPREAD
-from tiny_gui.ui._hit_area import HIT_MIN_SIZE
-from tiny_gui.ui._metrics import resolve_component_tokens
-from tiny_gui.ui.navigation.breadcrumb import BreadcrumbItem
-from tiny_gui.ui.navigation.menu import MenuItem
-from tiny_gui.ui.navigation.steps import StepItem
-from tiny_gui.ui.navigation.tabs import TabItem
 
 _KEY_CODES = {
     "ArrowLeft": 37,
@@ -576,7 +576,7 @@ class TestFocusRingBounds:
         assert steps.paint_bounds()[0] == -FOCUS_RING_SPREAD
 
     def test_layout_not_affected_by_ring_bounds(self):
-        from tiny_gui.ui.display import Text
+        from lyncui.ui.display import Text
 
         tabs = Tabs(items=[TabItem("a", "a", children=Text(text="内容"))])
         constraints = BoxConstraints(0, 500, 0, 500)

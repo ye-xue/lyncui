@@ -7,10 +7,10 @@
 
 import pytest
 
-from tiny_gui.ui import Button, Checkbox, Pagination, Progress, Radio, Tag
-from tiny_gui.ui.attributes import ReactiveAttr
-from tiny_gui.ui.display.text import Text
-from tiny_gui.ui.feedback._loading_base import _LoadingBase
+from lyncui.ui import Button, Checkbox, Pagination, Progress, Radio, Tag
+from lyncui.ui.attributes import ReactiveAttr
+from lyncui.ui.display.text import Text
+from lyncui.ui.feedback._loading_base import _LoadingBase
 
 
 @pytest.mark.parametrize(

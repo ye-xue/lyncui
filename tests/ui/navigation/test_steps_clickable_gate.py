@@ -10,12 +10,12 @@
 F-NAV-27 的 hover 反馈闸门（``_hover_feedback_enabled``）同时作为可交互闸门。
 """
 
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.platform.window import CursorType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Steps, Window
-from tiny_gui.ui.navigation.steps import StepItem
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.platform.window import CursorType
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Steps, Window
+from lyncui.ui.navigation.steps import StepItem
 
 
 def _steps(**kwargs):

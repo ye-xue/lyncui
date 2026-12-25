@@ -1,7 +1,7 @@
-from tiny_gui.core import Color
-from tiny_gui.theme import generate_palette, theme_manager
-from tiny_gui.ui import BoxConstraints, Button
-from tiny_gui.ui.enums import ButtonColor, ButtonShape, ButtonType, ButtonVariant
+from lyncui.core import Color
+from lyncui.theme import generate_palette, theme_manager
+from lyncui.ui import BoxConstraints, Button
+from lyncui.ui.enums import ButtonColor, ButtonShape, ButtonType, ButtonVariant
 
 
 def test_button_default():
@@ -46,7 +46,7 @@ def test_button_preferred_height_default():
 
 
 def test_button_height_with_sized_box():
-    from tiny_gui.ui.layouts.sized_box import SizedBox
+    from lyncui.ui.layouts.sized_box import SizedBox
 
     btn = Button()
     sb = SizedBox(height=60, child=btn)
@@ -69,7 +69,7 @@ def test_button_variant_override():
 
 def test_button_effective_xxx_defaults():
     """样式参数默认 None，effective_xxx 返回主题默认值"""
-    from tiny_gui.ui._metrics import control_metrics
+    from lyncui.ui._metrics import control_metrics
 
     btn = Button(text="x")
     assert btn.font_size is None
@@ -244,7 +244,7 @@ def test_button_state_colors_all_semantic_colors():
 
 def test_button_render_all_states_no_crash(headless_runner):
     """outlined/solid/filled/text × 常规/悬停/点击/禁用 渲染不崩溃"""
-    from tiny_gui.ui import Column, Window
+    from lyncui.ui import Column, Window
 
     buttons = [
         Button(text="默认"),
@@ -270,7 +270,7 @@ def test_button_render_all_states_no_crash(headless_runner):
 
 
 def _dispatch_mouse(win, event_type, btn, dx=2, dy=2):
-    from tiny_gui.core.events import MouseEvent, MouseInputEvent
+    from lyncui.core.events import MouseEvent, MouseInputEvent
 
     ax, ay = btn.get_absolute_position()
     win.handle_event(MouseInputEvent(event_type, MouseEvent(int(ax + dx), int(ay + dy))))
@@ -278,8 +278,8 @@ def _dispatch_mouse(win, event_type, btn, dx=2, dy=2):
 
 def test_button_pressed_feedback_without_on_click(headless_runner):
     """回归：未绑定 on_click 的按钮按压也有 :active 视觉反馈"""
-    from tiny_gui.core.events import EventType
-    from tiny_gui.ui import Window
+    from lyncui.core.events import EventType
+    from lyncui.ui import Window
 
     btn = Button(text="x", type=ButtonType.PRIMARY)
     win = Window(title="T", width=200, height=100, child=btn)
@@ -304,8 +304,8 @@ def test_button_pressed_feedback_without_on_click(headless_runner):
 
 def test_button_pressed_feedback_with_on_click_fires_once(headless_runner):
     """绑定 on_click 的按钮：按压反馈正常且回调仅触发一次（回调接收 Event）"""
-    from tiny_gui.core.events import EventType
-    from tiny_gui.ui import Window
+    from lyncui.core.events import EventType
+    from lyncui.ui import Window
 
     calls = []
     btn = Button(text="x", on_click=lambda e: calls.append(1))
@@ -322,8 +322,8 @@ def test_button_pressed_feedback_with_on_click_fires_once(headless_runner):
 
 def test_button_callback_can_be_replaced_and_removed(headless_runner):
     """B04：构造后赋值/替换/置 None 均生效。"""
-    from tiny_gui.core.events import EventType
-    from tiny_gui.ui import Window
+    from lyncui.core.events import EventType
+    from lyncui.ui import Window
 
     calls = []
     btn = Button(text="x")

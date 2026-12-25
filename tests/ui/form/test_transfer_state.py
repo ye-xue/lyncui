@@ -1,14 +1,14 @@
 ﻿"""Transfer 双面板空态测试（审计 F-TR-01，GUIDE_design §3.4）。
 
-覆盖共享基础设施 ``tiny_gui.ui._empty_state.draw_empty_state`` 在自绘双面板中的接入：
+覆盖共享基础设施 ``lyncui.ui._empty_state.draw_empty_state`` 在自绘双面板中的接入：
 两侧独立判定、自定义主 / 次文案与图形、``show_empty`` opt-out、运行期属性刷新，
 以及空态绘制受面板列表 body 裁剪约束（不覆盖表头 / 边框 / 滚动条）。
 """
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Transfer, Window
-from tiny_gui.ui._metrics import transfer_metrics
-from tiny_gui.ui.form.transfer import TransferItem
+from lyncui.theme import theme_manager
+from lyncui.ui import Transfer, Window
+from lyncui.ui._metrics import transfer_metrics
+from lyncui.ui.form.transfer import TransferItem
 
 _EMPTY_TEXT = "暂无数据"
 

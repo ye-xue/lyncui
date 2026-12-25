@@ -5,7 +5,7 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _restore_global_theme():
-    from tiny_gui.theme import theme_manager
+    from lyncui.theme import theme_manager
 
     previous = theme_manager.current_theme.name
     yield

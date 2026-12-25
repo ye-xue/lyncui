@@ -12,8 +12,8 @@
 均为 headless 测试（``HeadlessRunner``）。
 """
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import BoxConstraints, Column, Component, Container, Text, Window
+from lyncui.core.events import EventType
+from lyncui.ui import BoxConstraints, Column, Component, Container, Text, Window
 
 _TAB = 9
 

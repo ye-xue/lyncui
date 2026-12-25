@@ -12,8 +12,8 @@ import time
 
 import pytest
 
-from tiny_gui.core import EventLoop
-from tiny_gui.core.background import (
+from lyncui.core import EventLoop
+from lyncui.core.background import (
     BackgroundTask,
     _thread_pool_size,
     run_in_background,
@@ -150,11 +150,11 @@ def test_daemon_false_still_uses_dedicated_thread():
 
 
 def test_pool_size_override_env(monkeypatch):
-    monkeypatch.setenv("TINY_GUI_BACKGROUND_THREADS", "12")
+    monkeypatch.setenv("LYNCUI_BACKGROUND_THREADS", "12")
     assert _thread_pool_size() == 12
 
-    monkeypatch.setenv("TINY_GUI_BACKGROUND_THREADS", "0")
+    monkeypatch.setenv("LYNCUI_BACKGROUND_THREADS", "0")
     assert _thread_pool_size() >= 4, "非法值回落默认"
 
-    monkeypatch.setenv("TINY_GUI_BACKGROUND_THREADS", "abc")
+    monkeypatch.setenv("LYNCUI_BACKGROUND_THREADS", "abc")
     assert _thread_pool_size() >= 4

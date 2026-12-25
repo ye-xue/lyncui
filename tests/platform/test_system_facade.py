@@ -14,8 +14,8 @@ from unittest import mock
 
 import pytest
 
-import tiny_gui.platform as platform_mod
-from tiny_gui.platform import (
+import lyncui.platform as platform_mod
+from lyncui.platform import (
     ActivationReason,
     ClipboardData,
     HotkeyModifiers,
@@ -218,7 +218,7 @@ class TestSystemFactory:
 
 @pytest.fixture
 def autostart():
-    from tiny_gui.platform.windows.system import WindowsAutoStart
+    from lyncui.platform.windows.system import WindowsAutoStart
 
     return WindowsAutoStart()
 
@@ -324,42 +324,42 @@ class TestWindowsSystemFacadeSubmodules:
     """WindowsSystem 应通过属性暴露全部 6 个子模块"""
 
     def test_exposes_tray(self):
-        from tiny_gui.platform.windows.system import WindowsSystem, WindowsSystemTray
+        from lyncui.platform.windows.system import WindowsSystem, WindowsSystemTray
 
         s = WindowsSystem()
         assert isinstance(s.tray, ISystemTray)
         assert isinstance(s.tray, WindowsSystemTray)
 
     def test_exposes_clipboard(self):
-        from tiny_gui.platform.windows.system import WindowsClipboard, WindowsSystem
+        from lyncui.platform.windows.system import WindowsClipboard, WindowsSystem
 
         s = WindowsSystem()
         assert isinstance(s.clipboard, IClipboard)
         assert isinstance(s.clipboard, WindowsClipboard)
 
     def test_exposes_dialogs(self):
-        from tiny_gui.platform.windows.system import WindowsSystem, WindowsSystemDialogs
+        from lyncui.platform.windows.system import WindowsSystem, WindowsSystemDialogs
 
         s = WindowsSystem()
         assert isinstance(s.dialogs, ISystemDialogs)
         assert isinstance(s.dialogs, WindowsSystemDialogs)
 
     def test_exposes_autostart(self):
-        from tiny_gui.platform.windows.system import WindowsAutoStart, WindowsSystem
+        from lyncui.platform.windows.system import WindowsAutoStart, WindowsSystem
 
         s = WindowsSystem()
         assert isinstance(s.autostart, IAutostart)
         assert isinstance(s.autostart, WindowsAutoStart)
 
     def test_exposes_hotkeys(self):
-        from tiny_gui.platform.windows.system import WindowsHotkeys, WindowsSystem
+        from lyncui.platform.windows.system import WindowsHotkeys, WindowsSystem
 
         s = WindowsSystem()
         assert isinstance(s.hotkeys, IHotkeys)
         assert isinstance(s.hotkeys, WindowsHotkeys)
 
     def test_exposes_theme(self):
-        from tiny_gui.platform.windows.system import WindowsSystem, WindowsSystemTheme
+        from lyncui.platform.windows.system import WindowsSystem, WindowsSystemTheme
 
         s = WindowsSystem()
         assert isinstance(s.theme, ISystemTheme)
@@ -367,7 +367,7 @@ class TestWindowsSystemFacadeSubmodules:
 
     def test_submodule_instances_are_stable(self):
         """同一 system 实例多次访问应返回同一子模块实例"""
-        from tiny_gui.platform.windows.system import WindowsSystem
+        from lyncui.platform.windows.system import WindowsSystem
 
         s = WindowsSystem()
         assert s.tray is s.tray
@@ -375,7 +375,7 @@ class TestWindowsSystemFacadeSubmodules:
         assert s.clipboard is s.clipboard
 
     def test_cleanup_does_not_raise(self):
-        from tiny_gui.platform.windows.system import WindowsSystem
+        from lyncui.platform.windows.system import WindowsSystem
 
         s = WindowsSystem()
         s.cleanup()

@@ -3,7 +3,7 @@
 import pytest
 
 from examples.feedback import demo_notification
-from tiny_gui.platform.headless import HeadlessRunner
+from lyncui.platform.headless import HeadlessRunner
 
 
 def _find_button(root, text):

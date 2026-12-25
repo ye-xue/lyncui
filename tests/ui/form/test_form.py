@@ -4,9 +4,9 @@ import time
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Calendar,
     Checkbox,
@@ -717,7 +717,7 @@ class TestFormItemControlAlignment:
 
     def test_custom_label_height_and_theme_switch_keep_alignment(self):
         """label_height 跟随 FormItem token / 主题切换；切回后不残留旧槽高或旧偏移。"""
-        from tiny_gui.theme import SeedTokens, Theme
+        from lyncui.theme import SeedTokens, Theme
 
         original = theme_manager.current_theme.name
         name = "_form_item_align_label_height_44"
@@ -1019,7 +1019,7 @@ class TestFormAutoLabelWidth:
             win.unmount()
 
     def test_reactive_label_updates_auto_width(self):
-        from tiny_gui import create_signal
+        from lyncui import create_signal
 
         label, set_label = create_signal("短")
         a = FormItem(name="a", label=label, child=Input())
@@ -1141,7 +1141,7 @@ class TestFormAutoLabelWidth:
             win.unmount()
 
     def test_theme_switch_recalculates_auto_width_without_stale_cache(self):
-        from tiny_gui.theme import SeedTokens, Theme
+        from lyncui.theme import SeedTokens, Theme
 
         a = FormItem(name="a", label="用户名", required=True, child=Input())
         b = FormItem(name="b", label="电子邮箱地址", child=Input())
@@ -1199,7 +1199,7 @@ class TestFormAutoLabelWidth:
             win.unmount()
 
     def test_reactive_label_width_switches_mode(self):
-        from tiny_gui import create_signal
+        from lyncui import create_signal
 
         width, set_width = create_signal("auto")
         a = FormItem(name="a", label="短", required=True, child=Input())
@@ -1370,7 +1370,7 @@ class TestFormAutoLabelWidth:
             win.unmount()
 
     def test_two_forms_have_independent_auto_columns(self):
-        from tiny_gui.ui import Column
+        from lyncui.ui import Column
 
         short = FormItem(name="a", label="短", child=Input())
         long = FormItem(name="b", label="第一张表单的最长标签", child=Input())

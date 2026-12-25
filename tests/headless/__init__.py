@@ -1,6 +1,6 @@
 """无头（Headless）测试后端测试套件
 
-验证 ``tiny_gui.platform.headless`` 子包：
+验证 ``lyncui.platform.headless`` 子包：
 - 接口一致性（所有桩实现满足 ABC 抽象方法约束）
 - 渲染输出（draw_* 调用被正确记录、可断言）
 - 事件分发（鼠标/键盘事件到达目标组件）

@@ -17,10 +17,10 @@ import itertools
 from contextlib import contextmanager
 from typing import Any, Iterator
 
-from tiny_gui.core import Color
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import Chart
-from tiny_gui.ui._component_tokens import chart_colors
+from lyncui.core import Color
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import Chart
+from lyncui.ui._component_tokens import chart_colors
 
 _THEME_SEQ = itertools.count()
 _CATEGORICAL_COUNT = 10

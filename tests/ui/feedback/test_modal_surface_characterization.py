@@ -14,10 +14,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Modal, ModalMask
-from tiny_gui.ui.core import Component
+from lyncui.core import Color
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Modal, ModalMask
+from lyncui.ui.core import Component
 
 pytestmark = pytest.mark.characterization
 

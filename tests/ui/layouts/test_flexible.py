@@ -12,7 +12,7 @@ Flexible / Expanded 弹性布局组件独立测试
 8. 边界条件：flex=0、无子组件、多 flex 比例
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     BoxConstraints,
     Column,
     Component,

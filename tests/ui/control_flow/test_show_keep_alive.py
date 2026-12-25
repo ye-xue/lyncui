@@ -8,7 +8,7 @@
 
 import pytest
 
-from tiny_gui.ui import BoxConstraints, Container, Show
+from lyncui.ui import BoxConstraints, Container, Show
 
 
 def _show(when=True, keep_alive=True):

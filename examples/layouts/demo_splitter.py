@@ -6,8 +6,8 @@ Splitter 分割面板组件演示
 拖拽调整、折叠箭头（常显 / 悬停 / 隐藏三种模式）、嵌套 Splitter 与尺寸回调。
 """
 
-from tiny_gui.core import Color, create_signal
-from tiny_gui.ui import (
+from lyncui.core import Color, create_signal
+from lyncui.ui import (
     Column,
     Container,
     Expanded,

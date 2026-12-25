@@ -2,8 +2,8 @@
 
 import pytest
 
-from tiny_gui.ui import Container, Popover, Tooltip, TriggerMode, Window
-from tiny_gui.ui._trigger_modes import normalize_trigger_modes
+from lyncui.ui import Container, Popover, Tooltip, TriggerMode, Window
+from lyncui.ui._trigger_modes import normalize_trigger_modes
 
 
 class TestTriggerNormalization:

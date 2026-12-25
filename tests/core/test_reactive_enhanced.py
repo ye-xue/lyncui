@@ -2,7 +2,7 @@
 验证 create_signal, create_memo, create_effect 等功能
 """
 
-from tiny_gui.core import create_effect, create_memo, create_signal
+from lyncui.core import create_effect, create_memo, create_signal
 
 
 def test_signal_basic():
@@ -102,7 +102,7 @@ def test_state_manager_batch():
     count, set_count = create_signal(0)
     name, set_name = create_signal("Counter")
 
-    from tiny_gui.core.reactive import batch
+    from lyncui.core.reactive import batch
 
     update_count = 0
 

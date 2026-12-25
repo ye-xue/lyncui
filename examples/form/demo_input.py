@@ -8,8 +8,8 @@ Input 输入框组件完整功能演示
 
 # 添加src目录到路径
 
-from tiny_gui.core import create_memo, create_signal
-from tiny_gui.ui import Button, Column, ComponentSize, Divider, Input, ListView, Row, SizedBox, Text, Window
+from lyncui.core import create_memo, create_signal
+from lyncui.ui import Button, Column, ComponentSize, Divider, Input, ListView, Row, SizedBox, Text, Window
 
 
 def create_demo_window():

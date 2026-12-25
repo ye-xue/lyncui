@@ -16,10 +16,10 @@ import time
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Card,
     Chart,
@@ -37,8 +37,8 @@ from tiny_gui.ui import (
     Window,
     Wrap,
 )
-from tiny_gui.ui._empty_state import EMPTY_DETAILS
-from tiny_gui.ui._metrics import (
+from lyncui.ui._empty_state import EMPTY_DETAILS
+from lyncui.ui._metrics import (
     notification_metrics,
     picker_metrics,
     table_metrics,
@@ -46,7 +46,7 @@ from tiny_gui.ui._metrics import (
     timeline_metrics,
     upload_metrics,
 )
-from tiny_gui.ui.layouts import Scrollbar
+from lyncui.ui.layouts import Scrollbar
 
 
 def _compact_theme():
@@ -122,7 +122,7 @@ def test_select_loading_state_preempts_options(headless_runner):
 
 
 def test_steps_error_status_uses_error_color():
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
+    from lyncui.platform.headless import HeadlessGraphicsContext
 
     theme = theme_manager.current_theme
     steps = Steps(items=[StepItem("一"), StepItem("二"), StepItem("三")], current=1, status="error")
@@ -149,7 +149,7 @@ def test_steps_item_status_overrides_global():
 
 
 def test_pagination_active_item_border_is_primary():
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
+    from lyncui.platform.headless import HeadlessGraphicsContext
 
     theme = theme_manager.current_theme
     pagination = Pagination(total=50, current=2)
@@ -188,7 +188,7 @@ def test_scrollbar_hit_area_expands_to_24():
 
 
 def test_scroll_view_disabled_blocks_wheel():
-    from tiny_gui.ui import Component
+    from lyncui.ui import Component
 
     class Fixed(Component):
         def get_preferred_size(self):
@@ -272,7 +272,7 @@ def test_chart_surface_color_explicit_wins_and_falls_back():
 
 
 def test_fullscreen_content_max_width_centers_child():
-    from tiny_gui.ui import Fullscreen, SizedBox
+    from lyncui.ui import Fullscreen, SizedBox
 
     child = SizedBox(width=400, height=200)
     fullscreen = Fullscreen(child=child, content_max_width=120)
@@ -283,7 +283,7 @@ def test_fullscreen_content_max_width_centers_child():
 
 
 def test_modal_mask_reserves_safe_margin():
-    from tiny_gui.ui import ModalMask, SizedBox
+    from lyncui.ui import ModalMask, SizedBox
 
     theme = theme_manager.current_theme
     child = SizedBox(width=400, height=200)

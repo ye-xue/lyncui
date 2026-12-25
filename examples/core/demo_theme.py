@@ -14,9 +14,9 @@
 7. compact 紧凑主题：字号 10/12/14/16、三档高度 21/28/35，运行时对比组件密度
 """
 
-from tiny_gui.core import create_signal
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.core import create_signal
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     Alert,
     Button,
     Column,
@@ -36,7 +36,7 @@ from tiny_gui.ui import (
     Window,
     Wrap,
 )
-from tiny_gui.ui.display.virtual_table import TableColumn
+from lyncui.ui.display.virtual_table import TableColumn
 
 CUSTOM_THEME_NAME = "demo-ocean"
 CUSTOM_DARK_THEME_NAME = "demo-ocean-dark"

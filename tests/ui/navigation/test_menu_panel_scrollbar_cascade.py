@@ -10,10 +10,10 @@ import time
 
 import pytest
 
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button, ContextMenu, Dropdown, Menu, MenuItem, Window
-from tiny_gui.ui.enums import MenuMode
+from lyncui.core.events import EventType
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Button, ContextMenu, Dropdown, Menu, MenuItem, Window
+from lyncui.ui.enums import MenuMode
 
 FRAME = 1.0 / 60.0
 

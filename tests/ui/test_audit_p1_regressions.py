@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import pytest
 
-from tiny_gui import create_context, create_signal, use_context
-from tiny_gui.core import Color
-from tiny_gui.core.animation import Animatable
-from tiny_gui.core.events import EventType, KeyEvent, WindowEvent, WindowInputEvent
-from tiny_gui.ui import (
+from lyncui import create_context, create_signal, use_context
+from lyncui.core import Color
+from lyncui.core.animation import Animatable
+from lyncui.core.events import EventType, KeyEvent, WindowEvent, WindowInputEvent
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Cascader,
@@ -35,7 +35,7 @@ from tiny_gui.ui import (
     Tooltip,
     Window,
 )
-from tiny_gui.ui.control_flow import Match, Switch
+from lyncui.ui.control_flow import Match, Switch
 
 # ==================== 测试辅助 ====================
 
@@ -414,7 +414,7 @@ class TestSwitchRemount:
 
 class TestTabsDefaultActive:
     def test_first_tab_title_is_active_on_items_set(self):
-        from tiny_gui.ui import TabItem, Tabs
+        from lyncui.ui import TabItem, Tabs
 
         tabs = Tabs(items=[TabItem(key="a", label="A"), TabItem(key="b", label="B")])
         assert tabs.active_key == "a"
@@ -501,7 +501,7 @@ class TestTooltipDirtyAttribution:
 
 class TestDynamicBuilderContext:
     def test_router_page_reads_provider(self, headless_runner):
-        from tiny_gui import Router
+        from lyncui import Router
 
         theme_ctx = create_context("light")
         seen = {}
@@ -609,8 +609,8 @@ class TestResizeResumesFrameLoop:
 
 class TestFlexSpacingAlignment:
     def test_end_alignment_includes_spacing(self):
-        from tiny_gui.ui import Row, SizedBox
-        from tiny_gui.ui.enums import MainAxisAlignment
+        from lyncui.ui import Row, SizedBox
+        from lyncui.ui.enums import MainAxisAlignment
 
         children = [SizedBox(width=30, height=20), SizedBox(width=40, height=20)]
         row = Row(
@@ -626,8 +626,8 @@ class TestFlexSpacingAlignment:
 
     @pytest.mark.parametrize("align", ["center", "end"])
     def test_alignment_never_overflows(self, align):
-        from tiny_gui.ui import Column, SizedBox
-        from tiny_gui.ui.enums import MainAxisAlignment
+        from lyncui.ui import Column, SizedBox
+        from lyncui.ui.enums import MainAxisAlignment
 
         children = [
             SizedBox(width=50, height=40),

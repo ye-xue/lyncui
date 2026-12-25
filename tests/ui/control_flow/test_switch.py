@@ -3,9 +3,9 @@
 覆盖：响应式分支切换 / fallback / untrack builder 语义 / 嵌套 Switch。
 """
 
-from tiny_gui import create_memo, create_signal
-from tiny_gui.ui.control_flow import Match, Switch
-from tiny_gui.ui.display.text import Text
+from lyncui import create_memo, create_signal
+from lyncui.ui.control_flow import Match, Switch
+from lyncui.ui.display.text import Text
 
 
 def _texts(switch: Switch):

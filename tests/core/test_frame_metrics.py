@@ -6,7 +6,7 @@
 
 import pytest
 
-from tiny_gui.core.frame_metrics import FrameMetrics
+from lyncui.core.frame_metrics import FrameMetrics
 
 
 class _Clock:

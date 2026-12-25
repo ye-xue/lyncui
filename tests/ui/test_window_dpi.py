@@ -1,7 +1,7 @@
 """DPI 变化的 UI 层回归：回调可覆盖建议尺寸且仅影响最终一帧。"""
 
-from tiny_gui.core.events import DpiChangedEvent, DpiChangedInputEvent, EventType
-from tiny_gui.ui import Text, Window
+from lyncui.core.events import DpiChangedEvent, DpiChangedInputEvent, EventType
+from lyncui.ui import Text, Window
 
 
 def test_dpi_changed_callback_can_override_suggested_size(headless_runner):

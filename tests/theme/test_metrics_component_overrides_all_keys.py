@@ -16,15 +16,15 @@ import itertools
 
 import pytest
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui._metrics import (
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui._metrics import (
     _SCHEMA_KEYS,
     COMPONENT_METRICS_SCHEMA,
     COMPONENT_METRICS_SCHEMAS,
     METRICS_SCHEMAS,
     _table,
 )
-from tiny_gui.ui.enums import ComponentSize
+from lyncui.ui.enums import ComponentSize
 
 _seq = itertools.count()
 _SIZES = (ComponentSize.SMALL, ComponentSize.MEDIUM, ComponentSize.LARGE)

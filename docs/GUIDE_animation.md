@@ -1,6 +1,6 @@
 # 动画系统完整教程
 
-> 最后校验：2026-10-25（tiny_gui 0.7.0）
+> 最后校验：2026-10-25（lyncui 0.7.0）
 > 本文档是 AGENTS.md §8 的教程补充，包含代码示例、Flutter 对照和隐式动画内部原理。
 > 架构约束和禁止事项见 AGENTS.md §8。
 > 时间单位：本文所有 `duration` 均为**秒**（`float`）；`TimerManager` 的毫秒参数在调度边界转换（AGENTS.md §8.6）。
@@ -12,7 +12,7 @@
 显式动画需要手动管理 `AnimationController`、实现 `Animatable` 接口。
 
 ```python
-from tiny_gui.core.animation import AnimationController, CurvedAnimation, Curves, Tween
+from lyncui.core.animation import AnimationController, CurvedAnimation, Curves, Tween
 
 class Spin(Component, Animatable):
     def __init__(self):
@@ -46,10 +46,10 @@ class Spin(Component, Animatable):
 统一由 `AnimatedProps` 组件实现：包裹任意组件，逐帧把目标属性写入子组件。
 
 ```python
-from tiny_gui.core import Color
-from tiny_gui.ui.display.animated_props import AnimatedProps
-from tiny_gui.ui.effects import Opacity, Transform
-from tiny_gui.ui.layouts.align import Alignment, Align
+from lyncui.core import Color
+from lyncui.ui.display.animated_props import AnimatedProps
+from lyncui.ui.effects import Opacity, Transform
+from lyncui.ui.layouts.align import Alignment, Align
 
 # 透明度动画：构造 kwargs 为初始快照，update() 触发动画
 anim_opacity = AnimatedProps(
@@ -162,7 +162,7 @@ AnimatedProps.update(opacity=0.3)
 
 ### 4.1 帧调度对照
 
-| Flutter 概念 | tiny_gui 实现 | 作用 |
+| Flutter 概念 | lyncui 实现 | 作用 |
 |---|---|---|
 | `SchedulerBinding.scheduleFrame()` | `IWindow.schedule_repaint()`（Windows 实现：`WindowsWindow.schedule_repaint()`） | 请求下一帧 |
 | `_hasScheduledFrame` | `Window._frame_scheduled` | 防止重复调度 |
@@ -174,7 +174,7 @@ AnimatedProps.update(opacity=0.3)
 
 ### 4.2 隐式动画对照
 
-| 概念 | Flutter | tiny_gui |
+| 概念 | Flutter | lyncui |
 |------|---------|----------|
 | 动画触发 | `didUpdateWidget` 比较新旧属性 | `AnimatedProps.update()` 比较新旧目标 |
 | 值插值 | `Tween` / `ColorTween` / `AlignmentTween` | `Tween` / `ColorTween` / 元组·Alignment 逐分量 |
@@ -386,12 +386,12 @@ Switch / Checkbox，Spin / Skeleton / Progress **未接入**（`prefers-reduced-
 才连状态指示器一并停止。
 
 来源优先级（高 → 低）：程序化 `set_motion_tier()` > 环境变量 / hint
-`TINY_GUI_MOTION`（`full` / `reduced` / `off`，走 `platform/hints.py`）>
+`LYNCUI_MOTION`（`full` / `reduced` / `off`，走 `platform/hints.py`）>
 主题 `SeedTokens(motion=...)` / `Theme.motion` > 系统「减少动态效果」
 （Windows `SPI_GETCLIENTAREAANIMATION`，`ISystemTheme.is_reduced_motion()`）> `full`。
 
 ```python
-from tiny_gui.ui import set_motion_tier, motion_tier, should_animate, should_animate_status
+from lyncui.ui import set_motion_tier, motion_tier, should_animate, should_animate_status
 
 set_motion_tier("reduced")      # 程序化关闭装饰动效（优先级最高）
 assert should_animate() is False
@@ -416,7 +416,7 @@ set_motion_tier(None)           # 清除覆盖，回到自动判定
 ### 8.2 motion token 消费（禁止构造器快照）
 
 ```python
-from tiny_gui.ui import motion_duration, motion_curve, resolve_curve, lerp_color
+from lyncui.ui import motion_duration, motion_curve, resolve_curve, lerp_color
 
 duration = motion_duration("base")     # 秒；主题切换即时生效；动效关闭返回 0.0
 curve = motion_curve("enter")          # 主题 easing_enter → Curve 实例（带缓存）
@@ -440,7 +440,7 @@ mid = lerp_color(color_a, color_b, 0.5)
 `request_repaint()`（绘制期属性优先，禁止动画帧 `request_layout()`）：
 
 ```python
-from tiny_gui.ui import MotionValue, lerp_color
+from lyncui.ui import MotionValue, lerp_color
 
 def __init__(self, ...):
     ...
@@ -483,7 +483,7 @@ listener）与 `revive()`（`on_mount`，重新接回）。多实例批量走
 缩放 / 让位只用绘制期属性：
 
 ```python
-from tiny_gui.ui.overlay._motion import OverlayMotion, OverlayPose
+from lyncui.ui.overlay._motion import OverlayMotion, OverlayPose
 
 self._motion = OverlayMotion(
     self,

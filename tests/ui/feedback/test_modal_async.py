@@ -2,8 +2,8 @@
 
 import time
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button, Modal, Row, Window
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Button, Modal, Row, Window
 
 
 def _pump_until(win, predicate, timeout=2.0):

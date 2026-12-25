@@ -19,9 +19,9 @@ import tempfile
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.core.timer_manager import TimerManager
-from tiny_gui.ui import (
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.core.timer_manager import TimerManager
+from lyncui.ui import (
     AnimatedProps,
     Column,
     Container,
@@ -32,7 +32,7 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.core import Component
+from lyncui.ui.core import Component
 
 from .metrics import enable_utf8_output, env_info, read_json, write_json
 
@@ -258,7 +258,7 @@ def run_scenario(
 
 def _spawn_scenario(name: str, args: argparse.Namespace) -> Dict[str, Any]:
     """在独立子进程中运行单个场景（框架为单窗口架构，同进程二次 run() 不渲染）。"""
-    fd, tmp_path = tempfile.mkstemp(prefix="tiny_gui_e2e_", suffix=".json")
+    fd, tmp_path = tempfile.mkstemp(prefix="lyncui_e2e_", suffix=".json")
     os.close(fd)
     cmd = [
         sys.executable,
@@ -299,7 +299,7 @@ def _print_scenario_result(result: Dict[str, Any]) -> None:
 
 
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Tier 2 Windows 端到端帧基准（Tiny GUI）")
+    parser = argparse.ArgumentParser(description="Tier 2 Windows 端到端帧基准（LyncUI）")
     parser.add_argument("--scenario", default="all", help="场景名，或 all（默认）")
     parser.add_argument("--duration", type=float, default=10.0, help="测量时长秒数（默认 10）")
     parser.add_argument("--warmup", type=float, default=1.0, help="预热秒数（默认 1，预热后重置统计）")

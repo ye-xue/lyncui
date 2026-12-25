@@ -2,7 +2,7 @@
 
 import pytest
 
-from tiny_gui.ui import DatePicker, TimePicker, Window
+from lyncui.ui import DatePicker, TimePicker, Window
 
 CASES = [
     (DatePicker, {"value": "2024-06-15"}),

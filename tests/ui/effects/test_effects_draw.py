@@ -1,7 +1,7 @@
 """绘制型效果器（ClipPath / Shadow / Border / Background）测试"""
 
-from tiny_gui.ui.core import BoxConstraints, Component
-from tiny_gui.ui.effects import Background, Border, ClipPath, Shadow
+from lyncui.ui.core import BoxConstraints, Component
+from lyncui.ui.effects import Background, Border, ClipPath, Shadow
 
 
 class _MockChild(Component):
@@ -83,7 +83,7 @@ def _layout(comp: Component) -> Component:
 
 class TestClipPath:
     def test_renders_with_clip_sequence(self):
-        from tiny_gui.core import Rect
+        from lyncui.core import Rect
 
         child = _MockChild()
         built = []
@@ -135,7 +135,7 @@ class TestShadow:
 
 class TestBorder:
     def test_renders_child_then_border(self):
-        from tiny_gui.core import Color
+        from lyncui.core import Color
 
         child = _MockChild()
         bd = Border(child=child, color=Color(0, 0, 0, 255), border_width=2.0, radius=4)
@@ -160,7 +160,7 @@ class TestBorder:
 class TestBackground:
     def test_renders_background_before_child(self):
         child = _MockChild()
-        from tiny_gui.core import Color
+        from lyncui.core import Color
 
         bg = Background(child=child, color=Color(255, 0, 0, 255), radius=6, border_color=None, border_width=0)
         _layout(bg)

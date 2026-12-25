@@ -1,9 +1,9 @@
 import pytest
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Tree
-from tiny_gui.ui._metrics import tree_metrics
-from tiny_gui.ui.display.tree import TreeNode
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Tree
+from lyncui.ui._metrics import tree_metrics
+from lyncui.ui.display.tree import TreeNode
 
 from ._spy_context import SpyContext
 
@@ -125,7 +125,7 @@ class TestTreeMultiple:
         return t
 
     def _click(self, tree, x, y):
-        from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
+        from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
 
         evt = MouseInputEvent(EventType.MOUSE_DOWN, MouseEvent(int(x), int(y)))
         evt.target = tree

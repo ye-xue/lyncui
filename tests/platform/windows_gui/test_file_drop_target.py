@@ -2,14 +2,14 @@
 
 import pytest
 
-from tiny_gui import App, Text
+from lyncui import App, Text
 
 pytestmark = pytest.mark.windows_gui
 
 
 def test_reject_target_toggles_with_file_drop():
     app = App(quit_on_last_window_closed=False)
-    win = app.create_window(title="tiny_gui drop target", width=240, height=160, child=Text("drop"))
+    win = app.create_window(title="lyncui drop target", width=240, height=160, child=Text("drop"))
     platform_window = win._platform_window
     try:
         target = platform_window._drop_reject_target

@@ -1,6 +1,6 @@
 """Tag.closable 运行期切换的生命周期一致性"""
 
-from tiny_gui.ui import Tag
+from lyncui.ui import Tag
 
 
 def test_closable_toggle_mounts_and_unmounts_icon():

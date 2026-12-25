@@ -1,6 +1,6 @@
 """测试枚举定义"""
 
-from tiny_gui.ui.enums import (
+from lyncui.ui.enums import (
     ComponentSize,
     ComponentType,
     CrossAxisAlignment,

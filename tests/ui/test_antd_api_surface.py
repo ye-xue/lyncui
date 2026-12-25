@@ -6,9 +6,9 @@
 
 import pytest
 
-import tiny_gui.ui as ui
-import tiny_gui.ui.enums as enums
-from tiny_gui.ui import (
+import lyncui.ui as ui
+import lyncui.ui.enums as enums
+from lyncui.ui import (
     Button,
     Card,
     Collapse,

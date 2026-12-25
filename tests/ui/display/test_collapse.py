@@ -2,10 +2,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.ui import BoxConstraints, Collapse, Text
-from tiny_gui.ui._metrics import collapse_metrics
-from tiny_gui.ui.display.collapse import CollapseItem
+from lyncui.core.animation import AnimationFrame
+from lyncui.ui import BoxConstraints, Collapse, Text
+from lyncui.ui._metrics import collapse_metrics
+from lyncui.ui.display.collapse import CollapseItem
 
 
 class _MockRoot:
@@ -188,8 +188,8 @@ class TestCollapse:
 
 class TestCollapseItemExtras:
     def _mount(self, root, width=520, height=320):
-        from tiny_gui.platform.headless import HeadlessRunner
-        from tiny_gui.ui import Window
+        from lyncui.platform.headless import HeadlessRunner
+        from lyncui.ui import Window
 
         win = Window(title="t", width=width, height=height, children=[root])
         runner = HeadlessRunner(win)
@@ -230,7 +230,7 @@ class TestCollapseItemExtras:
             runner.teardown()
 
     def test_show_arrow_false_hides_arrow(self):
-        from tiny_gui.ui import BoxConstraints
+        from lyncui.ui import BoxConstraints
 
         from ._spy_context import SpyContext
 

@@ -15,7 +15,7 @@ try:
 except ImportError:
     HAS_SVG_PATH = False
 
-from tiny_gui.ui.display.svg import Svg
+from lyncui.ui.display.svg import Svg
 
 pytestmark = pytest.mark.skipif(not HAS_SVG_PATH, reason="svg.path not installed")
 

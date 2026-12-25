@@ -2,8 +2,8 @@
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
+from lyncui.core import Color
+from lyncui.theme import SeedTokens, Theme, theme_manager
 
 
 class TestSeedTokens:

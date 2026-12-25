@@ -12,9 +12,9 @@
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessRenderer, HeadlessRunner, HeadlessWindow
-from tiny_gui.ui import Component, SizedBox, Text, Window
-from tiny_gui.ui.core import BoxConstraints
+from lyncui.platform.headless import HeadlessRenderer, HeadlessRunner, HeadlessWindow
+from lyncui.ui import Component, SizedBox, Text, Window
+from lyncui.ui.core import BoxConstraints
 
 # ==================== 测试辅助：生命周期追踪组件 ====================
 

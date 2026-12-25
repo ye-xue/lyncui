@@ -5,9 +5,9 @@
 - F-TB-15：常规信息（多列排序序号）字号 ``font_size_xs``(10) → ``font_size_sm``(12)。
 """
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Table, TableColumn, Text, Window
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import theme_manager
+from lyncui.ui import Table, TableColumn, Text, Window
 
 from ._spy_context import SpyContext
 

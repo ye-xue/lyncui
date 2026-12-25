@@ -6,10 +6,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.ui import BoxConstraints, Statistic, StatisticCountdown, Text
-from tiny_gui.ui._metrics import statistic_metrics
-from tiny_gui.ui.display.statistic import format_countdown, format_statistic_value
+from lyncui.core import Color
+from lyncui.ui import BoxConstraints, Statistic, StatisticCountdown, Text
+from lyncui.ui._metrics import statistic_metrics
+from lyncui.ui.display.statistic import format_countdown, format_statistic_value
 
 
 class _MockRoot:

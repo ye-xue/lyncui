@@ -1,7 +1,7 @@
 """Tooltip / Popover 组件内容与 focus/click 触发测试。"""
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button, Popover, Text, Tooltip, Window
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Button, Popover, Text, Tooltip, Window
 
 
 def _mount(root, width=600, height=420):

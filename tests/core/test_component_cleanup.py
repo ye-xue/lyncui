@@ -1,8 +1,8 @@
 """测试 Component.unmount() 方法及响应式订阅清理"""
 
-from tiny_gui import create_signal
-from tiny_gui.ui.core import Component
-from tiny_gui.ui.display.text import Text
+from lyncui import create_signal
+from lyncui.ui.core import Component
+from lyncui.ui.display.text import Text
 
 
 def test_unmount_method_exists():

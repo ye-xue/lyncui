@@ -2,9 +2,9 @@
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.ui.feedback._anchored_bubble import build_bubble_path, outward_offset
-from tiny_gui.ui.overlay.placement import OverlaySide
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.ui.feedback._anchored_bubble import build_bubble_path, outward_offset
+from lyncui.ui.overlay.placement import OverlaySide
 
 WIDTH = 100.0
 HEIGHT = 40.0

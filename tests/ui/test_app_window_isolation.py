@@ -8,10 +8,10 @@
 
 import pytest
 
-from tiny_gui import App, Column, Text
-from tiny_gui.platform.headless import HeadlessMessageLoop, HeadlessRenderer, HeadlessRunner
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Input, Popover, Tooltip
+from lyncui import App, Column, Text
+from lyncui.platform.headless import HeadlessMessageLoop, HeadlessRenderer, HeadlessRunner
+from lyncui.theme import theme_manager
+from lyncui.ui import Input, Popover, Tooltip
 
 
 def _make_window(app, title, child):

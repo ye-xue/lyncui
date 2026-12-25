@@ -13,7 +13,7 @@
 
 from __future__ import annotations
 
-from tiny_gui.ui import BoxConstraints, Chart, Window
+from lyncui.ui import BoxConstraints, Chart, Window
 
 
 def _render(headless_runner, chart: Chart, *, width: int = 420, height: int = 260):

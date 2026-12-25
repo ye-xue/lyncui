@@ -1,7 +1,7 @@
 """测试合成层静态修饰组件"""
 
-from tiny_gui.ui.core import BoxConstraints, Component
-from tiny_gui.ui.effects import ClipRect, Opacity, Transform
+from lyncui.ui.core import BoxConstraints, Component
+from lyncui.ui.effects import ClipRect, Opacity, Transform
 
 
 class _MockChild(Component):

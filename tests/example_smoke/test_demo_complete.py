@@ -19,11 +19,11 @@ import time
 import pytest
 
 from examples import demo_complete
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.headless import HeadlessMessageLoop, HeadlessRunner
-from tiny_gui.platform.window import CursorType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.core.events import EventType
+from lyncui.platform.headless import HeadlessMessageLoop, HeadlessRunner
+from lyncui.platform.window import CursorType
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     App,
     Button,
     Card,
@@ -40,7 +40,7 @@ from tiny_gui.ui import (
     motion_tier,
     set_motion_tier,
 )
-from tiny_gui.ui.display.icons import Block, Border, ConsoleSql, FileText
+from lyncui.ui.display.icons import Block, Border, ConsoleSql, FileText
 
 PAGES = [
     ("/", demo_complete.OverviewPage),
@@ -212,7 +212,7 @@ def test_overview_shows_all_nine_domains_without_scrolling(demo):
     assert scroll.max_scroll == 0, "能力地图应一屏呈现，无需滚动才能看全"
 
     texts = [component.text for component in _find(page, Text) if isinstance(component.text, str)]
-    assert "Tiny GUI 能力全景" in texts
+    assert "LyncUI 能力全景" in texts
     for cap in demo_complete.CAPABILITIES:
         assert cap["title"] in texts
         assert cap["tagline"] in texts
@@ -376,7 +376,7 @@ def test_main_window_is_frameless_with_custom_drawn_titlebar(demo):
     assert [button.text for button in buttons] == ["", "日志", "", "", ""]
     assert all(button.icon is not None and button.width > 0 and button.height > 0 for button in buttons)
     texts = [component.text for component in _find(titlebar, Text)]
-    assert "Tiny GUI" in texts
+    assert "LyncUI" in texts
     assert demo_complete.WINDOW_TITLE.split(" · ")[0] in " ".join(texts)
     assert window.demo_state._log_button is buttons[1]
     assert window.demo_state._theme_button is buttons[0]
@@ -516,7 +516,7 @@ def test_runtime_builds_single_frameless_window_with_floating_log(runtime_env):
 
     # 日志按消息类型着色：启动 / 路由等框架事件用 primary，其余启动说明用 info；
     # 颜色交给 Console 按 type 解析（不写死 Color 快照），亮 / 暗主题切换后仍生效。
-    intro = [line for line in state.console._lines if "Tiny GUI 能力全景演示已启动" in line.text]
+    intro = [line for line in state.console._lines if "LyncUI 能力全景演示已启动" in line.text]
     assert len(intro) == 1 and intro[0].type is ConsoleType.PRIMARY and intro[0].bold is True
     startup_notes = [line for line in state.console._lines if line.text.startswith("[") and "  " in line.text]
     assert len(startup_notes) == 2
@@ -981,7 +981,7 @@ def test_titlebar_maximize_icon_follows_window_state(runtime_env):
 
 def test_native_window_state_event_updates_demo_maximize_icon(runtime_env):
     """非按钮触发的系统状态变化（贴边 / 快捷键）也同步标题栏图标。"""
-    from tiny_gui.core.events import WindowEvent, WindowInputEvent
+    from lyncui.core.events import WindowEvent, WindowInputEvent
 
     runtime, app, main_runner = runtime_env
     window = runtime.main_window

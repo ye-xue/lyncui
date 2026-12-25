@@ -20,10 +20,9 @@ from typing import Any, Dict, Optional
 
 import pytest
 
-from tests.ui.display._spy_context import SpyContext
-from tiny_gui.core import Color
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     Avatar,
     Badge,
     BoxConstraints,
@@ -53,27 +52,28 @@ from tiny_gui.ui import (
     Switch,
     Text,
 )
-from tiny_gui.ui._color import resolve_style_color
-from tiny_gui.ui._component_overrides import validate_component_overrides
-from tiny_gui.ui._component_tokens import COLOR_SCHEMAS, prepare_component_colors
-from tiny_gui.ui._metrics import (
+from lyncui.ui._color import resolve_style_color
+from lyncui.ui._component_overrides import validate_component_overrides
+from lyncui.ui._component_tokens import COLOR_SCHEMAS, prepare_component_colors
+from lyncui.ui._metrics import (
     _SCHEMA_KEYS,
     COMPONENT_METRICS_PENDING,
     COMPONENT_METRICS_SCHEMAS,
     resolve_component_tokens,
 )
-from tiny_gui.ui._token_meta import (
+from lyncui.ui._token_meta import (
     TOKEN_META,
     TokenMeta,
     internal_token_keys,
     public_token_keys,
     token_meta,
 )
-from tiny_gui.ui.display.virtual_table import Table, TableColumn
-from tiny_gui.ui.enums import ComponentSize
+from lyncui.ui.display.virtual_table import Table, TableColumn
+from lyncui.ui.enums import ComponentSize
+from tests.ui.display._spy_context import SpyContext
 
 MEDIUM = ComponentSize.MEDIUM
-_UI_ROOT = Path(__file__).resolve().parents[2] / "src" / "tiny_gui" / "ui"
+_UI_ROOT = Path(__file__).resolve().parents[2] / "src" / "lyncui" / "ui"
 _OVERRIDE_COLOR = "#123456"
 _OVERRIDE_SIZE = 987
 _seq = itertools.count()
@@ -584,8 +584,8 @@ def test_breadcrumb_reads_tokens(theme_scope):
 
 
 def test_dropdown_reads_tokens(theme_scope):
-    from tiny_gui.ui._metrics import dropdown_metrics, menu_metrics
-    from tiny_gui.ui.navigation._menu_panel import MenuPanel, resolve_component_tokens
+    from lyncui.ui._metrics import dropdown_metrics, menu_metrics
+    from lyncui.ui.navigation._menu_panel import MenuPanel, resolve_component_tokens
 
     theme_scope(
         {
@@ -626,7 +626,7 @@ def test_tooltip_reads_tokens(theme_scope):
             }
         }
     )
-    from tiny_gui.ui import Tooltip
+    from lyncui.ui import Tooltip
 
     tooltip = Tooltip(title="提示")
     assert tooltip.effective_color == Color.from_hex("#010101")
@@ -635,7 +635,7 @@ def test_tooltip_reads_tokens(theme_scope):
 
 
 def test_popover_reads_tokens(theme_scope):
-    from tiny_gui.ui.feedback.popover import Popover, _PopoverBubble
+    from lyncui.ui.feedback.popover import Popover, _PopoverBubble
 
     theme_scope({"Popover": {"title_font_size": 40}})
     bubble = _PopoverBubble(Popover(title="标题", content="正文"))
@@ -820,7 +820,7 @@ def test_table_row_classes_accept_semantic_color(theme_scope):
 
 def test_table_row_series_style_accepts_semantic_color(theme_scope):
     theme = theme_scope()
-    from tiny_gui.ui import TableRowSeriesNumber
+    from lyncui.ui import TableRowSeriesNumber
 
     table = Table(
         columns=[TableColumn(data_index="name", title="名称", width=120)],
@@ -869,7 +869,7 @@ def _render_factories():
 @pytest.mark.parametrize(("name", "factory"), _render_factories(), ids=lambda v: getattr(v, "__name__", str(v)))
 def test_phase3_components_render_under_theme(theme_name, name, factory):
     """light / dark 下 Phase 3 组件渲染不报错（headless 视觉矩阵冒烟）。"""
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
+    from lyncui.platform.headless import HeadlessGraphicsContext
 
     original = theme_manager.current_theme.name
     theme_manager.set_theme(theme_name)
@@ -884,7 +884,7 @@ def test_phase3_components_render_under_theme(theme_name, name, factory):
 @pytest.mark.parametrize(("name", "factory"), _render_factories(), ids=lambda v: getattr(v, "__name__", str(v)))
 def test_phase3_components_render_under_compact(name, factory):
     """compact 下 Phase 3 组件渲染不报错（布局 token 全部由 metrics / token 派生）。"""
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
+    from lyncui.platform.headless import HeadlessGraphicsContext
 
     original = theme_manager.current_theme.name
     theme_manager.register(Theme(SeedTokens(name="_phase3_compact_render", compact=True)))

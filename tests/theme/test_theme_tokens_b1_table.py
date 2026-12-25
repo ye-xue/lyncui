@@ -25,12 +25,12 @@ from contextlib import contextmanager
 from typing import Iterator, List
 from unittest.mock import MagicMock
 
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import BoxConstraints
+from lyncui.ui._metrics import empty_metrics, table_metrics
+from lyncui.ui.display.virtual_table import Table, TableColumn
+from lyncui.ui.enums import TableCellType
 from tests.ui.display._spy_context import SpyContext
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import BoxConstraints
-from tiny_gui.ui._metrics import empty_metrics, table_metrics
-from tiny_gui.ui.display.virtual_table import Table, TableColumn
-from tiny_gui.ui.enums import TableCellType
 
 _theme_seq = itertools.count()
 

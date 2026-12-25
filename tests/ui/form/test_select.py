@@ -2,9 +2,9 @@ import time
 
 import pytest
 
-from tiny_gui import create_signal
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import (
+from lyncui import create_signal
+from lyncui.core.events import EventType
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Column,
@@ -15,8 +15,8 @@ from tiny_gui.ui import (
     SizedBox,
     Window,
 )
-from tiny_gui.ui._metrics import select_metrics, select_tokens
-from tiny_gui.ui.form.select import SelectOption
+from lyncui.ui._metrics import select_metrics, select_tokens
+from lyncui.ui.form.select import SelectOption
 
 
 def _opts(*labels):
@@ -602,7 +602,7 @@ class TestSelectTriggerTheme:
     """trigger 的底色/边框/文字是构建时快照：切主题后必须重建，不能沿用旧色"""
 
     def test_colors_follow_theme_after_switch(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         s = Select(options=_opts('A'))
         s.mount()
@@ -618,7 +618,7 @@ class TestSelectTriggerTheme:
             s.unmount()
 
     def test_hover_border_is_primary_hover(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         s = Select(options=_opts('A'))
         assert s._trigger.border_color == theme_manager.current_theme.border
@@ -629,7 +629,7 @@ class TestSelectTriggerTheme:
 
     def test_hover_syncs_in_place_without_rebuilding_trigger(self):
         """悬停只同步颜色/文本，不重建 trigger 整棵子树"""
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         s = Select(options=_opts('A'))
         trigger_before = s._trigger
@@ -646,7 +646,7 @@ class TestSelectTriggerTheme:
         assert s._trigger.border_color == theme_manager.current_theme.border
 
     def test_listener_removed_on_unmount(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         s = Select(options=_opts('A'))
         s.mount()
@@ -691,7 +691,7 @@ class TestSelectAnchoredOverlay:
 
     def test_option_rows_fill_panel_width(self, headless_runner):
         """选项行铺满面板宽度：hover/选中背景横向覆盖整行，不随文字长度收缩。"""
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         select = Select(options=_opts('A', '选项 B', '选项 C'), value="A")
         window = Window(title="T", width=400, height=300, children=[select])

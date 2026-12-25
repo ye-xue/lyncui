@@ -10,9 +10,9 @@
 """
 
 
-from tiny_gui.ui import BoxConstraints
-from tiny_gui.ui.display.virtual_table import Table, TableColumn
-from tiny_gui.ui.enums import TableCellType
+from lyncui.ui import BoxConstraints
+from lyncui.ui.display.virtual_table import Table, TableColumn
+from lyncui.ui.enums import TableCellType
 
 
 def _make_table(**kwargs):

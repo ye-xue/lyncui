@@ -16,8 +16,8 @@ from typing import List, Tuple
 
 import pytest
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     AnimatedProps,
     Collapse,
     Opacity,
@@ -27,8 +27,8 @@ from tiny_gui.ui import (
     TimePanel,
     Window,
 )
-from tiny_gui.ui.display.collapse import CollapseItem
-from tiny_gui.ui.motion import (
+from lyncui.ui.display.collapse import CollapseItem
+from lyncui.ui.motion import (
     motion_curve,
     motion_duration,
     reset_motion_state,
@@ -38,7 +38,7 @@ from tiny_gui.ui.motion import (
 
 # ==================== 源码扫描 ====================
 
-_UI_ROOT = Path(__file__).resolve().parents[2] / "src" / "tiny_gui" / "ui"
+_UI_ROOT = Path(__file__).resolve().parents[2] / "src" / "lyncui" / "ui"
 
 #: 本任务迁移的动效文件
 _MIGRATED_FILES = (

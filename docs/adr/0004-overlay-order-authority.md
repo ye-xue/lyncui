@@ -81,7 +81,7 @@ Window
 
 把 P1 做成 P2，等于要求「浮层在树里、但布局/命中/焦点按另一套规则」。
 这正是 CSS `position: fixed` + top layer 的模型，而浏览器为此维护了独立的 render tree
-与 top layer 集合；tiny_gui 没有这层基础设施。
+与 top layer 集合；lyncui 没有这层基础设施。
 
 ### 2.1 声明父 vs 宿主父
 
@@ -320,14 +320,14 @@ window.dialog.confirm("确认删除？", on_confirm=..., on_cancel=...)
    即使 CSS top layer 也是 UA 维护的有序集合，而不是「绘制时随便排」。
 3. **barrier 是层的命中规则，不是绘制效果**：Bevy `should_block_lower`、LVGL clickable layer、
    ImGui modal popup、Flutter `ModalBarrier`、Web 的 inert，都是「命中/焦点在这一层停止」，
-   与「画在最后」是两件事。tiny_gui 的 `barrier` 三态命中与之同构。
+   与「画在最后」是两件事。lyncui 的 `barrier` 三态命中与之同构。
 4. **提升必须补回跨树语义**：context/属性继承（React、Vue、Qt window、Flutter OverlayPortal）、
    生命周期所有权（Flutter OverlayPortal、React 卸载语义）、锚点相对声明父（Qt Popup）、
    无障碍父级（egui）。这些都不是绘制阶段能提供的。→ 本 ADR 的 `logical_parent`。
 5. **渲染目标是后端选择**：Qt `Popup.Item` / `Popup.Window` / `Popup.Native`、
    Slint `TopLevel` / `ChildWindow` 都表明——同一个浮层模型可以嵌入场景层，也可以变成独立窗口，
    由后端/平台能力决定。**这才是「浮层作为渲染」的正确落点**：可变的是渲染目标，
-   不变的是条目顺序与宿主关系。tiny_gui 的 `OverlayLayer` 就是那个渲染目标（DComp visual group）。
+   不变的是条目顺序与宿主关系。lyncui 的 `OverlayLayer` 就是那个渲染目标（DComp visual group）。
 6. **只有无 retained 树的立即模式才能把浮层只当 layer**：egui/ImGui 没有树，所以 layer 就是模型；
    即便它们也要额外维护 `accessibility_parent` 或 popup 栈。一旦有 retained 树，
    布局约束和命中顺序就必须跟着宿主树走。
@@ -346,13 +346,13 @@ barrier 是「浮层不是纯渲染」的最直接证据：它必须参与命中
 
 | 形态 | 代表 | barrier 存在哪 | 表现 |
 |:---|:---|:---|:---|
-| 条目属性 + 命中三态 | tiny_gui | `layer.barrier`（v0.7.0 为 `ContentEntry.barrier`） | 未命中且 barrier → 返回 `None`，不落到内容区 |
+| 条目属性 + 命中三态 | lyncui | `layer.barrier`（v0.7.0 为 `ContentEntry.barrier`） | 未命中且 barrier → 返回 `None`，不落到内容区 |
 | 遮罩 widget | Flutter | `ModalBarrier` 是 entry 中的真实 widget | 占满全屏、吸收点击、可 `dismissible` |
 | inert / 焦点限制 | Web `dialog.showModal()` | UA 状态，没有 barrier 节点 | 文档其余部分 inert，焦点不能离开 dialog |
 | 层的命中开关 | Bevy / LVGL / ImGui | `should_block_lower` / clickable layer / modal popup | 命中遍历在该层停止 |
 | 全屏遮罩 item | Qt / Kivy | overlay 的 modal 标志或全屏 item | 拦截事件、可选 dim |
 
-tiny_gui 的 barrier 是「层属性 + 命中三态」，最接近 Bevy/LVGL；
+lyncui 的 barrier 是「层属性 + 命中三态」，最接近 Bevy/LVGL；
 它不需要额外节点，因此把 barrier 挂在层节点上比引入遮罩组件更贴合现有模型。
 
 ## 8. 方案对比与取舍
@@ -499,7 +499,7 @@ L 解决了「顺序权威」，但仍有三个缺口，本 ADR 一并收口：
 ## 0.8 收敛补充（2026-10-28）
 
 - **`Portal` 已删除**（A1）：本文 §10 与 O4 阶段记录中的 `Portal → Overlay`
-  属历史决策记录；最终公开面只保留 `Overlay`（顶层 `tiny_gui.Overlay`）。
+  属历史决策记录；最终公开面只保留 `Overlay`（顶层 `lyncui.Overlay`）。
   迁移注意：`Portal` 默认 `layer="modal"`，而 `Overlay` 默认 `layer=None`（内联），
   原 `Portal(...)` 调用需显式写 `layer="modal"`。
 
@@ -512,8 +512,8 @@ L 解决了「顺序权威」，但仍有三个缺口，本 ADR 一并收口：
 - [GUIDE_overlay.md](../GUIDE_overlay.md)（当前宿主模型与 API）
 - [分层渲染](../GUIDE_rendering.md)
 - `TODO.md`（O0–O7 实施拆解，已随 0.8 完成移除，见 git 历史）
-- `src/tiny_gui/core/content_stack.py`、`src/tiny_gui/ui/overlay/overlay_manager.py`、
-  `src/tiny_gui/ui/feedback/_overlay_base.py`（v0.7.0 现状）
+- `src/lyncui/core/content_stack.py`、`src/lyncui/ui/overlay/overlay_manager.py`、
+  `src/lyncui/ui/feedback/_overlay_base.py`（v0.7.0 现状）
 
 **外部**
 

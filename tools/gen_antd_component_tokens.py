@@ -48,7 +48,7 @@ ANTD_SHASUM = "efdd0397de161b52b853a56554cdcfa980c58229"
 ANTD_RELEASE_TARBALL_SHA256 = "8eb361740b62dc79762f21d036dea685d5e7c1d714315ea3247b9aa5d2269dfa"
 GENERATED_AT = "2026-12-23"
 #: 真正的废弃注释在此行留下标记；普通 JSDoc（含其中的 "@deprecated" 文字）不进入解析。
-_DEPRECATED_MARK = "__tiny_gui_antd_deprecated_field__"
+_DEPRECATED_MARK = "__lyncui_antd_deprecated_field__"
 _DEPRECATED_BLOCK_TAG = re.compile(r"(?m)^[\t ]*(?:\*+|/\*+|//+)[\t ]*@deprecated\b")
 _DEPRECATED_LINE_TAG = re.compile(r"^[\t ]*//+[\t ]*@deprecated\b")
 

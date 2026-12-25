@@ -13,10 +13,10 @@
 
 import pytest
 
-from tiny_gui.core.events import EventType, KeyEvent, MouseEvent, MouseInputEvent
-from tiny_gui.ui import BoxConstraints
-from tiny_gui.ui.display.virtual_table import Table, TableColumn
-from tiny_gui.ui.enums import ScrollbarMode, TableColumnWidthMode
+from lyncui.core.events import EventType, KeyEvent, MouseEvent, MouseInputEvent
+from lyncui.ui import BoxConstraints
+from lyncui.ui.display.virtual_table import Table, TableColumn
+from lyncui.ui.enums import ScrollbarMode, TableColumnWidthMode
 
 VT_FIXED = {
     "VT1": True,
@@ -496,7 +496,7 @@ class TestVT8DynamicRowHeightInvalidation:
         class _System:
             clipboard = _Clipboard()
 
-        monkeypatch.setattr("tiny_gui.platform.get_system", lambda: _System())
+        monkeypatch.setattr("lyncui.platform.get_system", lambda: _System())
         t = self._table()
         assert self._relayout(t) == 64
         t._focused_cell = (0, 0)
@@ -557,7 +557,7 @@ class TestVT9ContentWidthInvalidation:
         class _System:
             clipboard = _Clipboard()
 
-        monkeypatch.setattr("tiny_gui.platform.get_system", lambda: _System())
+        monkeypatch.setattr("lyncui.platform.get_system", lambda: _System())
         t = self._table()
         assert self._width(t) == 60
         t._focused_cell = (0, 0)
@@ -613,7 +613,7 @@ def _use_internal_clipboard(monkeypatch):
     class _System:
         clipboard = _Clipboard()
 
-    monkeypatch.setattr("tiny_gui.platform.get_system", lambda: _System())
+    monkeypatch.setattr("lyncui.platform.get_system", lambda: _System())
 
 
 class TestVT10AtomicPasteUndo:
@@ -932,7 +932,7 @@ class TestVT15InteractionStateCleanup:
         assert t._resize_col_idx is None
 
         self._mark(t)
-        import tiny_gui.theme as theme_mod
+        import lyncui.theme as theme_mod
 
         monkeypatch.setattr(theme_mod.theme_manager, "add_listener", lambda cb: None)
         t.on_mount()
@@ -946,9 +946,9 @@ class TestVT16LayoutDiscipline:
     def test_render_path_no_longer_lays_out_components(self):
         import inspect
 
-        from tiny_gui.ui.display.virtual_table.interaction.edit_mixin import VirtualTableEditMixin
-        from tiny_gui.ui.display.virtual_table.render.cells_mixin import VirtualTableCellsMixin
-        from tiny_gui.ui.display.virtual_table.render.render_mixin import VirtualTableRenderMixin
+        from lyncui.ui.display.virtual_table.interaction.edit_mixin import VirtualTableEditMixin
+        from lyncui.ui.display.virtual_table.render.cells_mixin import VirtualTableCellsMixin
+        from lyncui.ui.display.virtual_table.render.render_mixin import VirtualTableRenderMixin
 
         render_src = inspect.getsource(VirtualTableRenderMixin.render)
         cells_src = inspect.getsource(VirtualTableCellsMixin)
@@ -961,7 +961,7 @@ class TestVT16LayoutDiscipline:
         assert "set_bounds_internal(" not in editor_src
 
     def test_custom_component_is_laid_out_during_layout(self, monkeypatch):
-        from tiny_gui.ui.core import Component
+        from lyncui.ui.core import Component
 
         component = Component()
         layout_calls = []
@@ -1033,7 +1033,7 @@ class TestVT16LayoutDiscipline:
         assert layout_calls, "render 列滚动必须请求重新布局"
 
     def test_text_measure_cache_key_includes_font_and_dpi(self):
-        from tiny_gui.core import Font
+        from lyncui.core import Font
 
         class _Ctx:
             def __init__(self, dpi):
@@ -1080,7 +1080,7 @@ class TestVT17DeadCodeCleanup:
     def test_unsupported_capabilities_are_documented(self):
         import inspect
 
-        from tiny_gui.ui.display.virtual_table import table as table_mod
+        from lyncui.ui.display.virtual_table import table as table_mod
 
         src = inspect.getsource(table_mod)
         assert "当前不支持的能力" in src

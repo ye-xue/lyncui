@@ -3,7 +3,7 @@
 Flexible, Expanded, Wrap, SizedBox, Spacer, ListView
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     BoxConstraints,
     Center,
     Column,

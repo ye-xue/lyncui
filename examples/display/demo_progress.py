@@ -5,8 +5,8 @@ Progress 进度条组件完整功能演示
 展示线性进度条、环形进度条、不确定进度、自定义颜色等效果
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import Column, ComponentSize, ListView, Progress, Row, SizedBox, Text, Window
+from lyncui.core import Color
+from lyncui.ui import Column, ComponentSize, ListView, Progress, Row, SizedBox, Text, Window
 
 
 def create_demo_window():

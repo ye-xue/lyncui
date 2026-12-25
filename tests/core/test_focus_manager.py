@@ -1,7 +1,7 @@
 """测试 FocusManager 焦点管理器"""
 
-from tiny_gui.core.events import EventType
-from tiny_gui.core.focus_manager import FocusManager
+from lyncui.core.events import EventType
+from lyncui.core.focus_manager import FocusManager
 
 
 class _MockComponent:
@@ -204,7 +204,7 @@ class TestFocusManager:
         assert result is False
 
     def test_dispatch_keyboard_with_focus(self):
-        from tiny_gui.core.events import EventType
+        from lyncui.core.events import EventType
 
         fm = FocusManager()
         comp = _MockComponent()

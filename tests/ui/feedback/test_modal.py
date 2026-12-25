@@ -1,7 +1,7 @@
 from unittest.mock import MagicMock
 
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.ui import BoxConstraints, ModalMask, Text
+from lyncui.core.animation import AnimationFrame
+from lyncui.ui import BoxConstraints, ModalMask, Text
 
 
 class _MockRoot:

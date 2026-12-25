@@ -1,8 +1,8 @@
 """测试 Component 基类和 BoxConstraints"""
 
-from tiny_gui.core.events import CustomEvent, Event, EventType
-from tiny_gui.ui import BoxConstraints, Component, Key
-from tiny_gui.ui.enums import ComponentType
+from lyncui.core.events import CustomEvent, Event, EventType
+from lyncui.ui import BoxConstraints, Component, Key
+from lyncui.ui.enums import ComponentType
 
 
 class SimpleComponent(Component):
@@ -539,7 +539,7 @@ def test_convert_enum_from_string_case_insensitive():
 
 def test_convert_enum_from_kebab_case():
     # 'space-between' should convert to the matching enum value
-    from tiny_gui.ui.enums import MainAxisAlignment
+    from lyncui.ui.enums import MainAxisAlignment
 
     result = Component.convert_enum("space-between", MainAxisAlignment)
     assert isinstance(result, MainAxisAlignment)
@@ -555,7 +555,7 @@ def test_convert_enum_invalid_raises():
 
 def test_convert_enum_reactive_getter_passthrough():
     """响应式 getter 原样返回（由属性绑定管道求值后再转换）"""
-    from tiny_gui import create_signal
+    from lyncui import create_signal
 
     getter, _ = create_signal(ComponentType.PRIMARY)
     assert Component.convert_enum(getter, ComponentType) is getter

@@ -11,7 +11,7 @@ Solid 风格 Context + createSelector showcase
 4. createSelector：列表选中态 O(1) 更新（切换只重绘旧/新两行）
 """
 
-from tiny_gui import (
+from lyncui import (
     Button,
     Column,
     For,

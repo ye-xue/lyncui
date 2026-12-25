@@ -1,6 +1,6 @@
 """测试 Padding 内边距组件"""
 
-from tiny_gui.ui import BoxConstraints, Component, Padding
+from lyncui.ui import BoxConstraints, Component, Padding
 
 
 class _FixedChild(Component):

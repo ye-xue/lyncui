@@ -1,1 +1,1 @@
-"""Layout examples for Tiny GUI"""
+"""Layout examples for LyncUI"""

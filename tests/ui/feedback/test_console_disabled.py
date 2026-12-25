@@ -13,13 +13,13 @@
 - disabled 时鼠标光标保持 ARROW（不 HAND）。
 """
 
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.platform.window import CursorType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Window
-from tiny_gui.ui.feedback.console import Console
-from tiny_gui.ui.navigation.context_menu import ContextMenu
+from lyncui.core.events import EventType
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.platform.window import CursorType
+from lyncui.theme import theme_manager
+from lyncui.ui import Window
+from lyncui.ui.feedback.console import Console
+from lyncui.ui.navigation.context_menu import ContextMenu
 
 # ==================== 辅助 ====================
 

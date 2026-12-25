@@ -7,11 +7,10 @@ import math
 
 import pytest
 
-from tests.ui._layered import BASE_LAYER, LayeredHeadlessRenderer
-from tiny_gui.core import RouteConfig, Router
-from tiny_gui.core.events import EventType
-from tiny_gui.core.graphics import Rect
-from tiny_gui.ui import (
+from lyncui.core import RouteConfig, Router
+from lyncui.core.events import EventType
+from lyncui.core.graphics import Rect
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Column,
@@ -23,7 +22,8 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.motion import motion_curve, motion_direction, motion_duration, reset_motion_state, set_motion_tier
+from lyncui.ui.motion import motion_curve, motion_direction, motion_duration, reset_motion_state, set_motion_tier
+from tests.ui._layered import BASE_LAYER, LayeredHeadlessRenderer
 
 
 @pytest.fixture(autouse=True)
@@ -334,7 +334,7 @@ def test_route_transition_drives_both_pages_with_same_theme_curve_and_complement
 
 
 def test_route_transition_reads_theme_easing_default_when_it_starts(headless_runner):
-    from tiny_gui.theme import SeedTokens, Theme, theme_manager
+    from lyncui.theme import SeedTokens, Theme, theme_manager
 
     previous = theme_manager.current_theme.name
     try:
@@ -526,7 +526,7 @@ def test_per_frame_transition_repaints_base_only_without_layout_requests(headles
 
 
 def test_theme_duration_change_applies_to_next_transition_and_zero_duration_is_sync(headless_runner):
-    from tiny_gui.theme import SeedTokens, Theme, theme_manager
+    from lyncui.theme import SeedTokens, Theme, theme_manager
 
     previous = theme_manager.current_theme.name
     try:
@@ -575,7 +575,7 @@ def test_reduced_or_off_motion_replaces_synchronously_without_registering(headle
 
 
 def test_switching_to_reduced_finishes_running_transition_at_final_pose(headless_runner):
-    from tiny_gui.ui.motion import MotionTier
+    from lyncui.ui.motion import MotionTier
 
     router, view, win, runner = _setup(headless_runner, mode="slide_left")
     old = view.current_component

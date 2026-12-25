@@ -6,7 +6,7 @@
 - 无 ``layer`` 的普通组件行为零变化。
 """
 
-from tiny_gui.ui import BoxConstraints, Component, Modal, Text, Window
+from lyncui.ui import BoxConstraints, Component, Modal, Text, Window
 
 
 class _Box(Component):

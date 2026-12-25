@@ -1,8 +1,8 @@
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Modal, Window
-from tiny_gui.ui.display.icons import ExclamationCircle
-from tiny_gui.ui.enums import ModalType
-from tiny_gui.ui.feedback._type_style import icon_for_type
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Modal, Window
+from lyncui.ui.display.icons import ExclamationCircle
+from lyncui.ui.enums import ModalType
+from lyncui.ui.feedback._type_style import icon_for_type
 
 
 class TestModal:
@@ -40,7 +40,7 @@ class TestModal:
         assert d.visible is False
 
     def test_close_button_hover_and_metrics(self):
-        from tiny_gui.ui._metrics import modal_metrics, resolve_component_tokens
+        from lyncui.ui._metrics import modal_metrics, resolve_component_tokens
 
         metrics = modal_metrics()
         assert (metrics["close_size"], metrics["close_box_size"]) == (16, 32)

@@ -2,9 +2,9 @@
 # -*- coding: utf-8 -*-
 """CloseButton 通用关闭按钮演示：行内 / 带背景 / 禁用 / 自定义回调。"""
 
-from tiny_gui.core import Color
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import CloseButton, Column, ListView, Row, SizedBox, Text, Window
+from lyncui.core import Color
+from lyncui.theme import theme_manager
+from lyncui.ui import CloseButton, Column, ListView, Row, SizedBox, Text, Window
 
 
 def create_demo_window():

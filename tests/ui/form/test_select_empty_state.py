@@ -8,8 +8,8 @@
 
 import time
 
-from tiny_gui.ui import Empty, Select, Window
-from tiny_gui.ui._metrics import select_metrics
+from lyncui.ui import Empty, Select, Window
+from lyncui.ui._metrics import select_metrics
 
 EMPTY_TEXT = "暂无数据"
 NO_MATCH_TEXT = "无匹配结果"

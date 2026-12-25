@@ -2,7 +2,7 @@
 
 import pytest
 
-from tiny_gui.ui import Component, Text, Window
+from lyncui.ui import Component, Text, Window
 
 
 def test_window_default_construction():
@@ -428,7 +428,7 @@ class TestIWindowUiCoverage:
     }
 
     def test_every_iwindow_member_has_ui_entry_or_whitelist(self):
-        from tiny_gui.platform.window import IWindow
+        from lyncui.platform.window import IWindow
 
         reachable = set(dir(Window)) | set(getattr(Window, "__annotations__", {}))
         missing = []

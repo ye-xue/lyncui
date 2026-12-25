@@ -890,7 +890,7 @@ ThemeScope(theme=brand, child=lambda: Page())
 | `DCompRenderer` | DirectComposition 分层合成 | Win8.1+ | True | 按脏层局部重绘 |
 | `D2DRenderer` | DC Render Target 单层 | Win7 | False | 整窗重绘 |
 
-- 两者由 `windows/renderer_factory.py` 按 `TINY_GUI_RENDERER`（auto/dcomp/d2d，
+- 两者由 `windows/renderer_factory.py` 按 `LYNCUI_RENDERER`（auto/dcomp/d2d，
   默认 auto 探测 + 失败回退）选择，共享同一套文本测量/图像解码基础设施与
   进程级 DComp 设备链。
 - 分层协议默认单层回退（`mark_layer_dirty` / `begin_layered_frame` /
@@ -900,9 +900,9 @@ ThemeScope(theme=brand, child=lambda: Page())
   脏区并集合并、部分更新、重绘调度、尺寸重建均在渲染器内部；UI 层只做
   组件→视觉组归因与保守脏区提示（`Window._layer_dirty_reports`）。
 - 后端选择为**惰性解析**（PEP 562 模块级 `__getattr__` + 注册表 `_BACKEND_SPECS`）：
-  `import tiny_gui` 不触发解析；首次平台使用（别名访问 / `get_platform_backend()` /
+  `import lyncui` 不触发解析；首次平台使用（别名访问 / `get_platform_backend()` /
   `get_system()` / `get_message_loop()` / 创建 Window）才按候选链解析。
-- `TINY_GUI_BACKEND` 支持逗号分隔候选链（如 `windows,headless`，从左到右尝试；
+- `LYNCUI_BACKEND` 支持逗号分隔候选链（如 `windows,headless`，从左到右尝试；
   `auto`/未设置为平台默认候选，非 Windows 无默认候选则 `NotImplementedError` 并提示
   headless），未知名字立即 `ValueError`；`list_platform_backends()` 枚举可用后端。
 - 配置读取统一走 `platform/hints.py`（程序化覆盖 > 环境变量，`set_hint` 可在首次
@@ -1068,7 +1068,7 @@ window.timer_manager.set_interval(self._on_autoplay_tick, int(self._interval * 1
 它包裹任意组件，把目标属性 kwargs 逐帧写入子组件，子组件对动画零感知。
 
 ```python
-from tiny_gui.ui.display.animated_props import AnimatedProps
+from lyncui.ui.display.animated_props import AnimatedProps
 
 # 初始目标 kwargs 为快照（直接赋值，不触发动画）
 anim = AnimatedProps(
@@ -1460,11 +1460,11 @@ rel_x = event.mouse.x - self.offset_x
 
 ### 9.7 相关文件
 
-- `src/tiny_gui/ui/core.py` — Component 基类，`on()` API 定义
-- `src/tiny_gui/ui/window/event_dispatcher.py` — 三阶段事件流与悬停追踪（`EventDispatcher`）
-- `src/tiny_gui/ui/window/click_synthesizer.py` — CLICK / DOUBLE_CLICK / TRIPLE_CLICK 合成
-- `src/tiny_gui/ui/window/window.py` — Window 持有分发器/合成器并提供兼容委托入口
-- `src/tiny_gui/core/events.py` — Event 基类，`stop_propagation` / `prevent_default`
+- `src/lyncui/ui/core.py` — Component 基类，`on()` API 定义
+- `src/lyncui/ui/window/event_dispatcher.py` — 三阶段事件流与悬停追踪（`EventDispatcher`）
+- `src/lyncui/ui/window/click_synthesizer.py` — CLICK / DOUBLE_CLICK / TRIPLE_CLICK 合成
+- `src/lyncui/ui/window/window.py` — Window 持有分发器/合成器并提供兼容委托入口
+- `src/lyncui/core/events.py` — Event 基类，`stop_propagation` / `prevent_default`
 - [GUIDE_event.md](GUIDE_event.md) — 事件处理完整教程
 
 ---
@@ -1805,7 +1805,7 @@ setter 需要做什么？
 
 ### 基类与放置声明
 
-`OverlayComponent`（`ui/overlay/component.py`，公共面 `from tiny_gui.ui import OverlayComponent`）是浮层组件的公开基类：
+`OverlayComponent`（`ui/overlay/component.py`，公共面 `from lyncui.ui import OverlayComponent`）是浮层组件的公开基类：
 
 - 只提供显隐语义（`show` / `hide` + 声明式 `open`）与
   `default_layer` / `layer=` 放置声明；出层用 `OverlayHandle.close()`（release），
@@ -1816,7 +1816,7 @@ setter 需要做什么？
   `Message` 视图不重写 `show`，条目增删由 `window.message` 服务驱动。
 
 ```python
-from tiny_gui.ui import OverlayComponent, Text
+from lyncui.ui import OverlayComponent, Text
 
 class MyPanel(OverlayComponent):
     default_layer = "modal"        # 或构造参数 layer="modal"；None = 内联
@@ -1921,7 +1921,7 @@ Component.get_root_window()
 - 单窗口兼容：`Window.run()` 内部创建隐式 `App`，行为与 0.9 一致。
 
 ```python
-from tiny_gui import App
+from lyncui import App
 
 app = App()
 a = app.create_window(title="A", child=page_a)
@@ -2516,7 +2516,7 @@ def layout(self, constraints: BoxConstraints):
 - 强行让 `Padding` 继承 `Container` 会改变填充语义，属于禁止操作。
 
 ```python
-from tiny_gui.ui.layouts._insets import deflate_constraints, inflate_size, normalize_insets
+from lyncui.ui.layouts._insets import deflate_constraints, inflate_size, normalize_insets
 
 padding = normalize_insets((8, 12, 8, 12))       # (l, t, r, b)
 child_constraints = deflate_constraints(parent, padding)
@@ -2611,9 +2611,9 @@ from ..platform.rendering import IGraphicsContext, Rect, Color, Font
 > 自备素材，用 `Icon(svg=...)` 内联。
 
 ```python
-from tiny_gui.ui.display.icons import Home, Close
+from lyncui.ui.display.icons import Home, Close
 # 或
-from tiny_gui.ui.display import icons
+from lyncui.ui.display import icons
 icons.Home
 ```
 
@@ -2627,8 +2627,8 @@ icons.Home
 | `ui/` 二级目录（`ui/core.py`） | `from ..core import Rect, Color, Font` | `from ..platform.rendering import IGraphicsContext` | `ui/core.py` |
 | `ui/` 三级目录（`ui/display/button.py`） | `from ...core import Rect, Color, Font` | `from ...platform.rendering import IGraphicsContext` | `ui/display/button.py`, `ui/window/window.py` |
 | `ui/` 四级目录（`ui/display/virtual_table/`） | `from ....core import ...` | `from ....platform.rendering import ...` | `ui/display/virtual_table/table.py` |
-| `tests/` | `from tiny_gui.core import ...` | `from tiny_gui.platform.rendering import ...` | `tests/platform/test_rendering.py` |
-| `examples/` | `from tiny_gui.core import ...` | `from tiny_gui.platform.rendering import ...` | `examples/core/demo_animation_explicit.py` |
+| `tests/` | `from lyncui.core import ...` | `from lyncui.platform.rendering import ...` | `tests/platform/test_rendering.py` |
+| `examples/` | `from lyncui.core import ...` | `from lyncui.platform.rendering import ...` | `examples/core/demo_animation_explicit.py` |
 
 ### 禁止清单
 
@@ -2798,19 +2798,19 @@ Text(text=create_memo(lambda: "✓" if is_selected(item) else ""))
 ### 统一导入路径
 
 ```python
-from tiny_gui.ui.enums import ButtonType, ComponentSize, DividerOrientation
-from tiny_gui.ui.enums import MainAxisAlignment, CrossAxisAlignment, ScrollDirection
-from tiny_gui.ui.enums import MessageType, NotificationType, NotificationPosition, InputType
+from lyncui.ui.enums import ButtonType, ComponentSize, DividerOrientation
+from lyncui.ui.enums import MainAxisAlignment, CrossAxisAlignment, ScrollDirection
+from lyncui.ui.enums import MessageType, NotificationType, NotificationPosition, InputType
 
-# 或者通过 tiny_gui.ui 导入（已 re-export）
-from tiny_gui.ui import ButtonType, ComponentSize
+# 或者通过 lyncui.ui 导入（已 re-export）
+from lyncui.ui import ButtonType, ComponentSize
 
 # ❌ 错误路径（已移除）
-# from tiny_gui.theme import ComponentType
-# from tiny_gui.theme.tokens import ComponentSize
+# from lyncui.theme import ComponentType
+# from lyncui.theme.tokens import ComponentSize
 ```
 
-### 全部可用枚举（以 `src/tiny_gui/ui/enums.py` 为准）
+### 全部可用枚举（以 `src/lyncui/ui/enums.py` 为准）
 
 | 类别 | 枚举 | 取值 | 适用组件 |
 |:---|:---|:---|:---|
@@ -2838,7 +2838,7 @@ from tiny_gui.ui import ButtonType, ComponentSize
 ### 使用方式
 
 ```python
-from tiny_gui.ui.enums import ButtonType, ComponentSize, DividerOrientation, InputType
+from lyncui.ui.enums import ButtonType, ComponentSize, DividerOrientation, InputType
 
 # ✅ 推荐：直接传 Enum（类型安全，IDE 自动补全）
 Button(text="确认", type=ButtonType.PRIMARY)
@@ -2877,11 +2877,11 @@ if type == 'primary':
 
 **新增枚举的规则：**
 
-1. **定义位置**：在 `src/tiny_gui/ui/enums.py` 中添加新的 `Enum` 类。
+1. **定义位置**：在 `src/lyncui/ui/enums.py` 中添加新的 `Enum` 类。
 2. **导入方式**：组件通过 `from ..enums import 新枚举` 引用。
 3. **参数签名**：类型标注为 `Union[新枚举, str]`，默认值为枚举常量。
 4. **内部转换**：在构造器和 setter 中使用 `self.convert_enum()` 统一转换。
-5. **导出**：在 `src/tiny_gui/ui/__init__.py` 的 imports 和 `__all__` 中添加新枚举。
+5. **导出**：在 `src/lyncui/ui/__init__.py` 的 imports 和 `__all__` 中添加新枚举。
 
 ### 尺寸解析（`ui/_metrics.py`）
 
@@ -3250,7 +3250,7 @@ tasks = [run_in_background(fn=fetch, event_loop=loop) for _ in range(200)]
 
 | 项 | 规则 |
 |:---|:---|
-| 容量 | `min(8, max(4, cpu_count))`；`TINY_GUI_BACKGROUND_THREADS` 环境变量覆盖 |
+| 容量 | `min(8, max(4, cpu_count))`；`LYNCUI_BACKGROUND_THREADS` 环境变量覆盖 |
 | 排队 | 池满时任务排队、状态保持 `PENDING`，不丢任务、不额外起线程 |
 | `daemon=False` | 例外：池 worker 全是守护线程，无法满足"不阻塞退出"，改用专属线程 |
 | 等待 | 用 `task.wait(timeout)`；池任务没有专属 `_thread`，不要 join 内部字段 |
@@ -3307,7 +3307,7 @@ tasks = [run_in_background(fn=fetch, event_loop=loop) for _ in range(200)]
 **缺陷**：每个定时器一个 `threading.Timer` 线程，且 `set_interval` **每次触发都
 新起一个线程**。实测 100 个 100ms 间隔定时器 → 100 个常驻线程 + **804 个新线程/秒**。
 
-**修复**：全部定时器共用一个调度线程（`tiny-gui-timer`），按最早到期
+**修复**：全部定时器共用一个调度线程（`lyncui-timer`），按最早到期
 `Condition.wait(timeout)` 阻塞；取消用惰性剔除（`kill_timer` O(1)）。
 
 | 场景 | 修复前 | 修复后 |

@@ -7,11 +7,11 @@
 
 import pytest
 
-from tiny_gui.ui import Text, Window
-from tiny_gui.ui.feedback.modal import ModalMask
-from tiny_gui.ui.overlay import OverlayHandle
-from tiny_gui.ui.overlay.component import COMMAND_DESTROY_DELAY_MS
-from tiny_gui.ui.services.modal import ModalMaskService
+from lyncui.ui import Text, Window
+from lyncui.ui.feedback.modal import ModalMask
+from lyncui.ui.overlay import OverlayHandle
+from lyncui.ui.overlay.component import COMMAND_DESTROY_DELAY_MS
+from lyncui.ui.services.modal import ModalMaskService
 
 
 def _make_window(headless_runner, content=None):

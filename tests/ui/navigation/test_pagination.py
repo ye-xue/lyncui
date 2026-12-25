@@ -1,5 +1,5 @@
-from tiny_gui.platform.headless import HeadlessGraphicsContext, HeadlessRunner
-from tiny_gui.ui import BoxConstraints, Pagination, Window
+from lyncui.platform.headless import HeadlessGraphicsContext, HeadlessRunner
+from lyncui.ui import BoxConstraints, Pagination, Window
 
 
 def _mount(pagination, width=700, height=120):

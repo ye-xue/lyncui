@@ -6,13 +6,13 @@
   视觉与布局不变。
 """
 
-from tiny_gui.core import Font
-from tiny_gui.core.events import EventType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Window
-from tiny_gui.ui._metrics import console_metrics, scrollbar_metrics
-from tiny_gui.ui.enums import ConsoleType, MessageType
-from tiny_gui.ui.feedback.console import Console
+from lyncui.core import Font
+from lyncui.core.events import EventType
+from lyncui.theme import theme_manager
+from lyncui.ui import Window
+from lyncui.ui._metrics import console_metrics, scrollbar_metrics
+from lyncui.ui.enums import ConsoleType, MessageType
+from lyncui.ui.feedback.console import Console
 
 # ==================== 辅助 ====================
 
@@ -53,7 +53,7 @@ def _draw_fonts(ctx):
 
 def _patch_clipboard(monkeypatch, result: bool = True) -> _StubClipboard:
     clipboard = _StubClipboard(result=result)
-    monkeypatch.setattr("tiny_gui.platform.get_system", lambda: _StubSystem(clipboard))
+    monkeypatch.setattr("lyncui.platform.get_system", lambda: _StubSystem(clipboard))
     return clipboard
 
 
@@ -201,7 +201,7 @@ def test_mono_toggle_invalidates_metrics_and_draws_mono(headless_runner):
 
 
 def test_mono_applies_to_write_lines(headless_runner):
-    from tiny_gui.ui.feedback.console import ConsoleLine
+    from lyncui.ui.feedback.console import ConsoleLine
 
     console = Console(mono=True)
     console.write_lines([ConsoleLine(text="first"), ConsoleLine(text="second")])

@@ -96,7 +96,7 @@ def compare(baseline: Dict[str, Any], current: Dict[str, Any], threshold: float)
 
 
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="基准结果与基线对比（Tiny GUI）")
+    parser = argparse.ArgumentParser(description="基准结果与基线对比（LyncUI）")
     parser.add_argument("--current", required=True, help="当前结果 JSON 路径")
     parser.add_argument("--baseline", default=None, help="基线 JSON 路径（默认按 tier 选择 baseline*.json）")
     parser.add_argument("--threshold", type=float, default=0.2, help="回归阈值（默认 0.2 = 20%%）")

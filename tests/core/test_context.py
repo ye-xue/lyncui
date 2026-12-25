@@ -2,7 +2,7 @@
 
 import pytest
 
-from tiny_gui.core.context import (
+from lyncui.core.context import (
     context_scope,
     create_context,
     provide_context,

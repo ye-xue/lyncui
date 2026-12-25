@@ -11,7 +11,7 @@
 > **生效顺序**：ADR 0006（令牌架构）> AGENTS.md §6（令牌契约与禁则）> 本规范（视觉细则）。
 > 本规范是全部组件**视觉设计规则**的唯一来源；令牌架构 / API 契约见 ADR 0006 与 AGENTS §6。
 
-本规范适用于 tiny_gui **所有组件**：
+本规范适用于 lyncui **所有组件**：
 
 - **antd 对应组件**（Button / Table / Modal / Menu / Select / Tabs / Form 等）：组件解剖、API、
   交互细节以 antd 官方为准；全局令牌、字阶、网格、圆角、阴影、动效、状态、空/加载/错误、
@@ -124,7 +124,7 @@ antd 的四个价值观不是口号，可以直接转成所有组件的评审问
 
 **本仓入口**
 
-| antd v6 参考 | tiny_gui 入口 | 备注 |
+| antd v6 参考 | lyncui 入口 | 备注 |
 |:---|:---|:---|
 | `colorPrimary` `#1677FF` | `theme.primary` | 种子 `SeedTokens.color_primary` |
 | `colorSuccess` / `Warning` / `Error` / `Info` | `theme.success` / `warning` / `error` / `info` | 组件用 resolver，不拼 token 名 |
@@ -161,7 +161,7 @@ antd 的四个价值观不是口号，可以直接转成所有组件的评审问
 
 **本仓入口与差异**
 
-| antd v6 | tiny_gui | 差异 |
+| antd v6 | lyncui | 差异 |
 |:---|:---|:---|
 | `fontSizeSM` 12 / `fontSize` 14 / `fontSizeLG` 16 | `font_size_sm` 12 / `font_size_base` 14 / `font_size_lg` 16 | 一致 |
 | `fontSizeXL` 20 | `font_size_xl` **18** | **无 20 档**；需要 20 时用 18 或 24，不新增一次性字号 |
@@ -210,7 +210,7 @@ antd 的四个价值观不是口号，可以直接转成所有组件的评审问
 
 **本仓入口**
 
-| antd v6（运行时） | tiny_gui | 说明 |
+| antd v6（运行时） | lyncui | 说明 |
 |:---|:---|:---|
 | `paddingXXS` 4 | `spacing_xxs` 4 | 图标与文字、紧凑内 gap |
 | `paddingXS` 8 | `spacing_xs` 8 | 控件内边距、按钮组 gap |
@@ -268,7 +268,7 @@ antd 的四个价值观不是口号，可以直接转成所有组件的评审问
 
 **本仓入口**
 
-| antd v6 | tiny_gui（近似对应） | 典型用途 |
+| antd v6 | lyncui（近似对应） | 典型用途 |
 |:---|:---|:---|
 | `borderRadiusSM` 4 | `border_radius_sm` 4 | Tag、Tooltip、小控件 |
 | `borderRadiusXS` 2 | `border_radius_xs` 2 | 进度条、内嵌小块 |
@@ -322,7 +322,7 @@ antd 的四个价值观不是口号，可以直接转成所有组件的评审问
 
 **本仓入口**
 
-| antd v6 | tiny_gui | 说明 |
+| antd v6 | lyncui | 说明 |
 |:---|:---|:---|
 | `motionDurationFast` 0.1 | `duration_fast` | hover / focus / press |
 | `motionDurationMid` 0.2 | `duration_base` | 组件内部过渡、浮层 fade |
@@ -1165,11 +1165,11 @@ antd 的四个价值观不是口号，可以直接转成所有组件的评审问
 
 ```bash
 # 1) 令牌纪律：组件内不得出现硬编码颜色/尺寸
-rg -n "#[0-9a-fA-F]{6}|Color\.from_rgb|font_size=\d+|radius=\d+" src/tiny_gui/ui
+rg -n "#[0-9a-fA-F]{6}|Color\.from_rgb|font_size=\d+|radius=\d+" src/lyncui/ui
 
 # 2) 自研组件的主题读取
-rg -n "current_theme|_metrics\(\)" src/tiny_gui/ui/chart src/tiny_gui/ui/feedback \
-  src/tiny_gui/ui/effects src/tiny_gui/ui/layouts
+rg -n "current_theme|_metrics\(\)" src/lyncui/ui/chart src/lyncui/ui/feedback \
+  src/lyncui/ui/effects src/lyncui/ui/layouts
 ```
 
 > `rg` 可用时优先；不可用用编辑器全局搜索。白名单：测试、示例、平台层。

@@ -5,8 +5,8 @@ Rate 评分组件完整功能演示
 展示基础评分、半星、只读、自定义数量等效果
 """
 
-from tiny_gui.ui import Column, ComponentSize, Icon, ListView, Rate, SizedBox, Text, Window
-from tiny_gui.ui.display.icons import Heart
+from lyncui.ui import Column, ComponentSize, Icon, ListView, Rate, SizedBox, Text, Window
+from lyncui.ui.display.icons import Heart
 
 
 def create_demo_window():

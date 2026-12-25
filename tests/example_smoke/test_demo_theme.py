@@ -1,10 +1,10 @@
 """E10c：demo_theme 的主题注册、overrides/components、校验与 compact 切换。"""
 
 from examples.core import demo_theme
-from tiny_gui.core import Color
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import generate_palette, theme_manager
-from tiny_gui.ui import Button, Text
+from lyncui.core import Color
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import generate_palette, theme_manager
+from lyncui.ui import Button, Text
 
 
 def _click(window, runner, text):

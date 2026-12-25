@@ -1,4 +1,4 @@
-# Tiny GUI 布局指南
+# LyncUI 布局指南
 
 > 布局词汇为 **Flutter 语义**：`Row` / `Column` / `Flexible` / `Expanded` / `Spacer` /
 > `Wrap` / `Stack` / `Align` 等；引擎为单趟约束协议（constraints → layout → position）。
@@ -86,7 +86,7 @@ request_layout()（base 内容）
 
 ## 4. 单次布局流程（Row / Column）
 
-Flutter 的 `RenderFlex.performLayout()` 中每个子组件只 layout 一次。Tiny GUI 的 `Row` 和 `Column` 采用相同的单次策略：
+Flutter 的 `RenderFlex.performLayout()` 中每个子组件只 layout 一次。LyncUI 的 `Row` 和 `Column` 采用相同的单次策略：
 
 ```
 ┌─ Phase 1: 测量（Measure）────────────────────────────┐
@@ -236,7 +236,7 @@ Divider 不重写 `set_bounds_internal`，也不依赖父容器二次布局—�
 
 ## 6. 与 Flutter 的对比
 
-| 维度 | Flutter | Tiny GUI |
+| 维度 | Flutter | LyncUI |
 |---|---|---|
 | 布局阶段 | 单次布局（constraints → layout → position） | 单次（Phase 1 测量 → Phase 2 flex 分配 → Phase 3 定位） |
 | Phase 1 约束 | 子组件收到交叉轴 loose / STRETCH 时 tight 约束 | 相同 |

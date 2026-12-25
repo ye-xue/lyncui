@@ -4,7 +4,7 @@ import logging
 import re
 
 from examples.control_flow import demo_index
-from tiny_gui.platform.headless import HeadlessRunner
+from lyncui.platform.headless import HeadlessRunner
 
 
 def _find_button(root, text):
@@ -32,7 +32,7 @@ def test_update_first_keeps_keys_unique(caplog):
     runner.setup()
 
     try:
-        with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+        with caplog.at_level(logging.WARNING, logger="lyncui"):
 
             def click(text):
                 button = _find_button(window, text)

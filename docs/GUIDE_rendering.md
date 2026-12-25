@@ -1,8 +1,8 @@
-# Tiny GUI 渲染流程文档
+# LyncUI 渲染流程文档
 
-> 最后校验：2026-10-25（tiny_gui 0.7.0）
-> 对应代码：`src/tiny_gui/ui/window/window_pipeline.py`、`src/tiny_gui/ui/window/window.py`、
-> `src/tiny_gui/platform/rendering.py`、`src/tiny_gui/platform/windows/{renderer_factory,d2d_renderer_impl,dcomp_renderer_impl}.py`
+> 最后校验：2026-10-25（lyncui 0.7.0）
+> 对应代码：`src/lyncui/ui/window/window_pipeline.py`、`src/lyncui/ui/window/window.py`、
+> `src/lyncui/platform/rendering.py`、`src/lyncui/platform/windows/{renderer_factory,d2d_renderer_impl,dcomp_renderer_impl}.py`
 > 架构规则见 [AGENTS.md §7 / §8](../agents.md)；动画教程见 [GUIDE_animation.md](GUIDE_animation.md)。
 
 ---
@@ -23,7 +23,7 @@
 
 ## 1. 概述
 
-Tiny GUI 的渲染由 **逻辑像素 + 帧级批处理 + 单一渲染管线** 三部分构成：
+LyncUI 的渲染由 **逻辑像素 + 帧级批处理 + 单一渲染管线** 三部分构成：
 
 - **逻辑像素**：组件的 `offset_x/offset_y`、`x/y`、`width/height` 全部是逻辑像素。
   渲染器在创建绘制上下文时按 `final_scale = 系统 DPI 缩放 × 窗口自定义缩放`
@@ -31,7 +31,7 @@ Tiny GUI 的渲染由 **逻辑像素 + 帧级批处理 + 单一渲染管线** �
 - **帧级批处理**：同一帧内任意多次失效请求合并为一次 `WM_PAINT`；布局只在
   `Window._needs_layout` 为 True 时从根组件单次遍历。
 - **单一渲染管线**：`Window` 把帧绘制委托给 `WindowRenderPipeline`
-  （`src/tiny_gui/ui/window/window_pipeline.py`）。`Window` 只保留
+  （`src/lyncui/ui/window/window_pipeline.py`）。`Window` 只保留
   `_on_paint` / `request_repaint_from` / `request_layout_from` / `_layer_dirty_reports`
   等薄委托入口，帧调度标志与脏标记仍存放在窗口上。
 
@@ -39,8 +39,8 @@ Tiny GUI 的渲染由 **逻辑像素 + 帧级批处理 + 单一渲染管线** �
 
 | 后端 | 实现 | 绘制模型 | 选择条件 |
 |:---|:---|:---|:---|
-| **Direct2D（D2D）** | `D2DRenderer`（`d2d_renderer_impl.py`） | DC Render Target，单层整窗重绘 | `TINY_GUI_RENDERER=d2d`，或 DComp 不可用/初始化失败回退 |
-| **DirectComposition（DComp）** | `DCompRenderer`（`dcomp_renderer_impl.py`，继承 `D2DRenderer`） | 每个视觉组一个合成表面，按脏层局部重绘 | `TINY_GUI_RENDERER=auto`（默认，Win8.1+ 且设备探测成功）或 `dcomp` |
+| **Direct2D（D2D）** | `D2DRenderer`（`d2d_renderer_impl.py`） | DC Render Target，单层整窗重绘 | `LYNCUI_RENDERER=d2d`，或 DComp 不可用/初始化失败回退 |
+| **DirectComposition（DComp）** | `DCompRenderer`（`dcomp_renderer_impl.py`，继承 `D2DRenderer`） | 每个视觉组一个合成表面，按脏层局部重绘 | `LYNCUI_RENDERER=auto`（默认，Win8.1+ 且设备探测成功）或 `dcomp` |
 
 后端由 `platform/windows/renderer_factory.py` 的 `WindowsRendererFactory` 惰性选择，
 环境变量须在创建 `Window` 之前设置。两个后端共享同一套 Direct2D 文本测量、
@@ -125,7 +125,7 @@ UpdateWindow → WM_PAINT
   `UpdateWindow` 同步出帧；**不再使用私有窗口消息**。帧间隔与刷新率一致（实测
   60Hz 下 16.5~16.8ms），**绘制耗时不再叠加到帧周期**（只要落在刷新周期内）。
   线程空闲时阻塞在条件变量上，零 CPU；窗口销毁时 `stop()`。
-- **回退路径**：`DwmFlush` 不可用或 `TINY_GUI_FRAME_CLOCK=timer` 时退回
+- **回退路径**：`DwmFlush` 不可用或 `LYNCUI_FRAME_CLOCK=timer` 时退回
   `SetTimer` + `WM_TIMER`：帧间隔由 `GetDeviceCaps(VREFRESH)` 计算（0/1 回退 60Hz）。
   该路径受系统时钟节拍（默认 15.6ms）量化，16ms 定时器实际在 15.6/31.2ms 跳变，
   只作降级兜底。
@@ -139,7 +139,7 @@ UpdateWindow → WM_PAINT
 - 最小化时 `WindowRenderPipeline.suspend_frame_loop()` 停止帧循环，恢复/最大化时
   `resume_frame_loop()` 在仍有活跃动画且无在途帧时重新调度。
 - 性能调试开关（`platform/hints.py`，程序化覆盖 > 环境变量）：
-  `TINY_GUI_FRAME_CLOCK=auto|vsync|timer` 切换帧时钟；`TINY_GUI_BITMAP_CACHE=0|1`
+  `LYNCUI_FRAME_CLOCK=auto|vsync|timer` 切换帧时钟；`LYNCUI_BITMAP_CACHE=0|1`
   关闭离屏位图缓存（阴影 / SVG 回退逐层直绘）。
 
 ---
@@ -497,7 +497,7 @@ Image 占位文字、Skeleton、以及 ClipPath / Wave 子树内的任何文本�
 | `ui/window/window_pipeline.py` | `WindowRenderPipeline`、`on_paint`、`paint_single_layer`、`paint_layers`、`request_repaint_from`、`request_layout_from`、`layer_dirty_reports` | 帧绘制主流程、视觉组归因、脏区提示 |
 | `ui/window/window.py` | `_on_paint`、`request_repaint_from`、`request_layout_from`、`_layer_dirty_reports`、`_needs_layout`、`_painting`、`_frame_scheduled`、`enable_perf_stats`、`on_animation_timer` | 窗口级入口与帧调度标志 |
 | `platform/rendering.py` | `IRenderer`、`IGraphicsContext`、`ImageDrawResult`、`begin_paint`/`end_paint`、`mark_layer_dirty`、`begin_layered_frame`/`end_layered_frame`、`get_performance_stats` | 渲染抽象与分层协议 |
-| `platform/windows/renderer_factory.py` | `WindowsRendererFactory` | `TINY_GUI_RENDERER` 选择与回退 |
+| `platform/windows/renderer_factory.py` | `WindowsRendererFactory` | `LYNCUI_RENDERER` 选择与回退 |
 | `platform/windows/d2d_renderer_impl.py` | `D2DRenderer`、`begin_paint`/`end_paint`、`create_measure_context` | DC Render Target 单层路径 |
 | `platform/windows/dcomp_renderer_impl.py` | `DCompRenderer`、`begin_layered_frame`、`begin_paint_layer`/`end_paint_layer`、`end_layered_frame`、`_handle_device_lost` | 分层表面、脏区、Commit、设备丢失降级 |
 | `ui/window/window_platform.py` | `WindowPlatformFacade.invalidate`、`update` | 平台窗口失效入口 |
@@ -510,7 +510,7 @@ Image 占位文字、Skeleton、以及 ClipPath / Wave 子树内的任何文本�
 
 ---
 
-**最后校验：** 2026-10-25（tiny_gui 0.7.0）
+**最后校验：** 2026-10-25（lyncui 0.7.0）
 
 ## 10. 帧循环生命周期与 Delta 钳制（补充）
 
@@ -521,5 +521,5 @@ Image 占位文字、Skeleton、以及 ClipPath / Wave 子树内的任何文本�
   `stop_animation_timer()` 之后残留的帧交付按 `_frame_timer_active` 丢弃。
 - **Delta 钳制**：`AnimationManager._MAX_DELTA = 1/15`（~67ms），防止拖拽 / 挂起恢复后的
   大跳跃把动画一步推完。
-- **回退开关**：`TINY_GUI_FRAME_CLOCK=auto|vsync|timer` 可强制回退 `SetTimer`（远程桌面
+- **回退开关**：`LYNCUI_FRAME_CLOCK=auto|vsync|timer` 可强制回退 `SetTimer`（远程桌面
   逃生口）；`WM_TIMER` 路径受 15.6ms 节拍量化，只作兜底，不得作为新平台默认帧时钟。

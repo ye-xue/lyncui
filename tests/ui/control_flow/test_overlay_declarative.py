@@ -6,8 +6,8 @@ Window 卸载统一清理、context 作用域保留。
 
 import pytest
 
-from tiny_gui.core import create_context, use_context
-from tiny_gui.ui import BoxConstraints, Container, Overlay, Provider, Text, Window
+from lyncui.core import create_context, use_context
+from lyncui.ui import BoxConstraints, Container, Overlay, Provider, Text, Window
 
 CTX = create_context("default")
 

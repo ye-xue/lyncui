@@ -15,14 +15,14 @@ from typing import Dict, List
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Button, SizedBox, Table, TableColumn, Window
-from tiny_gui.ui._empty_state import EMPTY_DESCRIPTION
-from tiny_gui.ui._metrics import empty_metrics, table_metrics, table_tokens
-from tiny_gui.ui.display.virtual_table.render.render_mixin import DEFAULT_EMPTY_NEXT_STEP
-from tiny_gui.ui.enums import TableCellType
+from lyncui.core import Color
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Button, SizedBox, Table, TableColumn, Window
+from lyncui.ui._empty_state import EMPTY_DESCRIPTION
+from lyncui.ui._metrics import empty_metrics, table_metrics, table_tokens
+from lyncui.ui.display.virtual_table.render.render_mixin import DEFAULT_EMPTY_NEXT_STEP
+from lyncui.ui.enums import TableCellType
 
 from ._spy_context import SpyContext
 

@@ -7,10 +7,10 @@ import time
 
 import pytest
 
-import tiny_gui
-import tiny_gui.ui as ui
-from tiny_gui.theme import SeedTokens, Theme
-from tiny_gui.ui import (
+import lyncui
+import lyncui.ui as ui
+from lyncui.theme import SeedTokens, Theme
+from lyncui.ui import (
     BoxConstraints,
     Cascader,
     Descriptions,
@@ -27,8 +27,8 @@ from tiny_gui.ui import (
     Table,
     TreeSelect,
 )
-from tiny_gui.ui.display.tree import TreeNode
-from tiny_gui.ui.enums import (
+from lyncui.ui.display.tree import TreeNode
+from lyncui.ui.enums import (
     ButtonColor,
     CascaderExpandTrigger,
     DescriptionsLayout,
@@ -73,7 +73,7 @@ class TestExports:
 
     def test_top_level_high_frequency(self):
         for name in ["Popconfirm", "FormList", "Segmented", "Result"]:
-            assert hasattr(tiny_gui, name), name
+            assert hasattr(lyncui, name), name
 
 
 class TestNewComponentSignatures:

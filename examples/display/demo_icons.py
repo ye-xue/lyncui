@@ -5,9 +5,9 @@ Ant Design Outlined 图标库完整展示
 按类型分组展示所有图标
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import Column, ListView, SizedBox, Text, Window, Wrap
-from tiny_gui.ui.display import icons as _icons
+from lyncui.core import Color
+from lyncui.ui import Column, ListView, SizedBox, Text, Window, Wrap
+from lyncui.ui.display import icons as _icons
 
 DIRECTIONAL = [
     "ArrowDown",

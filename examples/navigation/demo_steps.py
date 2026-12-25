@@ -5,7 +5,7 @@ Steps 步骤条组件完整功能演示
 展示水平/垂直方向、当前步骤、各种状态等效果
 """
 
-from tiny_gui.ui import Button, Column, ListView, Row, SizedBox, StepItem, Steps, Text, Window
+from lyncui.ui import Button, Column, ListView, Row, SizedBox, StepItem, Steps, Text, Window
 
 
 def create_demo_window():

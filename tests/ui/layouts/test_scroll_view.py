@@ -11,8 +11,8 @@
 
 import pytest
 
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.ui import (
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.ui import (
     BoxConstraints,
     Column,
     Component,

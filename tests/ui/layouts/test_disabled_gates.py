@@ -6,17 +6,17 @@ Segmented / Effects.Disabled。
 只读主题 token 且保留选中语义可辨。
 """
 
-from tiny_gui.core.events import (
+from lyncui.core.events import (
     EventType,
     KeyEvent,
     KeyInputEvent,
     MouseEvent,
     MouseInputEvent,
 )
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.platform.window import CursorType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.platform.window import CursorType
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Button,
     GridView,
@@ -26,8 +26,8 @@ from tiny_gui.ui import (
     Splitter,
     Text,
 )
-from tiny_gui.ui.effects import Disabled
-from tiny_gui.ui.layouts.splitter import SplitterPanel
+from lyncui.ui.effects import Disabled
+from lyncui.ui.layouts.splitter import SplitterPanel
 
 
 def _mouse(event_type, x, y, target, wheel_delta=0):
@@ -472,7 +472,7 @@ class TestEffectsDisabled:
         assert disabled.effective_mask_color == theme.bg_mask
 
     def test_explicit_mask_color_override(self):
-        from tiny_gui.core import Color
+        from lyncui.core import Color
 
         custom = Color.from_hex("#123456")
         disabled = Disabled(disabled=True, child=Text("内容"), mask_color=custom)

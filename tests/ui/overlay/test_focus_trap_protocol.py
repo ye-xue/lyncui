@@ -17,10 +17,10 @@
 
 import pytest
 
-from tiny_gui.core import create_signal
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import BoxConstraints, Column, Component, Container, Drawer, Modal, Text, Window
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.core import create_signal
+from lyncui.core.events import EventType
+from lyncui.ui import BoxConstraints, Column, Component, Container, Drawer, Modal, Text, Window
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 _ESC = 27
 _TAB = 9

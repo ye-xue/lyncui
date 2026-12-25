@@ -13,8 +13,8 @@ Wrap 自动换行布局完整演示
 7. 实际应用 - 响应式标签栏 / 博客标签
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.ui import (
     Column,
     Container,
     Divider,
@@ -26,7 +26,7 @@ from tiny_gui.ui import (
     Window,
     Wrap,
 )
-from tiny_gui.ui.enums import RunAlignment, WrapDirection
+from lyncui.ui.enums import RunAlignment, WrapDirection
 
 
 def _make_tag(text: str, color: str):

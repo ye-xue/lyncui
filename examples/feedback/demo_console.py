@@ -8,9 +8,9 @@ Console 控制台组件完整功能演示
 
 import time
 
-from tiny_gui.core import Color
-from tiny_gui.ui import Button, Column, Console, ConsoleLine, Container, Divider, Row, SizedBox, Text, Window
-from tiny_gui.ui.enums import ConsoleType, ScrollbarMode
+from lyncui.core import Color
+from lyncui.ui import Button, Column, Console, ConsoleLine, Container, Divider, Row, SizedBox, Text, Window
+from lyncui.ui.enums import ConsoleType, ScrollbarMode
 
 
 def create_demo_window():

@@ -38,7 +38,7 @@ def _run_in_thread(fn) -> list:
 
 class TestUiThreadAssertions:
     def test_renderer_paint_rejects_non_ui_thread(self):
-        from tiny_gui.platform.windows.d2d_renderer import D2DRenderer
+        from lyncui.platform.windows.d2d_renderer import D2DRenderer
 
         renderer = object.__new__(D2DRenderer)
         renderer._ui_thread_id = threading.get_ident()
@@ -50,7 +50,7 @@ class TestUiThreadAssertions:
         assert "UI thread" in str(errors[0])
 
     def test_window_mutation_rejects_non_ui_thread(self):
-        from tiny_gui.platform.windows.window import WindowsWindow
+        from lyncui.platform.windows.window import WindowsWindow
 
         window = object.__new__(WindowsWindow)
         window._ui_thread_id = threading.get_ident()
@@ -63,7 +63,7 @@ class TestUiThreadAssertions:
         assert "UI thread" in str(errors[0])
 
     def test_guard_is_noop_without_owner_thread_id(self):
-        from tiny_gui.platform.windows.threading_support import assert_ui_thread
+        from lyncui.platform.windows.threading_support import assert_ui_thread
 
         # 半初始化对象（测试桩）没有 _ui_thread_id：不做校验
         assert_ui_thread(SimpleNamespace(), "any_method")
@@ -71,7 +71,7 @@ class TestUiThreadAssertions:
 
 class TestComApartmentRefcount:
     def test_acquire_release_balanced_per_thread(self, monkeypatch):
-        from tiny_gui.platform.windows import threading_support as ts
+        from lyncui.platform.windows import threading_support as ts
 
         calls = {"init": 0, "uninit": 0}
 
@@ -108,7 +108,7 @@ class TestExitFullscreenNonBlocking:
     def test_exit_fullscreen_does_not_sleep(self, monkeypatch):
         import time
 
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         window = object.__new__(win_mod.WindowsWindow)
         window._ui_thread_id = win_mod.current_thread_id()
@@ -137,10 +137,10 @@ class TestExitFullscreenNonBlocking:
 
 class TestRealWindowSmoke:
     def test_real_window_destroy_is_idempotent(self):
-        from tiny_gui.platform.windows.window import WindowsWindow
+        from lyncui.platform.windows.window import WindowsWindow
 
         try:
-            window = WindowsWindow("TinyGUI T3.4 smoke", 120, 80)
+            window = WindowsWindow("LyncUI T3.4 smoke", 120, 80)
         except RuntimeError as exc:
             pytest.skip(f"real window creation unavailable: {exc}")
 

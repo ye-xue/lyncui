@@ -15,8 +15,8 @@
 5. 完整布局流程：get_preferred_size → layout → set_bounds_internal
 """
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Center,
@@ -31,7 +31,7 @@ from tiny_gui.ui import (
     Tag,
     Text,
 )
-from tiny_gui.ui.enums import ContainerAlignment
+from lyncui.ui.enums import ContainerAlignment
 
 
 class _FixedChild(Component):

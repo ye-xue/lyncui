@@ -1,7 +1,7 @@
 """Breadcrumb 运行期重建（items / separator 变化）的生命周期一致性"""
 
-from tiny_gui.ui import Breadcrumb
-from tiny_gui.ui.navigation.breadcrumb import BreadcrumbItem
+from lyncui.ui import Breadcrumb
+from lyncui.ui.navigation.breadcrumb import BreadcrumbItem
 
 
 def test_rebuild_swaps_root_lifecycle():

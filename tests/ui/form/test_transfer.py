@@ -1,7 +1,7 @@
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Transfer
-from tiny_gui.ui.form.transfer import TransferItem
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Transfer
+from lyncui.ui.form.transfer import TransferItem
 
 
 class TestTransferItem:

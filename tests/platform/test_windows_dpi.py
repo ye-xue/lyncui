@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tiny_gui.core.events import EventType
+from lyncui.core.events import EventType
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32",
@@ -34,7 +34,7 @@ class _Root:
 
 
 def _make_window(monkeypatch, *, client_size=(750, 600), scale_factor=1.0):
-    from tiny_gui.platform.windows import window as win_mod
+    from lyncui.platform.windows import window as win_mod
 
     win = object.__new__(win_mod.WindowsWindow)
     win._hwnd = 0x1234

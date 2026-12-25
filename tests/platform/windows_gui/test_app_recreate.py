@@ -8,14 +8,14 @@ App 与真实窗口，验证这些进程级资源可以重新初始化（窗口�
 
 import pytest
 
-from tiny_gui import App, Text
-from tiny_gui.core import get_current_app
+from lyncui import App, Text
+from lyncui.core import get_current_app
 
 pytestmark = pytest.mark.windows_gui
 
 
 def _run_single_window_app(title):
-    from tiny_gui.platform.windows import window as win_mod
+    from lyncui.platform.windows import window as win_mod
 
     app = App()
     win = app.create_window(title=title, width=240, height=160, child=Text(title))
@@ -38,8 +38,8 @@ def _run_single_window_app(title):
 
 
 def test_new_app_and_real_window_work_after_full_shutdown():
-    first_loop = _run_single_window_app("tiny_gui recreate 1")
-    second_loop = _run_single_window_app("tiny_gui recreate 2")
+    first_loop = _run_single_window_app("lyncui recreate 1")
+    second_loop = _run_single_window_app("lyncui recreate 2")
 
     # shutdown_system 释放了消息循环单例；新 App 必须重新创建
     assert second_loop is not first_loop

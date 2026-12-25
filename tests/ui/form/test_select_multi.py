@@ -1,8 +1,8 @@
 """Select 多选 / tags / allowClear 测试。"""
 
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Select, SelectMode, SizedBox, Window
+from lyncui.core.events import EventType
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Select, SelectMode, SizedBox, Window
 
 
 def _opts(*labels):

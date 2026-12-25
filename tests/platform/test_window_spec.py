@@ -4,8 +4,8 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from tiny_gui.platform import WindowSpec
-from tiny_gui.platform.headless import HeadlessWindow
+from lyncui.platform import WindowSpec
+from lyncui.platform.headless import HeadlessWindow
 
 
 def test_window_spec_defaults_and_immutability():
@@ -23,7 +23,7 @@ def test_window_spec_defaults_and_immutability():
 
 
 def test_window_spec_is_exported_from_platform():
-    from tiny_gui import platform
+    from lyncui import platform
 
     assert "WindowSpec" in platform.__all__
     assert platform.WindowSpec is WindowSpec

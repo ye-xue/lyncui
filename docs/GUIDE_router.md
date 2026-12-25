@@ -24,15 +24,15 @@
 ### 导入路由模块
 
 ```python
-from tiny_gui.core import Router, RouteConfig, RouteRecord
-from tiny_gui.ui import RouterView, Window, Column, Text, Button
+from lyncui.core import Router, RouteConfig, RouteRecord
+from lyncui.ui import RouterView, Window, Column, Text, Button
 ```
 
 ### 最简示例
 
 ```python
-from tiny_gui.core import Router
-from tiny_gui.ui import RouterView, Window, Column, Text, Button
+from lyncui.core import Router
+from lyncui.ui import RouterView, Window, Column, Text, Button
 
 # 1. 创建路由器
 router = Router()
@@ -361,7 +361,7 @@ window = Window(
 ### 与布局组件结合
 
 ```python
-from tiny_gui.ui import Column, Row, Container
+from lyncui.ui import Column, Row, Container
 
 # 带侧边栏的布局
 class AppLayout(Column):
@@ -443,8 +443,8 @@ Router                    组件树
 ### 配置子路由
 
 ```python
-from tiny_gui.core import Router, RouteConfig
-from tiny_gui.ui import RouterView
+from lyncui.core import Router, RouteConfig
+from lyncui.ui import RouterView
 
 router = Router()
 
@@ -580,8 +580,8 @@ def permission_guard(to_route, from_route):
 `-` / `_` 写法不敏感。
 
 ```python
-from tiny_gui.core import Router
-from tiny_gui.ui import RouterView, RouteTransition, Window
+from lyncui.core import Router
+from lyncui.ui import RouterView, RouteTransition, Window
 
 router = Router(routes=[
     {'path': '/', 'component': HomePage, 'transition': 'fade'},
@@ -744,7 +744,7 @@ router.push_by_name('user_profile', params={'id': '123'})
 
 ```python
 # routes.py
-from tiny_gui.core import Router
+from lyncui.core import Router
 
 def create_router():
     router = Router()
@@ -940,7 +940,7 @@ router.add_route('/:catchall', NotFoundPage)  # ← 必须在最后
 ### 5. `Container` 背景色参数名是 `color`
 
 ```python
-from tiny_gui.theme import theme_manager
+from lyncui.theme import theme_manager
 
 # ❌ 错误
 Container(bg_color=theme_manager.current_theme.bg_layout)
@@ -952,7 +952,7 @@ Container(color=theme_manager.current_theme.bg_layout)
 ### 6. 主题 token 没有 `surface` 属性
 
 ```python
-from tiny_gui.theme import theme_manager
+from lyncui.theme import theme_manager
 
 # ❌ 不存在
 theme_manager.current_theme.surface
@@ -1048,7 +1048,7 @@ class RouteConfig:
 
 ## 总结
 
-Tiny GUI 的路由系统提供了：
+LyncUI 的路由系统提供了：
 
 ✅ **基础路由** - 简单直观的路径映射  
 ✅ **参数化路由** - 支持动态参数 `/user/:id`  

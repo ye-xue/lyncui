@@ -6,10 +6,10 @@
 - App.shutdown() 只停止消息循环一次，并清除 current app
 """
 
-from tiny_gui import App, Column, Text
-from tiny_gui.core import get_current_app
-from tiny_gui.platform.headless import HeadlessMessageLoop
-from tiny_gui.theme import theme_manager
+from lyncui import App, Column, Text
+from lyncui.core import get_current_app
+from lyncui.platform.headless import HeadlessMessageLoop
+from lyncui.theme import theme_manager
 
 
 class _FakePlatformWindow:
@@ -57,7 +57,7 @@ class _CountingRenderer:
 
 
 def test_repeated_create_close_balances_resources(monkeypatch):
-    import tiny_gui.ui.window.window as window_mod
+    import lyncui.ui.window.window as window_mod
 
     renderers = []
     platform_windows = []

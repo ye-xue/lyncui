@@ -3,7 +3,7 @@
 import threading
 import time
 
-from tiny_gui.core.frame_clock import FrameClock
+from lyncui.core.frame_clock import FrameClock
 
 
 class _GatedWait:

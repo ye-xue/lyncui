@@ -1,6 +1,6 @@
 """Alert 运行期重建（属性 / 主题变化）的生命周期一致性"""
 
-from tiny_gui.ui import Alert
+from lyncui.ui import Alert
 
 
 def test_rebuild_swaps_root_lifecycle():

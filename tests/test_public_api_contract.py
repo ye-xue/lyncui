@@ -12,9 +12,9 @@
 
 import pytest
 
-import tiny_gui
-import tiny_gui.ui as ui
-import tiny_gui.ui.enums as enums
+import lyncui
+import lyncui.ui as ui
+import lyncui.ui.enums as enums
 
 
 class TestRenamedExports:
@@ -22,8 +22,8 @@ class TestRenamedExports:
 
     def test_new_component_names_available(self):
         for name in ("Empty", "Table", "Modal", "ModalMask", "Spin"):
-            assert hasattr(ui, name), f"tiny_gui.ui 缺少 {name}"
-            assert name in ui.__all__, f"{name} 不在 tiny_gui.ui.__all__"
+            assert hasattr(ui, name), f"lyncui.ui 缺少 {name}"
+            assert name in ui.__all__, f"{name} 不在 lyncui.ui.__all__"
 
     def test_old_component_names_removed(self):
         for name in ("EmptyState", "VirtualTable", "Dialog", "Spinner", "Loading"):
@@ -41,12 +41,12 @@ class TestRenamedExports:
         assert ui.ModalMask.__module__.endswith("feedback.modal")
 
     def test_top_level_switch_is_form_switch(self):
-        """顶层 Switch 与 tiny_gui.ui.Switch 一致；控制流 Switch 单独导入。"""
-        from tiny_gui.ui.control_flow import Switch as ControlFlowSwitch
+        """顶层 Switch 与 lyncui.ui.Switch 一致；控制流 Switch 单独导入。"""
+        from lyncui.ui.control_flow import Switch as ControlFlowSwitch
 
-        assert tiny_gui.Switch is ui.Switch
-        assert ControlFlowSwitch is not tiny_gui.Switch
-        assert "Switch" in tiny_gui.__all__
+        assert lyncui.Switch is ui.Switch
+        assert ControlFlowSwitch is not lyncui.Switch
+        assert "Switch" in lyncui.__all__
 
 
 class TestEnumContract:
@@ -101,7 +101,7 @@ class TestCommonComponentContract:
             btn.enabled = False  # type: ignore[misc]
 
     def test_medium_is_default_size(self):
-        from tiny_gui.ui import ComponentSize
+        from lyncui.ui import ComponentSize
 
         assert ui.Button(text="x").size == ComponentSize.MEDIUM
         assert ui.Input().size == ComponentSize.MEDIUM
@@ -540,8 +540,8 @@ class TestServiceContract:
     """G11–G14：窗口服务命名与返回协议"""
 
     def test_window_services_names(self, headless_runner):
-        from tiny_gui.platform.headless import HeadlessRunner
-        from tiny_gui.ui import Window
+        from lyncui.platform.headless import HeadlessRunner
+        from lyncui.ui import Window
 
         win = Window(title="T", width=200, height=100)
         HeadlessRunner(win).setup()

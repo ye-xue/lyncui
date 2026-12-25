@@ -15,10 +15,10 @@
 3. 切换到「页面 B」：页面 A 的浮层全部消失，全局通知仍保留。
 """
 
-from tiny_gui.core import Router
-from tiny_gui.core.logger import logger
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Router
+from lyncui.core.logger import logger
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     Button,
     Column,
     Container,

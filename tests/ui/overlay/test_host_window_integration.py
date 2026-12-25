@@ -11,9 +11,9 @@
 - 窗口 resize / unmount / close 清理。
 """
 
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.rendering import BASE_LAYER
-from tiny_gui.ui import BoxConstraints, Column, Component, Container, Text, Window
+from lyncui.core.events import EventType
+from lyncui.platform.rendering import BASE_LAYER
+from lyncui.ui import BoxConstraints, Column, Component, Container, Text, Window
 
 
 class _Probe(Component):
@@ -212,7 +212,7 @@ class TestResizeAndTeardown:
 
 class TestKeyboardFocusOrder:
     def test_focus_trap_modal_keeps_focus_inside(self, headless_runner):
-        from tiny_gui.ui import Button
+        from lyncui.ui import Button
 
         page = Column(children=[Button(text="outside")])
         win, runner = _make_window(headless_runner, page)

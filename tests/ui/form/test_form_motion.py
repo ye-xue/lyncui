@@ -16,9 +16,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.platform.headless.context import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.platform.headless.context import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     Checkbox,
     CheckboxGroup,
     Input,
@@ -28,8 +28,8 @@ from tiny_gui.ui import (
     Switch,
     Window,
 )
-from tiny_gui.ui._component_tokens import surface_colors
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.ui._component_tokens import surface_colors
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 
 @pytest.fixture(autouse=True)

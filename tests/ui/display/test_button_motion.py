@@ -12,10 +12,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Button, Window
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.core.animation import AnimationFrame
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Button, Window
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 from ._spy_context import SpyContext
 
@@ -123,7 +123,7 @@ class TestStateColorTransition:
         button, _root = _mounted_button(type="primary", variant="text")
         _render(button)
 
-        with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+        with caplog.at_level(logging.WARNING, logger="lyncui"):
             button._hovered = True
             _render(button)
             bg, _, _ = button._color_transition._current

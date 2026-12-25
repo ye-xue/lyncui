@@ -3,10 +3,10 @@
 
 import pytest
 
-from tiny_gui.core.events import EventType, KeyEvent, KeyInputEvent
-from tiny_gui.ui import BoxConstraints, Cascader, CascaderOption, Window
-from tiny_gui.ui._metrics import cascader_metrics
-from tiny_gui.ui.enums import ComponentSize, ValidateStatus
+from lyncui.core.events import EventType, KeyEvent, KeyInputEvent
+from lyncui.ui import BoxConstraints, Cascader, CascaderOption, Window
+from lyncui.ui._metrics import cascader_metrics
+from lyncui.ui.enums import ComponentSize, ValidateStatus
 
 OPTIONS = [
     {
@@ -26,7 +26,7 @@ OPTIONS = [
 
 
 def _make(headless_runner, cascader, *, width=800, height=500, x=0, y=0):
-    from tiny_gui.ui import Padding
+    from lyncui.ui import Padding
 
     holder = Padding(padding=(x, y, 0, 0), child=cascader)
     window = Window(title="cascader", width=width, height=height, children=[holder])

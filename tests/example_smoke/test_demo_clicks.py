@@ -14,10 +14,10 @@ import logging
 
 import pytest
 
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Button
 from tests.example_smoke.demo_manifest import CLICK_DEMOS
 from tests.example_smoke.test_demo_build import dispose, resolve_factory
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button
 
 pytestmark = pytest.mark.demo_click_smoke
 

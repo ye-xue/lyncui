@@ -16,17 +16,17 @@
 
 from types import SimpleNamespace
 
-from tiny_gui.core.events import EventType, MouseInputEvent
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.platform.window import CursorType
-from tiny_gui.ui import Chart, Window
+from lyncui.core.events import EventType, MouseInputEvent
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.platform.window import CursorType
+from lyncui.ui import Chart, Window
 
 # ==================== 辅助 ====================
 
 
 def _mount(chart, *, width=600, height=320):
     """把 Chart 放进比首选尺寸大的窗口（留出窗口内、图表外的区域用于移出）。"""
-    from tiny_gui.ui import Column
+    from lyncui.ui import Column
 
     window = Window(title="chart-disabled", width=width, height=height, child=Column(children=[chart]))
     runner = HeadlessRunner(window)

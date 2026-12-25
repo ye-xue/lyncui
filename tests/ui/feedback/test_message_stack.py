@@ -14,16 +14,16 @@ antd v6 将 Message / Notification 重构为共享列表：Message 新增 stack 
 
 import pytest
 
-from tests.ui._layered import BASE_LAYER
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Text, Window
-from tiny_gui.ui.feedback.message import (
+from lyncui.core.animation import AnimationFrame
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.theme import theme_manager
+from lyncui.ui import Text, Window
+from lyncui.ui.feedback.message import (
     MESSAGE_STACK_VISIBLE_COUNT,
     Message,
 )
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
+from tests.ui._layered import BASE_LAYER
 
 _CONSTRAINTS = (800, 600)
 

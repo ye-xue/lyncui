@@ -12,9 +12,9 @@
 
 import pytest
 
-from tiny_gui.platform.rendering import BASE_LAYER
-from tiny_gui.ui import BoxConstraints, Component, Container, SizedBox, Text, Window
-from tiny_gui.ui.overlay import (
+from lyncui.platform.rendering import BASE_LAYER
+from lyncui.ui import BoxConstraints, Component, Container, SizedBox, Text, Window
+from lyncui.ui.overlay import (
     DEFAULT_LAYERS,
     OverlayHost,
     OverlayLayer,
@@ -102,7 +102,7 @@ class TestWindowUsesHost:
         assert win.overlay_host.layer_for(panel).name == "popover"
 
     def test_legacy_alias_layer_is_canonicalized(self):
-        from tiny_gui.ui.overlay import OverlayHost
+        from lyncui.ui.overlay import OverlayHost
 
         host = OverlayHost(layers=["modal", "popover"])
         layer = host.get_layer("dropdown")

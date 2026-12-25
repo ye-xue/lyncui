@@ -2,8 +2,8 @@
 
 from unittest.mock import MagicMock
 
-from tiny_gui.ui.core import BoxConstraints, Component
-from tiny_gui.ui.media_query import LayoutBuilder, MediaQuery, MediaQueryData
+from lyncui.ui.core import BoxConstraints, Component
+from lyncui.ui.media_query import LayoutBuilder, MediaQuery, MediaQueryData
 
 
 class _MockWindow(MagicMock):
@@ -178,7 +178,7 @@ class _ResizeProbe(Component):
 
 class TestResizeNotifyOrdering:
     def test_on_window_resize_sees_updated_media_query(self):
-        from tiny_gui.ui import Window
+        from lyncui.ui import Window
 
         window = Window(title="media query ordering", width=800, height=600)
         window._media_query_data = MediaQueryData(width=800, height=600)

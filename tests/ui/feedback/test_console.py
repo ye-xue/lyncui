@@ -2,11 +2,11 @@
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Component
-from tiny_gui.ui.enums import ConsoleType
-from tiny_gui.ui.feedback.console import Console, ConsoleLine
+from lyncui.core import Color
+from lyncui.theme import theme_manager
+from lyncui.ui import Component
+from lyncui.ui.enums import ConsoleType
+from lyncui.ui.feedback.console import Console, ConsoleLine
 
 # ==================== ConsoleLine ====================
 
@@ -159,8 +159,8 @@ def test_console_get_preferred_size_with_content():
 
 
 def _make_console_window():
-    from tiny_gui.platform.headless import HeadlessRunner
-    from tiny_gui.ui import Window
+    from lyncui.platform.headless import HeadlessRunner
+    from lyncui.ui import Window
 
     console = Console()
     window = Window(title="console-scroll", width=320, height=160, children=[console])
@@ -207,7 +207,7 @@ def test_console_scroll_to_bottom_rebuilds_layout():
 
 
 def test_console_wheel_to_bottom_resumes_auto_scroll():
-    from tiny_gui.core.events import EventType
+    from lyncui.core.events import EventType
 
     console, window, runner = _make_console_window()
     try:
@@ -231,8 +231,8 @@ def test_console_wheel_to_bottom_resumes_auto_scroll():
 
 
 def _make_large_console(count: int, max_lines=None):
-    from tiny_gui.platform.headless import HeadlessRunner
-    from tiny_gui.ui import Window
+    from lyncui.platform.headless import HeadlessRunner
+    from lyncui.ui import Window
 
     console = Console(max_lines=max_lines)
     window = Window(title="console-virtual", width=320, height=160, children=[console])
@@ -337,9 +337,9 @@ def test_console_hit_test_maps_scrolled_line():
 
 def test_console_cumulative_wrap_matches_token_wrap():
     """累积宽度折行（快路径）必须与逐 token 测量折行逐段一致。"""
-    from tiny_gui.core import Font
-    from tiny_gui.platform.headless import HeadlessRunner
-    from tiny_gui.ui import Window
+    from lyncui.core import Font
+    from lyncui.platform.headless import HeadlessRunner
+    from lyncui.ui import Window
 
     console = Console()
     window = Window(title="console-wrap", width=320, height=160, children=[console])
@@ -373,7 +373,7 @@ def test_console_cumulative_wrap_matches_token_wrap():
 
 
 def test_height_index_prefix_and_locate():
-    from tiny_gui.ui.feedback.console import _HeightIndex
+    from lyncui.ui.feedback.console import _HeightIndex
 
     index = _HeightIndex()
     assert len(index) == 0 and index.total == 0.0
@@ -483,9 +483,9 @@ def _contrast_ratio(color, background):
 
 def test_console_default_text_contrasts_with_terminal_background():
     """未指定颜色 / type=DEFAULT 的行必须用“当前底色对应的”前景 token。"""
-    from tiny_gui.core import Color
-    from tiny_gui.platform.headless import HeadlessRunner
-    from tiny_gui.ui import Window
+    from lyncui.core import Color
+    from lyncui.platform.headless import HeadlessRunner
+    from lyncui.ui import Window
 
     console = Console()
     window = Window(title="console-color", width=320, height=160, children=[console])
@@ -503,7 +503,7 @@ def test_console_default_text_contrasts_with_terminal_background():
         ctx = runner.pump_frame()
         drawn = [call["color"] for call in ctx.calls if call["method"] == "draw_text"]
         assert drawn
-        from tiny_gui.ui._component_tokens import console_colors
+        from lyncui.ui._component_tokens import console_colors
 
         expected_text = console_colors(
             theme_manager.current_theme, dark_surface=console._is_dark_surface()
@@ -520,8 +520,8 @@ def test_console_default_text_contrasts_with_terminal_background():
 
 def test_console_scrollbar_thumb_visible_at_huge_buffer():
     """10 万行时滑块仍保持轨道 8% 的长度，并按底色取对应 AntD fill token。"""
-    from tiny_gui.platform.headless import HeadlessRunner
-    from tiny_gui.ui import Window
+    from lyncui.platform.headless import HeadlessRunner
+    from lyncui.ui import Window
 
     console = Console()
     window = Window(title="console-scrollbar", width=760, height=420, children=[console])
@@ -537,7 +537,7 @@ def test_console_scrollbar_thumb_visible_at_huge_buffer():
         assert scrollbar.thumb_rect.height >= track * console.scrollbar.MIN_THUMB_RATIO - 0.01
         assert scrollbar.thumb_rect.height > scrollbar.min_thumb_size
 
-        from tiny_gui.ui._component_tokens import console_colors
+        from lyncui.ui._component_tokens import console_colors
 
         expected = console_colors(
             theme_manager.current_theme, dark_surface=console._is_dark_surface()
@@ -552,8 +552,8 @@ def test_console_scrollbar_thumb_visible_at_huge_buffer():
 
 def test_console_survives_theme_switch():
     """主题/DPI 的 remeasure 清理不得清空 Console 日志（曾把 _lines 当排版缓存）。"""
-    from tiny_gui.platform.headless import HeadlessRunner
-    from tiny_gui.ui import Window
+    from lyncui.platform.headless import HeadlessRunner
+    from lyncui.ui import Window
 
     console = Console()
     window = Window(title="console-theme", width=320, height=160, children=[console])
@@ -595,8 +595,8 @@ def _border_calls(ctx):
 
 def test_console_draws_theme_border_by_default():
     """未显式指定时，边框颜色 / 宽度使用主题 token，表面圆角取 border_radius_lg。"""
-    from tiny_gui.platform.headless import HeadlessRunner
-    from tiny_gui.ui import Window
+    from lyncui.platform.headless import HeadlessRunner
+    from lyncui.ui import Window
 
     console = Console()
     window = Window(title="console-border", width=320, height=160, children=[console])
@@ -625,8 +625,8 @@ def test_console_draws_theme_border_by_default():
 
 
 def test_console_border_radius_override():
-    from tiny_gui.platform.headless import HeadlessRunner
-    from tiny_gui.ui import Window
+    from lyncui.platform.headless import HeadlessRunner
+    from lyncui.ui import Window
 
     console = Console(border_radius=12)
     window = Window(title="console-border", width=320, height=160, children=[console])
@@ -647,8 +647,8 @@ def test_console_border_radius_override():
 
 
 def test_console_border_color_and_width_override():
-    from tiny_gui.platform.headless import HeadlessRunner
-    from tiny_gui.ui import Window
+    from lyncui.platform.headless import HeadlessRunner
+    from lyncui.ui import Window
 
     custom = Color.from_hex("#FF0000")
     console = Console(border_color=custom, border_width=2)
@@ -670,8 +670,8 @@ def test_console_border_color_and_width_override():
 
 
 def test_console_border_width_zero_disables_border():
-    from tiny_gui.platform.headless import HeadlessRunner
-    from tiny_gui.ui import Window
+    from lyncui.platform.headless import HeadlessRunner
+    from lyncui.ui import Window
 
     console = Console(border_width=0)
     window = Window(title="console-border", width=320, height=160, children=[console])
@@ -689,8 +689,8 @@ def test_console_border_width_zero_disables_border():
 
 def test_console_border_drawn_after_content_and_scrollbar():
     """边框必须最后画，否则内容/滚动条会盖住它（圆角处断线）。"""
-    from tiny_gui.platform.headless import HeadlessRunner
-    from tiny_gui.ui import Window
+    from lyncui.platform.headless import HeadlessRunner
+    from lyncui.ui import Window
 
     console = Console()
     window = Window(title="console-border", width=320, height=160, children=[console])

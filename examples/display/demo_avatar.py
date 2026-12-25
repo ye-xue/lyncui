@@ -5,8 +5,8 @@ Avatar 头像组件完整功能演示
 展示文字头像、尺寸、圆形/方形等效果
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import Avatar, Column, ComponentSize, ListView, Row, SizedBox, Text, Window
+from lyncui.core import Color
+from lyncui.ui import Avatar, Column, ComponentSize, ListView, Row, SizedBox, Text, Window
 
 
 def create_demo_window():

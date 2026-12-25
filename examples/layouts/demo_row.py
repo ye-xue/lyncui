@@ -5,9 +5,9 @@ Row 水平布局组件完整功能演示
 展示水平排列、主轴对齐（6种）、交叉轴对齐（4种）、主轴尺寸策略、间距、内边距等效果
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import Button, Column, Container, ListView, Row, SizedBox, Text, Window
-from tiny_gui.ui.enums import ContainerAlignment, CrossAxisAlignment, MainAxisAlignment, MainAxisSize
+from lyncui.core import Color
+from lyncui.ui import Button, Column, Container, ListView, Row, SizedBox, Text, Window
+from lyncui.ui.enums import ContainerAlignment, CrossAxisAlignment, MainAxisAlignment, MainAxisSize
 
 
 def _make_block(width: int, height: int, color: str):

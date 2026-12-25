@@ -21,12 +21,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Button, Window
-from tiny_gui.ui._wave import WAVE_MAX_ALPHA, WAVE_SPREAD
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.core import Color
+from lyncui.core.animation import AnimationFrame
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Button, Window
+from lyncui.ui._wave import WAVE_MAX_ALPHA, WAVE_SPREAD
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 from ._spy_context import SpyContext
 
@@ -333,13 +333,13 @@ class TestWaveDegrade:
 class TestWaveHeadless:
     @staticmethod
     def _dispatch(win, button, event_type, dx=2, dy=2):
-        from tiny_gui.core.events import MouseEvent, MouseInputEvent
+        from lyncui.core.events import MouseEvent, MouseInputEvent
 
         ax, ay = button.get_absolute_position()
         win.handle_event(MouseInputEvent(event_type, MouseEvent(int(ax + dx), int(ay + dy))))
 
     def _click(self, win, button):
-        from tiny_gui.core.events import EventType
+        from lyncui.core.events import EventType
 
         self._dispatch(win, button, EventType.MOUSE_DOWN)
         self._dispatch(win, button, EventType.MOUSE_UP)
@@ -369,7 +369,7 @@ class TestWaveHeadless:
         assert win._needs_layout is False
 
     def test_mousedown_without_release_does_not_play(self, headless_runner):
-        from tiny_gui.core.events import EventType
+        from lyncui.core.events import EventType
 
         button = Button(text="提交", type="primary")
         win = Window(title="t", width=240, height=120, child=button)

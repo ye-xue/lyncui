@@ -7,7 +7,7 @@
 ## 1. 快速开始
 
 ```python
-from tiny_gui.ui import Window, Text
+from lyncui.ui import Window, Text
 
 window = Window(title="Demo", width=900, height=600, child=Text("hello"))
 
@@ -31,7 +31,7 @@ window.run()
 窗口销毁时自动清理。组件也可直接声明，但需要显式指定层与放置：
 
 ```python
-from tiny_gui.ui import PerformanceOverlay
+from lyncui.ui import PerformanceOverlay
 
 overlay = PerformanceOverlay(corner="topRight", on_close=lambda: print("closed"))
 window.show_overlay(

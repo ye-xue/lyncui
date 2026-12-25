@@ -7,12 +7,12 @@
 - ``paint_bounds`` 为焦点环外扩。
 """
 
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import theme_manager
+from lyncui.ui import Window
+from lyncui.ui._focus_ring import FOCUS_RING_SPREAD
+from lyncui.ui.display.virtual_table import Table, TableColumn
 from tests.ui._focus_ring_helpers import ring_calls
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Window
-from tiny_gui.ui._focus_ring import FOCUS_RING_SPREAD
-from tiny_gui.ui.display.virtual_table import Table, TableColumn
 
 _KEY_CODES = {"ArrowDown": 40, "ArrowUp": 38, "ArrowRight": 39, "ArrowLeft": 37}
 

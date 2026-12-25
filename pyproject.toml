@@ -3,8 +3,8 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tiny_gui"
-version = "0.25.0"
+name = "lyncui"
+version = "0.26.0"
 description = "A lightweight, Flutter-style GUI framework with a platform-abstracted core (native Windows backend + headless), pure ctypes, no third-party dependencies"
 readme = "README.md"
 license = { text = "MIT" }
@@ -18,7 +18,7 @@ keywords = [
     "native",
     "headless",
     "ui-framework",
-    "tiny",
+    "lyncui",
     "element",
 ]
 classifiers = [
@@ -52,7 +52,7 @@ norecursedirs = [
     "dist",
 ]
 markers = [
-    "windows_gui: 真实 Windows 后端集成测试（需交互式桌面；--windows-gui 或 TINY_GUI_REAL_WINDOW_TESTS=1 启用）",
+    "windows_gui: 真实 Windows 后端集成测试（需交互式桌面；--windows-gui 或 LYNCUI_REAL_WINDOW_TESTS=1 启用）",
     "characterization: 浮层行为基线（O0.2）：锁定重构前行为，迁移到新 API 时改写而不是绕过",
     "demo_click_smoke: 示例点击冒烟（每个按钮重建一次窗口，较慢；可用 -m 'not demo_click_smoke' 跳过）",
 ]
@@ -80,24 +80,24 @@ ignore_missing_imports = false
 # coordinates / font_fallback / renderer_factory / system / threading_support /
 # window / window_manager 均已纳入检查。
 [[tool.mypy.overrides]]
-module = "tiny_gui.platform.*"
+module = "lyncui.platform.*"
 ignore_missing_imports = true
 
 # 渲染器实现仍维持 ignore_errors 基线：D2D / DComp 直接操作 COM vtable 与
 # ctypes 结构体，类型标注需独立任务（T5.1 验收只要求非渲染模块摘除）。
 [[tool.mypy.overrides]]
 module = [
-    "tiny_gui.platform.windows.d2d_com",
-    "tiny_gui.platform.windows.d2d_context",
-    "tiny_gui.platform.windows.d2d_image",
-    "tiny_gui.platform.windows.d2d_path",
-    "tiny_gui.platform.windows.d2d_renderer",
-    "tiny_gui.platform.windows.d2d_renderer_impl",
-    "tiny_gui.platform.windows.dcomp_com",
-    "tiny_gui.platform.windows.dcomp_device",
-    "tiny_gui.platform.windows.dcomp_layers",
-    "tiny_gui.platform.windows.dcomp_renderer",
-    "tiny_gui.platform.windows.dcomp_renderer_impl",
+    "lyncui.platform.windows.d2d_com",
+    "lyncui.platform.windows.d2d_context",
+    "lyncui.platform.windows.d2d_image",
+    "lyncui.platform.windows.d2d_path",
+    "lyncui.platform.windows.d2d_renderer",
+    "lyncui.platform.windows.d2d_renderer_impl",
+    "lyncui.platform.windows.dcomp_com",
+    "lyncui.platform.windows.dcomp_device",
+    "lyncui.platform.windows.dcomp_layers",
+    "lyncui.platform.windows.dcomp_renderer",
+    "lyncui.platform.windows.dcomp_renderer_impl",
 ]
 ignore_errors = true
 
@@ -131,7 +131,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["tiny_gui"]
+known-first-party = ["lyncui"]
 # 强制依赖方向：core/theme 不应导入 platform/ui
 section-order = [
     "future",
@@ -143,13 +143,13 @@ section-order = [
 
 [tool.ruff.lint.per-file-ignores]
 # platform 层允许 ctypes 与平台特定导入
-"src/tiny_gui/platform/*" = ["F401"]
+"src/lyncui/platform/*" = ["F401"]
 
 [project.urls]
-Homepage = "https://github.com/ye-xue/tiny_gui"
-Repository = "https://github.com/ye-xue/tiny_gui"
-Documentation = "https://github.com/ye-xue/tiny_gui#readme"
-"Bug Tracker" = "https://github.com/ye-xue/tiny_gui/issues"
+Homepage = "https://github.com/ye-xue/LyncUI"
+Repository = "https://github.com/ye-xue/LyncUI"
+Documentation = "https://github.com/ye-xue/LyncUI#readme"
+"Bug Tracker" = "https://github.com/ye-xue/LyncUI/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -157,7 +157,7 @@ include = ["*"]
 exclude = ["tests*", "docs*", "examples*"]
 
 [tool.setuptools.package-data]
-tiny_gui = ["py.typed"]
+lyncui = ["py.typed"]
 
 [dependency-groups]
 dev = ["pytest>=8.3.5", "mypy>=1.8", "ruff>=0.4"]

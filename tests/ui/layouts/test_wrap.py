@@ -13,7 +13,7 @@ Wrap 自动换行布局组件独立测试
 9. 边界条件
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     BoxConstraints,
     Column,
     Component,
@@ -24,7 +24,7 @@ from tiny_gui.ui import (
     WrapCrossAlignment,
     WrapDirection,
 )
-from tiny_gui.ui.layouts.flexible import Flexible
+from lyncui.ui.layouts.flexible import Flexible
 
 
 class _FixedChild(Component):

@@ -6,9 +6,9 @@
 校验语义色（AGENTS §6）。
 """
 
-from tiny_gui.platform.headless.context import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Input, Select, Text, Window
+from lyncui.platform.headless.context import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Input, Select, Text, Window
 
 _OPTIONS = [{"label": "选项一", "value": "a"}, {"label": "选项二", "value": "b"}]
 

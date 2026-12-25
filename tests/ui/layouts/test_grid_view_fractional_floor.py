@@ -19,8 +19,8 @@ from __future__ import annotations
 
 import math
 
-from tiny_gui.ui import BoxConstraints, Component, GridView
-from tiny_gui.ui.layouts.grid_view import _pixel_floor
+from lyncui.ui import BoxConstraints, Component, GridView
+from lyncui.ui.layouts.grid_view import _pixel_floor
 
 
 class _FixedChild(Component):

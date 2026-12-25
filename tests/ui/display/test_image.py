@@ -1,5 +1,5 @@
-from tiny_gui.ui import BoxConstraints, Image
-from tiny_gui.ui.enums import ImageFit
+from lyncui.ui import BoxConstraints, Image
+from lyncui.ui.enums import ImageFit
 
 
 class TestImage:

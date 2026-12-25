@@ -12,10 +12,10 @@ import itertools
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Cascader,
     Checkbox,
@@ -26,13 +26,13 @@ from tiny_gui.ui import (
     Tree,
     TreeSelect,
 )
-from tiny_gui.ui._metrics import radio_metrics, resolve_component_tokens
-from tiny_gui.ui._semantic_colors import make_variants
-from tiny_gui.ui.display.tree import TreeNode
-from tiny_gui.ui.display.virtual_table import Table, TableColumn
-from tiny_gui.ui.enums import ComponentSize
-from tiny_gui.ui.form.cascader import _CascaderPanel, _CheckMark
-from tiny_gui.ui.form.transfer import TransferItem
+from lyncui.ui._metrics import radio_metrics, resolve_component_tokens
+from lyncui.ui._semantic_colors import make_variants
+from lyncui.ui.display.tree import TreeNode
+from lyncui.ui.display.virtual_table import Table, TableColumn
+from lyncui.ui.enums import ComponentSize
+from lyncui.ui.form.cascader import _CascaderPanel, _CheckMark
+from lyncui.ui.form.transfer import TransferItem
 
 _seq = itertools.count()
 

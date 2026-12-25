@@ -2,7 +2,7 @@
 
 import pytest
 
-from tiny_gui.platform import hints
+from lyncui.platform import hints
 
 
 @pytest.fixture(autouse=True)
@@ -52,7 +52,7 @@ def test_choice_valid(monkeypatch):
 
 def test_choice_invalid(monkeypatch):
     monkeypatch.setenv(hints.RENDERER, "bogus")
-    with pytest.raises(ValueError, match="Unknown TINY_GUI_RENDERER"):
+    with pytest.raises(ValueError, match="Unknown LYNCUI_RENDERER"):
         hints.get_choice(hints.RENDERER, ("auto", "d2d"), "auto")
 
 
@@ -82,5 +82,5 @@ def test_bitmap_cache_programmatic_override(monkeypatch):
 
 def test_bitmap_cache_invalid_value(monkeypatch):
     monkeypatch.setenv(hints.BITMAP_CACHE, "yes")
-    with pytest.raises(ValueError, match="Unknown TINY_GUI_BITMAP_CACHE"):
+    with pytest.raises(ValueError, match="Unknown LYNCUI_BITMAP_CACHE"):
         hints.bitmap_cache_enabled()

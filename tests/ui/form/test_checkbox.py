@@ -1,4 +1,4 @@
-from tiny_gui.ui import BoxConstraints, Checkbox
+from lyncui.ui import BoxConstraints, Checkbox
 
 
 class TestCheckbox:

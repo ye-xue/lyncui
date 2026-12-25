@@ -1,5 +1,5 @@
-from tiny_gui.ui import BoxConstraints, Radio
-from tiny_gui.ui.form.radio import RadioGroup
+from lyncui.ui import BoxConstraints, Radio
+from lyncui.ui.form.radio import RadioGroup
 
 
 class TestRadioGroup:
@@ -13,7 +13,7 @@ class TestRadioGroup:
 
     def test_is_column(self):
         rg = RadioGroup()
-        from tiny_gui.ui.layouts import Column
+        from lyncui.ui.layouts import Column
 
         assert isinstance(rg, Column)
 
@@ -89,20 +89,20 @@ class TestRadio:
         assert r.effective_font_size == 14
 
     def test_effective_font_size_default(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
         r = Radio()
         assert r.effective_font_size == theme_manager.current_theme.font_size_base
 
     def test_effective_dot_size_default(self):
-        from tiny_gui.ui._metrics import radio_metrics
-        from tiny_gui.ui.enums import ComponentSize
+        from lyncui.ui._metrics import radio_metrics
+        from lyncui.ui.enums import ComponentSize
 
         r = Radio()
         assert r.effective_dot_size == radio_metrics(ComponentSize.MEDIUM)["dot_size"]
 
     def test_effective_color_default(self):
         r = Radio()
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         assert r.effective_color == theme_manager.current_theme.primary
 
@@ -127,7 +127,7 @@ class TestRadio:
         assert child.effective_dot_size == 24
 
     def test_effective_color_cascade_from_group(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         rg = RadioGroup(
             color=theme_manager.current_theme.success,

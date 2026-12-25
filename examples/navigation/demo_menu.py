@@ -7,8 +7,8 @@ Menu 菜单组件完整功能演示
 多选与点击触发等效果
 """
 
-from tiny_gui.ui import Column, ListView, Menu, MenuItem, SizedBox, Text, Window
-from tiny_gui.ui.enums import MenuMode
+from lyncui.ui import Column, ListView, Menu, MenuItem, SizedBox, Text, Window
+from lyncui.ui.enums import MenuMode
 
 
 def MI(label, key=None, icon="", children=None, disabled=False):

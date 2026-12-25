@@ -2,11 +2,11 @@
 
 from unittest.mock import MagicMock
 
-from tiny_gui.core.text_utils import get_cluster_boundaries, split_into_clusters
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Row, SizedBox, Window
-from tiny_gui.ui.display.text import Text
-from tiny_gui.ui.enums import TextType
+from lyncui.core.text_utils import get_cluster_boundaries, split_into_clusters
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Row, SizedBox, Window
+from lyncui.ui.display.text import Text
+from lyncui.ui.enums import TextType
 
 
 class TestText:
@@ -441,8 +441,8 @@ class TestCursorPosWithEmoji:
 
     def test_mouse_drag_does_not_crash(self):
         """模拟拖拽选择事件流（mouse_down → 拖到文本末尾 → mouse_up），不应抛异常"""
-        from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-        from tiny_gui.core.focus_manager import FocusManager
+        from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+        from lyncui.core.focus_manager import FocusManager
 
         t = self._make_text()
         window = FakeWindow(FakeMeasureContext(self._cluster_widths))

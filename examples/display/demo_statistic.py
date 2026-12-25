@@ -7,8 +7,8 @@ Statistic 统计数值组件完整功能演示
 
 import time
 
-from tiny_gui import create_signal
-from tiny_gui.ui import (
+from lyncui import create_signal
+from lyncui.ui import (
     Button,
     Column,
     ListView,

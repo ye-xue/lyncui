@@ -9,9 +9,9 @@
 
 from unittest.mock import MagicMock
 
-from tiny_gui.core.events import EventType, KeyEvent, KeyInputEvent
-from tiny_gui.ui import Button, Window
-from tiny_gui.ui._focus_ring import FOCUS_RING_ALPHA, FOCUS_RING_SPREAD
+from lyncui.core.events import EventType, KeyEvent, KeyInputEvent
+from lyncui.ui import Button, Window
+from lyncui.ui._focus_ring import FOCUS_RING_ALPHA, FOCUS_RING_SPREAD
 
 
 def _mount(headless_runner, child, width=240, height=120):

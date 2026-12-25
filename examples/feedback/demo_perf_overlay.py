@@ -11,8 +11,8 @@
 
 import time
 
-from tiny_gui import create_memo, create_signal
-from tiny_gui.ui import Button, Column, Row, SizedBox, Spin, Text, Window
+from lyncui import create_memo, create_signal
+from lyncui.ui import Button, Column, Row, SizedBox, Spin, Text, Window
 
 
 def create_demo_window():

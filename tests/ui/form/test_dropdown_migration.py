@@ -6,8 +6,8 @@
 - Menu 多级面板每级一个条目，z 序按打开顺序。
 """
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Menu, MenuItem, Select, TimePicker, Window
+from lyncui.core.events import EventType
+from lyncui.ui import Menu, MenuItem, Select, TimePicker, Window
 
 
 def _make_window(headless_runner, content=None):

@@ -14,18 +14,18 @@ import time
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import Button, ContextMenu, Dropdown, MenuItem, Window
-from tiny_gui.ui._metrics import (
+from lyncui.core import Color
+from lyncui.core.events import EventType
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import Button, ContextMenu, Dropdown, MenuItem, Window
+from lyncui.ui._metrics import (
     dropdown_metrics,
     menu_metrics,
     resolve_component_tokens,
     scrollbar_metrics,
 )
-from tiny_gui.ui.layouts.scrollbar import Scrollbar, compute_thumb_extent
+from lyncui.ui.layouts.scrollbar import Scrollbar, compute_thumb_extent
 
 
 def _items(count=30):
@@ -240,8 +240,8 @@ def test_hover_on_scrollbar_clears_row_highlight_and_rehover_restores_it():
 
 
 def test_menu_horizontal_popup_uses_same_scrollbar_as_dropdown():
-    from tiny_gui.ui import Menu
-    from tiny_gui.ui.enums import MenuMode
+    from lyncui.ui import Menu
+    from lyncui.ui.enums import MenuMode
 
     items = [MenuItem("more", "更多", children=_items(24))]
     menu = Menu(items=items, mode=MenuMode.HORIZONTAL)

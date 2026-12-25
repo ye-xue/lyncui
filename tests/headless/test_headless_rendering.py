@@ -14,8 +14,8 @@
 
 import pytest
 
-from tiny_gui.core import Color, Font, Rect
-from tiny_gui.platform.headless import HeadlessGraphicsContext, HeadlessPath, HeadlessRenderer
+from lyncui.core import Color, Font, Rect
+from lyncui.platform.headless import HeadlessGraphicsContext, HeadlessPath, HeadlessRenderer
 
 # ==================== HeadlessGraphicsContext 基础记录 ====================
 
@@ -556,7 +556,7 @@ class TestHeadlessRenderer:
 
 class TestEndToEndRendering:
     def test_text_renders_via_window(self, headless_runner):
-        from tiny_gui.ui import Text, Window
+        from lyncui.ui import Text, Window
 
         win = Window(title="T", width=400, height=300, child=Text("Hello World"))
         runner = headless_runner(win)
@@ -565,7 +565,7 @@ class TestEndToEndRendering:
 
     def test_pump_frame_reset_clears_previous(self, headless_runner):
         """pump_frame(reset=True) 清空上一帧记录。"""
-        from tiny_gui.ui import Text, Window
+        from lyncui.ui import Text, Window
 
         win = Window(title="T", width=400, height=300, child=Text("One"))
         runner = headless_runner(win)
@@ -576,7 +576,7 @@ class TestEndToEndRendering:
 
     def test_pump_frame_no_reset_accumulates(self, headless_runner):
         """pump_frame(reset=False) 累积多帧记录。"""
-        from tiny_gui.ui import Text, Window
+        from lyncui.ui import Text, Window
 
         win = Window(title="T", width=400, height=300, child=Text("Hi"))
         runner = headless_runner(win)
@@ -587,8 +587,8 @@ class TestEndToEndRendering:
         assert ctx.method_count("draw_text") >= 1
 
     def test_pump_frame_before_setup_raises(self):
-        from tiny_gui.platform.headless import HeadlessRunner
-        from tiny_gui.ui import Window
+        from lyncui.platform.headless import HeadlessRunner
+        from lyncui.ui import Window
 
         win = Window(title="T", width=100, height=100)
         runner = HeadlessRunner(win)

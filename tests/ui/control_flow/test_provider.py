@@ -7,9 +7,9 @@ Overlay 浮层子树继承、无 Provider 回落 default、参数校验。
 
 import pytest
 
-from tiny_gui import create_context, create_memo, create_signal, use_context
-from tiny_gui.ui import Column, Overlay, Text, Window
-from tiny_gui.ui.control_flow import (
+from lyncui import create_context, create_memo, create_signal, use_context
+from lyncui.ui import Column, Overlay, Text, Window
+from lyncui.ui.control_flow import (
     For,
     Match,
     Provider,

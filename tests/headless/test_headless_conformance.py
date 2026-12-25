@@ -1,12 +1,12 @@
 """接口一致性测试
 
-验证 ``tiny_gui.platform.headless`` 中所有桩类是否真正实现了对应的 ABC 抽象接口。
+验证 ``lyncui.platform.headless`` 中所有桩类是否真正实现了对应的 ABC 抽象接口。
 若缺失任何 ``@abstractmethod``，Python 会在实例化时抛出 ``TypeError``——本测试套件
 即以此机制为断言基础，并额外校验 ``issubclass`` 关系，确保类型契约明确。
 """
 
 
-from tiny_gui.platform.headless import (
+from lyncui.platform.headless import (
     HeadlessAutostart,
     HeadlessClipboard,
     HeadlessDialogs,
@@ -19,8 +19,8 @@ from tiny_gui.platform.headless import (
     HeadlessTray,
     HeadlessWindow,
 )
-from tiny_gui.platform.rendering import IGraphicsContext, IRenderer, Path
-from tiny_gui.platform.system import (
+from lyncui.platform.rendering import IGraphicsContext, IRenderer, Path
+from lyncui.platform.system import (
     IAutostart,
     IClipboard,
     IHotkeys,
@@ -29,7 +29,7 @@ from tiny_gui.platform.system import (
     ISystemTheme,
     ISystemTray,
 )
-from tiny_gui.platform.window import IWindow
+from lyncui.platform.window import IWindow
 
 # ==================== ABC 子类关系 ====================
 
@@ -191,7 +191,7 @@ class TestHeadlessSystemGlobalSingleton:
     """``install_as_global_singleton`` 替换 ``platform._system_instance``。"""
 
     def test_install_replaces_global_singleton(self):
-        from tiny_gui.platform import get_system, shutdown_system
+        from lyncui.platform import get_system, shutdown_system
 
         shutdown_system()  # 清理可能存在的全局单例
         try:
@@ -204,8 +204,8 @@ class TestHeadlessSystemGlobalSingleton:
 
     def test_install_makes_window_system_return_headless(self):
         """Window.system 懒初始化时拿到的是 headless 实例。"""
-        from tiny_gui.platform import shutdown_system
-        from tiny_gui.ui import Window
+        from lyncui.platform import shutdown_system
+        from lyncui.ui import Window
 
         shutdown_system()
         try:

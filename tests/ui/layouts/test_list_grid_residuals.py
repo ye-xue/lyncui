@@ -10,11 +10,11 @@
 仅在显式 ``cell_padding`` 时生效（见实现 docstring 与任务偏离说明）。
 """
 
-from tiny_gui.core.events import EventType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Column, Component, GridView, ListView, Text, Window
-from tiny_gui.ui._metrics import table_metrics
-from tiny_gui.ui.enums import ComponentSize
+from lyncui.core.events import EventType
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Column, Component, GridView, ListView, Text, Window
+from lyncui.ui._metrics import table_metrics
+from lyncui.ui.enums import ComponentSize
 
 
 class _FixedChild(Component):

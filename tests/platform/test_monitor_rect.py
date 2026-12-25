@@ -8,8 +8,8 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
 
 
 def test_monitor_rect_uses_xywh_for_non_origin_monitor(monkeypatch):
-    from tiny_gui.core import Rect
-    from tiny_gui.platform.windows import window_manager as wm
+    from lyncui.core import Rect
+    from lyncui.platform.windows import window_manager as wm
 
     class FakeUser32:
         @staticmethod

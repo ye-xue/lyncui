@@ -15,11 +15,10 @@ import itertools
 
 import pytest
 
-from tests.ui.display._spy_context import SpyContext
-from tiny_gui.core.text_utils import estimate_text_width
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import Avatar, Badge, BoxConstraints, Card, Divider, Empty, Progress, Text
-from tiny_gui.ui._metrics import (
+from lyncui.core.text_utils import estimate_text_width
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import Avatar, Badge, BoxConstraints, Card, Divider, Empty, Progress, Text
+from lyncui.ui._metrics import (
     _SCHEMA_KEYS,
     avatar_metrics,
     badge_metrics,
@@ -28,7 +27,8 @@ from tiny_gui.ui._metrics import (
     empty_metrics,
     progress_metrics,
 )
-from tiny_gui.ui.enums import ComponentSize
+from lyncui.ui.enums import ComponentSize
+from tests.ui.display._spy_context import SpyContext
 
 _SEQ = itertools.count()
 _SMALL = ComponentSize.SMALL

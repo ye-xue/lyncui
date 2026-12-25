@@ -4,10 +4,10 @@
 Icon 图标组件功能演示
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import Column, Icon, ListView, Row, SizedBox, Text, Window
-from tiny_gui.ui.display import icons as _icons
-from tiny_gui.ui.display.icons import Bell, Heart, Home, Mail, Search, Setting, Star, User
+from lyncui.core import Color
+from lyncui.ui import Column, Icon, ListView, Row, SizedBox, Text, Window
+from lyncui.ui.display import icons as _icons
+from lyncui.ui.display.icons import Bell, Heart, Home, Mail, Search, Setting, Star, User
 
 
 def _svg(d, **attrs):

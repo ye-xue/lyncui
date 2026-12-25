@@ -8,11 +8,11 @@ property 包装跳过 descriptor。
 
 import pytest
 
-from tiny_gui import create_memo, create_signal
-from tiny_gui.ui import BoxConstraints
-from tiny_gui.ui.attributes import ReactiveAttr, reactive_attr
-from tiny_gui.ui.core import Component
-from tiny_gui.ui.enums import ComponentType
+from lyncui import create_memo, create_signal
+from lyncui.ui import BoxConstraints
+from lyncui.ui.attributes import ReactiveAttr, reactive_attr
+from lyncui.ui.core import Component
+from lyncui.ui.enums import ComponentType
 
 
 class Probe(Component):
@@ -206,7 +206,7 @@ def test_kwargs_assignment_via_handwritten_property():
 
 def test_get_attr_setter_recognizes_both_mechanisms():
     """绑定层与 Component.__init__ 共用 get_attr_setter 识别属性写入通道"""
-    from tiny_gui.core.binding import get_attr_setter
+    from lyncui.core.binding import get_attr_setter
 
     class Mixed(Component):
         text = reactive_attr(default="")

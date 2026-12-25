@@ -8,9 +8,9 @@ Index 语义（SolidJS Index）：
   index 时，列表移动导致序号变化也会重建该行）
 """
 
-from tiny_gui.core import create_memo, create_signal
-from tiny_gui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
-from tiny_gui.ui.control_flow import For, Index
+from lyncui.core import create_memo, create_signal
+from lyncui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
+from lyncui.ui.control_flow import For, Index
 
 
 def create_demo_window():

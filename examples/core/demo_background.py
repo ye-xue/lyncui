@@ -22,9 +22,9 @@ import multiprocessing
 import random
 import time
 
-from tiny_gui import BackgroundTask, create_memo, create_signal, run_in_background
-from tiny_gui.core import Color
-from tiny_gui.ui import (
+from lyncui import BackgroundTask, create_memo, create_signal, run_in_background
+from lyncui.core import Color
+from lyncui.ui import (
     Button,
     Column,
     Divider,

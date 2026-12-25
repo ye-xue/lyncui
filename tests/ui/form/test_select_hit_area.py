@@ -4,8 +4,8 @@
 矩形、垂直钳制到触发器内，不侵入相邻 chip。
 """
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import BoxConstraints, Select, SizedBox, Window
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import BoxConstraints, Select, SizedBox, Window
 
 
 def _single_clear_select():

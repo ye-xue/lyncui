@@ -33,7 +33,7 @@
   - 重绘调度：invalidate_rect/schedule_repaint/update_window（通过 request_repaint 间接触发）
 """
 
-from tiny_gui import (
+from lyncui import (
     Button,
     Column,
     Container,
@@ -44,11 +44,11 @@ from tiny_gui import (
     Window,
     create_signal,
 )
-from tiny_gui.core.events import EventType, ImePurpose
-from tiny_gui.platform import get_system
-from tiny_gui.platform.window import CursorType, TaskbarProgressState
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import DragArea
+from lyncui.core.events import EventType, ImePurpose
+from lyncui.platform import get_system
+from lyncui.platform.window import CursorType, TaskbarProgressState
+from lyncui.theme import theme_manager
+from lyncui.ui import DragArea
 
 # ---- 状态信号 ----
 pos_text, set_pos_text = create_signal("位置: --")

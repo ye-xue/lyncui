@@ -1,5 +1,5 @@
-from tiny_gui.ui import BoxConstraints, Checkbox, CheckboxGroup
-from tiny_gui.ui.layouts import Column
+from lyncui.ui import BoxConstraints, Checkbox, CheckboxGroup
+from lyncui.ui.layouts import Column
 
 
 class _FakeEvent:

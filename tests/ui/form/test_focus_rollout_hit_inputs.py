@@ -19,10 +19,10 @@
 from contextlib import contextmanager
 from typing import Iterator
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import Input, InputNumber, RangePicker, Window
-from tiny_gui.ui._hit_area import HIT_MIN_SIZE, expand_hit_rect
-from tiny_gui.ui.enums import InputType
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import Input, InputNumber, RangePicker, Window
+from lyncui.ui._hit_area import HIT_MIN_SIZE, expand_hit_rect
+from lyncui.ui.enums import InputType
 
 # ==================== 公共辅助 ====================
 

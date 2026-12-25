@@ -4,8 +4,8 @@ import importlib
 
 import pytest
 
-from tiny_gui import Column, Row
-from tiny_gui.ui import CrossAxisAlignment, MainAxisAlignment, MainAxisSize
+from lyncui import Column, Row
+from lyncui.ui import CrossAxisAlignment, MainAxisAlignment, MainAxisSize
 
 
 def test_row_and_column_are_public_flutter_components():
@@ -14,22 +14,22 @@ def test_row_and_column_are_public_flutter_components():
 
 
 def test_antd_layout_vocabulary_removed():
-    import tiny_gui
-    import tiny_gui.ui
+    import lyncui
+    import lyncui.ui
 
     for name in ("Col", "Flex", "Space", "Layout", "Sider", "Header", "Footer", "Content"):
-        assert not hasattr(tiny_gui.ui, name)
+        assert not hasattr(lyncui.ui, name)
     for name in ("Col", "Flex", "HBox", "VBox"):
-        assert not hasattr(tiny_gui, name)
+        assert not hasattr(lyncui, name)
 
 
 def test_antd_layout_modules_removed():
     for module in (
-        "tiny_gui.ui.layouts.grid",
-        "tiny_gui.ui.layouts.flex",
-        "tiny_gui.ui.layouts.space",
-        "tiny_gui.ui.layouts.layout",
-        "tiny_gui.ui.layouts.primitives",
+        "lyncui.ui.layouts.grid",
+        "lyncui.ui.layouts.flex",
+        "lyncui.ui.layouts.space",
+        "lyncui.ui.layouts.layout",
+        "lyncui.ui.layouts.primitives",
     ):
         with pytest.raises(ModuleNotFoundError):
             importlib.import_module(module)

@@ -1,8 +1,8 @@
-# Tiny GUI Solid 风格使用指南
+# LyncUI Solid 风格使用指南
 
 > 对齐 SolidJS 的响应式与组件范式：细粒度响应式、store、
-> 控制流组件。常用且核心 API 入口：`from tiny_gui import ...`
-> （具体组件按层级从 `tiny_gui.ui` 导入）。
+> 控制流组件。常用且核心 API 入口：`from lyncui import ...`
+> （具体组件按层级从 `lyncui.ui` 导入）。
 >
 > 快速映射表见 [CHEATSHEET_solid.md](CHEATSHEET_solid.md)；
 > 响应式原语深入教程见 [GUIDE_reactive.md](GUIDE_reactive.md)。
@@ -24,7 +24,7 @@
 
 ## 设计理念
 
-| SolidJS 概念 | tiny_gui 实现 |
+| SolidJS 概念 | lyncui 实现 |
 |:---|:---|
 | `createSignal` | `create_signal` → `(getter, setter)` |
 | `createMemo` | `create_memo`（懒加载 + 缓存 + 链式依赖） |
@@ -50,7 +50,7 @@
 ## 快速开始
 
 ```python
-from tiny_gui import Button, Row, Text, create_memo, create_signal, render
+from lyncui import Button, Row, Text, create_memo, create_signal, render
 
 
 class Counter(Row):
@@ -74,17 +74,17 @@ if __name__ == "__main__":
 `render(root, **window_kwargs)` 是便利层：创建 `Window` → 调用 root 工厂（或使用传入的
 组件实例）→ `window.run()` → 返回退出码。
 
-> 顶层 `tiny_gui` 导出常用且核心的 API（响应式原语 / store /
-> 控制流 + 常用组件 + `render()`）；完整组件库从 `tiny_gui.ui` 按层级导入。
-> 表单开关 Switch 与控制流 Switch 重名：顶层 `tiny_gui.Switch` 是**表单开关**；
-> 控制流 `Switch` / `Match` 成对从 `tiny_gui.ui.control_flow` 导入。
+> 顶层 `lyncui` 导出常用且核心的 API（响应式原语 / store /
+> 控制流 + 常用组件 + `render()`）；完整组件库从 `lyncui.ui` 按层级导入。
+> 表单开关 Switch 与控制流 Switch 重名：顶层 `lyncui.Switch` 是**表单开关**；
+> 控制流 `Switch` / `Match` 成对从 `lyncui.ui.control_flow` 导入。
 
 ---
 
 ## 响应式原语
 
 ```python
-from tiny_gui import (
+from lyncui import (
     create_signal, create_memo, create_effect, create_root, on_cleanup,
     on, batch, untrack,
 )
@@ -127,7 +127,7 @@ with batch():
 只有「旧选中」与「新选中」两处重跑，与列表长度无关。
 
 ```python
-from tiny_gui import create_selector, create_signal
+from lyncui import create_selector, create_signal
 
 selected_id, set_selected_id = create_signal(1)
 is_selected = create_selector(selected_id)          # 条目本身即 key
@@ -157,7 +157,7 @@ widget（Button/Text/Row 等 60+ 内建组件）保持**类实现**，等价于 
 数据变化经响应式属性绑定传播，子树不重建。
 
 ```python
-from tiny_gui import Column, Text
+from lyncui import Column, Text
 
 
 class Card(Column):
@@ -196,7 +196,7 @@ Card(title="标题")
 避免主题、i18n、服务句柄等逐层透传构造参数。
 
 ```python
-from tiny_gui import (
+from lyncui import (
     Column, Provider, Text, create_context, create_memo, create_store, use_context,
 )
 
@@ -250,7 +250,7 @@ root = Provider(
 ### 基本用法
 
 ```python
-from tiny_gui import create_store, produce, reconcile, unwrap
+from lyncui import create_store, produce, reconcile, unwrap
 
 todos, set_todos = create_store([
     {"id": 1, "text": "学习", "done": False},
@@ -308,7 +308,7 @@ Column(children=[
 ### 用法
 
 ```python
-from tiny_gui import ErrorBoundary
+from lyncui import ErrorBoundary
 
 boundary = ErrorBoundary(
     fallback=lambda e: Text(text=f"出错：{e}", type="error"),
@@ -326,7 +326,7 @@ boundary.reset()   # 清除错误并重建 child
 
 ## 控制流对照
 
-| SolidJS | tiny_gui | 语义 |
+| SolidJS | lyncui | 语义 |
 |:---|:---|:---|
 | `<For each={list}>` | `For(each=..., builder=lambda item: ...)` | keyed 复用（key + item 身份）；支持 `(item, index)` |
 | `<Index each={list}>` | `Index(each=..., builder=lambda item, i: ...)` | 按**索引**复用；`item` 为每索引信号 getter，移动不重建行 |
@@ -336,9 +336,9 @@ boundary.reset()   # 清除错误并重建 child
 | `<ErrorBoundary fallback={}>` | `ErrorBoundary(child=..., fallback=lambda e: ...)` | 错误边界，`reset()` 恢复 |
 
 ```python
-from tiny_gui import For, Index, Overlay, Show
-from tiny_gui.ui import Modal  # 具体组件按层级导入
-from tiny_gui.ui.control_flow import Match, Switch  # 顶层 Switch 是表单开关
+from lyncui import For, Index, Overlay, Show
+from lyncui.ui import Modal  # 具体组件按层级导入
+from lyncui.ui.control_flow import Match, Switch  # 顶层 Switch 是表单开关
 
 # For：keyed 复用
 For(each=todos, key=lambda t: t["id"], builder=lambda t: Text(text=t["text"]))
@@ -376,7 +376,7 @@ Overlay(child=Modal(title="浮层"), layer="modal")
 | **无 JSX** | Python 构造树即模板（`Row(children=[...])`）；无需编译器 |
 | **无 SSR / hydration** | 桌面原生渲染，不做服务端渲染 |
 | **Store 代理** | 基于 Python `__getattr__` / `__getitem__` 实现；`store.keys` 等方法名会优先解析为方法（避免用同名 key） |
-| **Switch 重名** | 表单开关 `Switch` 在 `tiny_gui.ui`；控制流 `Switch` / `Match` 成对从 `tiny_gui.ui.control_flow` 导入 |
+| **Switch 重名** | 表单开关 `Switch` 在 `lyncui.ui`；控制流 `Switch` / `Match` 成对从 `lyncui.ui.control_flow` 导入 |
 | **effect 上下文** | `create_effect`/`create_memo`/`create_root`/`on_cleanup` 与组件生命周期 owner 集成；`detached=True` 供框架内部使用 |
 | **Context 查找机制** | 基于「挂载遍历 + builder 执行期的作用域链」，而非 Solid 的 owner 链（本框架 owner 树不镜像组件树）；`use_context` 只在 setup 阶段有效 |
 | **Selector key 提取** | `create_selector(source, key_of=item -> key)`：key 提取器 + 可哈希要求（Solid 为比较器 + `===` 语义） |

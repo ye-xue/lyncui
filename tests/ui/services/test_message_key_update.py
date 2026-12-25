@@ -1,8 +1,8 @@
 """Message loading + key 原地更新测试。"""
 
-from tiny_gui.ui import Text, Window
-from tiny_gui.ui.enums import MessageType
-from tiny_gui.ui.feedback.loading import Spin
+from lyncui.ui import Text, Window
+from lyncui.ui.enums import MessageType
+from lyncui.ui.feedback.loading import Spin
 
 
 def _make_window(headless_runner):

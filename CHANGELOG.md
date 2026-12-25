@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.26.0 - 2026-12-25
+
+> 本项目更名为 **LyncUI**。**0.25.0 → 0.26.0 为破坏性改名版本**：包名与环境变量前缀变更，不提供旧包名兼容层，升级方式见[迁移说明](docs/MIGRATION_lyncui.md)。
+
+### 破坏性变更：项目更名为 LyncUI
+
+- 发行名与导入包名由 `tiny_gui` 改为 `lyncui`（目录 `src/tiny_gui` → `src/lyncui`），公开 API 符号保持不变；旧 `import tiny_gui` 需改为 `import lyncui`。
+- 环境变量前缀由 `TINY_GUI_*` 改为 `LYNCUI_*`（`LYNCUI_BACKEND` / `LYNCUI_RENDERER` / `LYNCUI_FRAME_CLOCK` / `LYNCUI_BITMAP_CACHE` / `LYNCUI_MOTION` / `LYNCUI_BACKGROUND_THREADS` / `LYNCUI_REAL_WINDOW_TESTS`），旧变量不再读取。
+- 默认窗口标题与托盘默认 tooltip 改为 `LyncUI`；`lyncui.core.logger` 的 logger 名称改为 `lyncui`；Windows 内部窗口类名、后台线程名与帧时钟名同步更名。
+- 项目地址与发布产物改为 `ye-xue/LyncUI` 与 `lyncui-<version>`；`docs/MIGRATION_*.md`、`docs/AUDIT_*` 及更早的 CHANGELOG 条目作为历史记录保留旧名。
+
 ## 0.25.0 - 2026-12-25
 
 > 本版新增窗口内非模态 `FloatingWindow`（支持移动、缩放、最大化与还原），补齐 antd 6.6.8 组件令牌并加强覆盖行为回归；综合演示改用 `FloatingWindow` 承载日志浮层。

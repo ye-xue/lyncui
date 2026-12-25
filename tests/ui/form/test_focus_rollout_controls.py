@@ -10,10 +10,9 @@ Checkbox / Radio / Switch / Slider / Rate / Segmented 六类选择控件上的�
 - ``paint_bounds`` 覆盖焦点环外扩（视口剔除不截断，AGENTS §18）。
 """
 
-from tests.ui._focus_ring_helpers import ring_calls
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.ui import (
+from lyncui.core.events import EventType
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.ui import (
     BoxConstraints,
     Checkbox,
     Radio,
@@ -24,8 +23,9 @@ from tiny_gui.ui import (
     Switch,
     Window,
 )
-from tiny_gui.ui._focus_ring import FOCUS_RING_SPREAD
-from tiny_gui.ui._hit_area import HIT_MIN_SIZE
+from lyncui.ui._focus_ring import FOCUS_RING_SPREAD
+from lyncui.ui._hit_area import HIT_MIN_SIZE
+from tests.ui._focus_ring_helpers import ring_calls
 
 # ==================== 公共辅助 ====================
 

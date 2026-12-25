@@ -12,10 +12,10 @@ from ctypes import c_void_p
 
 import pytest
 
-from tiny_gui.core import Color, Font, Rect
+from lyncui.core import Color, Font, Rect
 
 if sys.platform == "win32":
-    from tiny_gui.platform.windows import d2d_renderer as d2d
+    from lyncui.platform.windows import d2d_renderer as d2d
 else:
     d2d = None
 

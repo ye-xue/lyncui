@@ -5,8 +5,8 @@
 - focus_trap 取最靠上的可见 barrier 条目限制 Tab 范围。
 """
 
-from tiny_gui.platform.rendering import BASE_LAYER
-from tiny_gui.ui import BoxConstraints, Column, Component, Container, Text, Window
+from lyncui.platform.rendering import BASE_LAYER
+from lyncui.ui import BoxConstraints, Column, Component, Container, Text, Window
 
 
 class _Focusable(Component):

@@ -189,20 +189,20 @@ SeedTokens(
 
 ### 7. 组件状态规格映射表
 
-tiny_gui 公开变体 → AntD 组件规格 → 使用的 token。**EP-only 变体必须显式定义并
+lyncui 公开变体 → AntD 组件规格 → 使用的 token。**EP-only 变体必须显式定义并
 文档化**，不得静默沿用 EP 公式。
 
-| 组件 | tiny_gui 公开变体 | AntD 规格 | 使用 token |
+| 组件 | lyncui 公开变体 | AntD 规格 | 使用 token |
 |:---|:---|:---|:---|
 | **Button** | `type=primary/success/warning/error/info`（实底） | solid | `X` / `X_hover` / `X_active`；disabled = `X_border` + `white` |
 | | `type=default` | default | `text` / `bg_container` / `border`；hover = `primary_hover` + `primary_hover` + `bg_container`；active = `primary_active` + `primary_active` + `bg_container`；disabled = `text_disabled` / `fill_tertiary` / `border_disabled` |
-| | `plain=True` | **tiny_gui 扩展**（AntD 无 plain） | bg `X_bg` / border `X` / text `X`；hover `X` + `white`；active `X_active` + `white`；disabled `X_bg` / `X_border` / `text_disabled` |
+| | `plain=True` | **lyncui 扩展**（AntD 无 plain） | bg `X_bg` / border `X` / text `X`；hover `X` + `white`；active `X_active` + `white`；disabled `X_bg` / `X_border` / `text_disabled` |
 | | `only_text=True` | text | 透明底；默认文字 `text`、语义类型文字 `X`；hover `fill_tertiary`；active `fill_secondary`；disabled `text_disabled` |
 | | link 语义（无独立参数，`only_text` + 颜色由调用方表达） | link | `colorLink` = `primary` / hover `primary_hover` / active `primary_active` |
 | **Tag** | 默认（light effect） | preset tag | bg `X_bg` / border `X_border` / text `X` |
-| | `light=True`（plain） | **tiny_gui 扩展** | bg `bg_container` / border `X_border_hover` / text `X` |
-| | `dark=True` | **tiny_gui 扩展** | bg `X` / border `X` / text `white` |
-| | 关闭钮悬停 / 按下 | **tiny_gui 扩展** | light/plain `X`；dark `X_hover`；按下再混 20% 黑 |
+| | `light=True`（plain） | **lyncui 扩展** | bg `bg_container` / border `X_border_hover` / text `X` |
+| | `dark=True` | **lyncui 扩展** | bg `X` / border `X` / text `white` |
+| | 关闭钮悬停 / 按下 | **lyncui 扩展** | light/plain `X`；dark `X_hover`；按下再混 20% 黑 |
 | | `color=` 自定义 | AntD 任意基色派生 | 同一算法从 `color` 派生 `X_bg` …，不再走 EP `lightN` |
 | **Alert** | `success/info/warning/error` | Alert | bg `X_bg` / border `X_border` / title+icon `X`；`color=` 仅覆盖 title+icon |
 | **Select** | 选中项 / 悬停项 | Select option | 选中 `primary_bg`（`controlItemBgActive`）+ text `primary`；悬停 `fill_tertiary` |
@@ -225,7 +225,7 @@ tiny_gui 公开变体 → AntD 组件规格 → 使用的 token。**EP-only 变�
 
 ### 8. 与 Ant Design v6 的对应关系（不照搬的部分）
 
-| AntD v6 | tiny_gui | 说明 |
+| AntD v6 | lyncui | 说明 |
 |:---|:---|:---|
 | Seed / Map / Alias token 分层 | 同构 | 四层模型直接对齐 |
 | `generate()` / `darkAlgorithm` | 移植为 Python | 参考值测试以 AntD 源码为准 |

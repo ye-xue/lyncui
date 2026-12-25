@@ -13,8 +13,8 @@ pytestmark = pytest.mark.skipif(
 
 class TestWakeWindowLifecycle:
     def test_unique_class_per_instance(self):
-        from tiny_gui.platform.windows import WindowsMessageLoop
-        from tiny_gui.platform.windows.message_loop import user32
+        from lyncui.platform.windows import WindowsMessageLoop
+        from lyncui.platform.windows.message_loop import user32
 
         a = WindowsMessageLoop()
         b = WindowsMessageLoop()
@@ -32,8 +32,8 @@ class TestWakeWindowLifecycle:
         assert b._wake_hwnd is None
 
     def test_recreate_after_destroy(self):
-        from tiny_gui.platform.windows import WindowsMessageLoop
-        from tiny_gui.platform.windows.message_loop import user32
+        from lyncui.platform.windows import WindowsMessageLoop
+        from lyncui.platform.windows.message_loop import user32
 
         loop = WindowsMessageLoop()
         try:
@@ -47,7 +47,7 @@ class TestWakeWindowLifecycle:
             loop.close()
 
     def test_close_is_idempotent(self):
-        from tiny_gui.platform.windows import WindowsMessageLoop
+        from lyncui.platform.windows import WindowsMessageLoop
 
         loop = WindowsMessageLoop()
         loop.close()
@@ -57,8 +57,8 @@ class TestWakeWindowLifecycle:
         assert loop.is_closed is True
 
     def test_register_failure_logs_error(self, monkeypatch):
-        from tiny_gui.platform.windows import message_loop as loop_mod
-        from tiny_gui.platform.windows import window_manager as wm_mod
+        from lyncui.platform.windows import message_loop as loop_mod
+        from lyncui.platform.windows import window_manager as wm_mod
 
         errors = []
         monkeypatch.setattr(
@@ -76,7 +76,7 @@ class TestWakeWindowLifecycle:
 
 class TestStopSemantics:
     def test_stop_marks_loop_and_wakes(self, monkeypatch):
-        from tiny_gui.platform.windows import message_loop as loop_mod
+        from lyncui.platform.windows import message_loop as loop_mod
 
         loop = loop_mod.WindowsMessageLoop()
         posted = []
@@ -94,7 +94,7 @@ class TestStopSemantics:
             loop.close()
 
     def test_wake_is_noop_after_close(self):
-        from tiny_gui.platform.windows import WindowsMessageLoop
+        from lyncui.platform.windows import WindowsMessageLoop
 
         loop = WindowsMessageLoop()
         loop.close()

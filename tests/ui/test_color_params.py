@@ -12,13 +12,13 @@
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Container
-from tiny_gui.ui.enums import AlertType
-from tiny_gui.ui.feedback import Alert
-from tiny_gui.ui.form import Checkbox, CheckboxGroup, Radio, Rate, Slider, Switch
-from tiny_gui.ui.layouts import LinearGradient
+from lyncui.core import Color
+from lyncui.theme import theme_manager
+from lyncui.ui import Container
+from lyncui.ui.enums import AlertType
+from lyncui.ui.feedback import Alert
+from lyncui.ui.form import Checkbox, CheckboxGroup, Radio, Rate, Slider, Switch
+from lyncui.ui.layouts import LinearGradient
 
 # ==================== Alert 颜色参数 ====================
 
@@ -196,7 +196,7 @@ class TestContainerColor:
         assert grad.angle is None
 
     def test_multi_color_gradient_render_passes_all_colors(self, headless_runner):
-        from tiny_gui.ui import Window
+        from lyncui.ui import Window
 
         colors = [Color.from_hex("#FF0000"), Color.from_hex("#00FF00"), Color.from_hex("#0000FF")]
         win = Window(
@@ -217,8 +217,8 @@ class TestContainerColor:
         assert call["angle"] == 45.0
 
     def test_radial_gradient_render_passes_center_outer(self, headless_runner):
-        from tiny_gui.ui import Window
-        from tiny_gui.ui.layouts import RadialGradient
+        from lyncui.ui import Window
+        from lyncui.ui.layouts import RadialGradient
 
         center = Color.from_hex("#FFF8E1")
         outer = Color.from_hex("#FF9800")
@@ -357,7 +357,7 @@ class TestFeedbackComponentColorParams:
     """验证反馈组件接受 Color 对象作为颜色参数"""
 
     def test_spinner_default_color_uses_theme(self):
-        from tiny_gui.ui.feedback import Spin
+        from lyncui.ui.feedback import Spin
 
         s = Spin()
         # color 默认 None，effective_color 动态解析主题色（主题切换安全）
@@ -366,14 +366,14 @@ class TestFeedbackComponentColorParams:
         assert isinstance(s.effective_color, Color)
 
     def test_spinner_custom_color(self):
-        from tiny_gui.ui.feedback import Spin
+        from lyncui.ui.feedback import Spin
 
         c = Color.from_hex("#FF0000")
         s = Spin(color=c)
         assert s.color is c
 
     def test_spinner_color_setter_falls_back_to_theme(self):
-        from tiny_gui.ui.feedback import Spin
+        from lyncui.ui.feedback import Spin
 
         s = Spin(color=Color.from_hex("#FF0000"))
         s.color = None
@@ -381,7 +381,7 @@ class TestFeedbackComponentColorParams:
         assert s.effective_color == theme_manager.current_theme.primary
 
     def test_modal_default_mask_color(self):
-        from tiny_gui.ui.feedback import ModalMask
+        from lyncui.ui.feedback import ModalMask
 
         m = ModalMask(child=None)
         # antd 语义：默认遮罩 colorBgMask
@@ -390,14 +390,14 @@ class TestFeedbackComponentColorParams:
         assert isinstance(m.effective_mask_color, Color)
 
     def test_modal_custom_mask_color(self):
-        from tiny_gui.ui.feedback import ModalMask
+        from lyncui.ui.feedback import ModalMask
 
         c = Color.from_hex("#000000")
         m = ModalMask(child=None, mask_color=c)
         assert m.mask_color is c
 
     def test_tooltip_accepts_color_params(self):
-        from tiny_gui.ui.feedback import Tooltip
+        from lyncui.ui.feedback import Tooltip
 
         bg = Color.from_hex("#333333")
         text_c = Color.from_hex("#FFFFFF")
@@ -406,21 +406,21 @@ class TestFeedbackComponentColorParams:
         assert t.text_color is text_c
 
     def test_tooltip_default_colors_are_none(self):
-        from tiny_gui.ui.feedback import Tooltip
+        from lyncui.ui.feedback import Tooltip
 
         t = Tooltip(title="hello")
         assert t.bg_color is None
         assert t.text_color is None
 
     def test_fullscreen_accepts_background_color(self):
-        from tiny_gui.ui.feedback import Fullscreen
+        from lyncui.ui.feedback import Fullscreen
 
         c = Color.from_hex("#000000")
         f = Fullscreen(child=None, background_color=c)
         assert f.background_color is c
 
     def test_fullscreen_default_background_color_uses_theme(self):
-        from tiny_gui.ui.feedback import Fullscreen
+        from lyncui.ui.feedback import Fullscreen
 
         f = Fullscreen(child=None)
         # None 时回退到 theme_manager.current_theme.bg_layout
@@ -429,7 +429,7 @@ class TestFeedbackComponentColorParams:
         assert isinstance(f.effective_background_color, Color)
 
     def test_fullscreen_background_color_setter_falls_back(self):
-        from tiny_gui.ui.feedback import Fullscreen
+        from lyncui.ui.feedback import Fullscreen
 
         f = Fullscreen(child=None, background_color=Color.from_hex("#FF0000"))
         f.background_color = None

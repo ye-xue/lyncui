@@ -21,31 +21,31 @@ pytestmark = pytest.mark.skipif(
 
 class TestSignedWordDecoding:
     def test_low_word_negative_one(self):
-        from tiny_gui.platform.windows.coordinates import signed_low_word
+        from lyncui.platform.windows.coordinates import signed_low_word
 
         assert signed_low_word(0xFFFF) == -1
         assert signed_low_word(0xFFFFFFFF) == -1
 
     def test_high_word_negative_one(self):
-        from tiny_gui.platform.windows.coordinates import signed_high_word
+        from lyncui.platform.windows.coordinates import signed_high_word
 
         assert signed_high_word(0xFFFF0000) == -1
         assert signed_high_word(0xFFFFFFFF) == -1
 
     def test_positive_values_unchanged(self):
-        from tiny_gui.platform.windows.coordinates import signed_high_word, signed_low_word
+        from lyncui.platform.windows.coordinates import signed_high_word, signed_low_word
 
         assert signed_low_word(300) == 300
         assert signed_high_word(300 << 16) == 300
 
     def test_sign_boundary(self):
-        from tiny_gui.platform.windows.coordinates import signed_low_word
+        from lyncui.platform.windows.coordinates import signed_low_word
 
         assert signed_low_word(32767) == 32767
         assert signed_low_word(0x8000) == -32768
 
     def test_unsigned_helpers(self):
-        from tiny_gui.platform.windows.coordinates import unsigned_high_word, unsigned_low_word
+        from lyncui.platform.windows.coordinates import unsigned_high_word, unsigned_low_word
 
         assert unsigned_low_word(0xFFFFFFFF) == 0xFFFF
         assert unsigned_high_word(0xFFFFFFFF) == 0xFFFF
@@ -53,7 +53,7 @@ class TestSignedWordDecoding:
 
 class TestDecodePoint:
     def test_context_menu_keyboard_sentinel(self):
-        from tiny_gui.platform.windows.coordinates import decode_point, is_negative_one_point
+        from lyncui.platform.windows.coordinates import decode_point, is_negative_one_point
 
         point = decode_point(0xFFFFFFFF)
         assert point == (-1, -1)
@@ -62,67 +62,67 @@ class TestDecodePoint:
 
     def test_drag_outside_window_negative_client_coords(self):
         """拖拽出窗口左上角：客户区坐标 (-5, -12) 不能变成 65531"""
-        from tiny_gui.platform.windows.coordinates import decode_point
+        from lyncui.platform.windows.coordinates import decode_point
 
         lparam = ((-12 & 0xFFFF) << 16) | (-5 & 0xFFFF)
         assert decode_point(lparam) == (-5, -12)
 
     def test_multimonitor_negative_screen_coords(self):
         """多屏左侧显示器：屏幕坐标可为负（如 x=-1920）"""
-        from tiny_gui.platform.windows.coordinates import decode_point
+        from lyncui.platform.windows.coordinates import decode_point
 
         lparam = ((-1920 & 0xFFFF) << 16) | 300
         assert decode_point(lparam) == (300, -1920)
 
     def test_negative_lparam_as_python_int(self):
         """ctypes 以有符号 int 传入 lparam 时行为一致"""
-        from tiny_gui.platform.windows.coordinates import decode_point
+        from lyncui.platform.windows.coordinates import decode_point
 
         assert decode_point(-1) == (-1, -1)
 
 
 class TestDecodeSize:
     def test_decode_size(self):
-        from tiny_gui.platform.windows.coordinates import decode_size
+        from lyncui.platform.windows.coordinates import decode_size
 
         assert decode_size((400 << 16) | 800) == (800, 400)
 
     def test_large_size_unsigned(self):
-        from tiny_gui.platform.windows.coordinates import decode_size
+        from lyncui.platform.windows.coordinates import decode_size
 
         assert decode_size((60000 << 16) | 50000) == (50000, 60000)
 
 
 class TestWheelDelta:
     def test_positive_delta(self):
-        from tiny_gui.platform.windows.coordinates import wheel_delta
+        from lyncui.platform.windows.coordinates import wheel_delta
 
         assert wheel_delta(120 << 16) == 120
 
     def test_negative_delta(self):
-        from tiny_gui.platform.windows.coordinates import wheel_delta
+        from lyncui.platform.windows.coordinates import wheel_delta
 
         assert wheel_delta((-120 & 0xFFFF) << 16) == -120
 
     def test_negative_wparam_python_int(self):
-        from tiny_gui.platform.windows.coordinates import wheel_delta
+        from lyncui.platform.windows.coordinates import wheel_delta
 
         assert wheel_delta(-120 << 16) == -120
 
 
 class TestPhysicalToLogical:
     def test_negative_physical_not_wrapped(self):
-        from tiny_gui.platform.windows.coordinates import physical_to_logical
+        from lyncui.platform.windows.coordinates import physical_to_logical
 
         assert physical_to_logical(-5, -12, 1.0) == (-5, -12)
 
     def test_scale_conversion(self):
-        from tiny_gui.platform.windows.coordinates import physical_to_logical
+        from lyncui.platform.windows.coordinates import physical_to_logical
 
         assert physical_to_logical(300, 150, 1.5) == (200, 100)
 
     def test_zero_scale_falls_back_to_identity(self):
-        from tiny_gui.platform.windows.coordinates import physical_to_logical
+        from lyncui.platform.windows.coordinates import physical_to_logical
 
         assert physical_to_logical(10, 20, 0) == (10, 20)
 
@@ -131,7 +131,7 @@ class TestWindowCoordinateHelpers:
     """WindowsWindow 实例级坐标换算（不创建真实窗口）"""
 
     def _make_window(self, monkeypatch, dpi_scale=1.0, scale_factor=1.0):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         win = object.__new__(win_mod.WindowsWindow)
         win._hwnd = 123
@@ -166,13 +166,13 @@ class TestWindowCoordinateHelpers:
         assert y == round(-1320 / 1.5)  # -1920 + 600
 
     def test_context_menu_sentinel_detected_via_decode(self):
-        from tiny_gui.platform.windows.coordinates import decode_point, is_negative_one_point
+        from lyncui.platform.windows.coordinates import decode_point, is_negative_one_point
 
         assert is_negative_one_point(decode_point(0xFFFFFFFF)) is True
 
     @staticmethod
     def _dispatch_fake(monkeypatch, msg, event):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         win = object.__new__(win_mod.WindowsWindow)
         win._hwnd = 123
@@ -190,7 +190,7 @@ class TestWindowCoordinateHelpers:
 
     def test_mouse_rbutton_up_synthesizes_context_menu(self, monkeypatch):
         """WM_RBUTTONUP 被消费后不再走 DefWindowProc，需补发 CONTEXT_MENU。"""
-        from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
+        from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
 
         mouse_event = MouseInputEvent(EventType.MOUSE_UP, MouseEvent(x=30, y=40, button="right"))
         dispatched = self._dispatch_fake(monkeypatch, 0x0205, mouse_event)
@@ -201,7 +201,7 @@ class TestWindowCoordinateHelpers:
         assert context.mouse.button == "right"
 
     def test_other_mouse_up_does_not_synthesize_context_menu(self, monkeypatch):
-        from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
+        from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
 
         mouse_event = MouseInputEvent(EventType.MOUSE_UP, MouseEvent(x=30, y=40, button="left"))
         dispatched = self._dispatch_fake(monkeypatch, 0x0202, mouse_event)
@@ -217,7 +217,7 @@ class TestWindowGeometryScale:
     """
 
     def _make_window(self, monkeypatch, dpi_scale=1.0, scale_factor=1.0):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         win = object.__new__(win_mod.WindowsWindow)
         win._hwnd = 123
@@ -275,7 +275,7 @@ class TestWindowGeometryScale:
         assert captured["bounds"] == (20, 40, 600, 300)  # 位置与尺寸同用总缩放
 
     def test_get_client_rect_divides_by_total_scale(self, monkeypatch):
-        from tiny_gui.core import Rect
+        from lyncui.core import Rect
 
         win, win_mod = self._make_window(monkeypatch, dpi_scale=2.0, scale_factor=1.5)
 
@@ -312,7 +312,7 @@ class TestWindowClientSizeSemantics:
     """窗口尺寸按客户区语义换算：物理外框 = 客户区物理 + 非客户区装饰。"""
 
     def _make_window(self, monkeypatch, *, dpi_scale=1.0, scale_factor=1.0, frameless=False):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         win = object.__new__(win_mod.WindowsWindow)
         win._hwnd = 123

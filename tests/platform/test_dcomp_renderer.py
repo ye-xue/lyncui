@@ -6,7 +6,7 @@
   cleanup/shutdown 不抛异常
 - ``BeginDraw`` updateOffset → RT 变换映射（部分/整表面更新；回归：忽略偏移
   导致更新区内容消失）
-- 真实窗口 opt-in 冒烟（``TINY_GUI_REAL_WINDOW_TESTS=1``）：分层归因、层同步、
+- 真实窗口 opt-in 冒烟（``LYNCUI_REAL_WINDOW_TESTS=1``）：分层归因、层同步、
   脏层独立重绘、浮层移除与清理（CI/服务会话默认跳过）
 """
 
@@ -17,12 +17,12 @@ import pytest
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="DirectComposition 后端仅在 win32")
 
-_REAL_WINDOW_TESTS = os.environ.get("TINY_GUI_REAL_WINDOW_TESTS") == "1"
+_REAL_WINDOW_TESTS = os.environ.get("LYNCUI_REAL_WINDOW_TESTS") == "1"
 
 
 def _dcomp_available() -> bool:
     try:
-        from tiny_gui.platform.windows.dcomp_renderer import is_dcomp_available
+        from lyncui.platform.windows.dcomp_renderer import is_dcomp_available
 
         return bool(is_dcomp_available())
     except Exception:
@@ -36,7 +36,7 @@ DCOMP_AVAILABLE = _dcomp_available()
 def dcomp_renderer():
     if not DCOMP_AVAILABLE:
         pytest.skip("DirectComposition 不可用（需要 Windows 8.1+ 与 dcomp.dll）")
-    from tiny_gui.platform.windows.dcomp_renderer import DCompRenderer
+    from lyncui.platform.windows.dcomp_renderer import DCompRenderer
 
     try:
         renderer = DCompRenderer()
@@ -48,13 +48,13 @@ def dcomp_renderer():
 
 class TestDCompAvailability:
     def test_is_dcomp_available_returns_bool(self):
-        from tiny_gui.platform.windows.dcomp_renderer import is_dcomp_available
+        from lyncui.platform.windows.dcomp_renderer import is_dcomp_available
 
         assert isinstance(is_dcomp_available(), bool)
 
     def test_win81_requirement_flag(self):
         # _WIN81_PLUS 为版本判定基准；可用性判定必须包含该条件
-        from tiny_gui.platform.windows.dcomp_renderer import is_dcomp_available
+        from lyncui.platform.windows.dcomp_renderer import is_dcomp_available
 
         if sys.getwindowsversion()[:2] < (6, 3):
             assert is_dcomp_available() is False
@@ -62,7 +62,7 @@ class TestDCompAvailability:
 
 class TestDCompRendererProtocol:
     def test_supports_layers_and_interface(self, dcomp_renderer):
-        from tiny_gui.platform.rendering import IRenderer
+        from lyncui.platform.rendering import IRenderer
 
         assert dcomp_renderer.supports_layers is True
         assert isinstance(dcomp_renderer, IRenderer)
@@ -70,8 +70,8 @@ class TestDCompRendererProtocol:
 
     def test_invalid_hwnd_operations_are_safe(self, dcomp_renderer):
         """无有效窗口句柄时全部操作安全降级（不抛异常、返回空操作上下文）"""
-        from tiny_gui.core import Rect
-        from tiny_gui.platform.rendering import BASE_LAYER
+        from lyncui.core import Rect
+        from lyncui.platform.rendering import BASE_LAYER
 
         dcomp_renderer.mark_layer_dirty(0, BASE_LAYER)
         dcomp_renderer.mark_layer_dirty(0, BASE_LAYER, Rect(0, 0, 10, 10))
@@ -86,7 +86,7 @@ class TestDCompRendererProtocol:
 
     def test_damage_rect_conversion(self, dcomp_renderer):
         """逻辑脏区 → 表面 updateRect：保守外扩、钳制、整组退化"""
-        from tiny_gui.core import Rect
+        from lyncui.core import Rect
 
         update = dcomp_renderer._to_surface_update_rect(Rect(10, 10, 50, 40), 2.0, 934, 569)
         assert update is not None
@@ -119,7 +119,7 @@ class TestUpdateOffsetHandling:
 
     @staticmethod
     def _capture(monkeypatch):
-        from tiny_gui.platform.windows import dcomp_renderer as dcm
+        from lyncui.platform.windows import dcomp_renderer as dcm
 
         calls = []
         monkeypatch.setattr(dcm, "d2d_rt_set_transform", lambda rt, m: calls.append((rt, m)))
@@ -168,8 +168,8 @@ class TestPartialUpdateClipsDraw:
     def test_clip_rect_matches_physical_update_rect(self, monkeypatch):
         from ctypes import wintypes
 
-        from tiny_gui.platform.windows.d2d_context import D2DGraphicsContext
-        from tiny_gui.platform.windows.dcomp_renderer_impl import DCompRenderer
+        from lyncui.platform.windows.d2d_context import D2DGraphicsContext
+        from lyncui.platform.windows.dcomp_renderer_impl import DCompRenderer
 
         clips = []
         ctx = object.__new__(D2DGraphicsContext)
@@ -190,7 +190,7 @@ class TestPartialUpdateClipsDraw:
 
     def test_end_paint_layer_restores_clip_before_dispose(self, dcomp_renderer):
         """局部更新裁剪必须与 dispose 配对（裁剪栈成对，不泄漏到下一帧）。"""
-        from tiny_gui.platform.windows.d2d_context import D2DGraphicsContext
+        from lyncui.platform.windows.d2d_context import D2DGraphicsContext
 
         order = []
         ctx = object.__new__(D2DGraphicsContext)
@@ -205,15 +205,15 @@ class TestPartialUpdateClipsDraw:
 
 @pytest.mark.skipif(
     not _REAL_WINDOW_TESTS,
-    reason="真实窗口测试需交互式桌面：设置 TINY_GUI_REAL_WINDOW_TESTS=1 启用",
+    reason="真实窗口测试需交互式桌面：设置 LYNCUI_REAL_WINDOW_TESTS=1 启用",
 )
 class TestDCompRealWindow:
     """opt-in 冒烟：真实（隐藏）窗口驱动完整分层绘制链路"""
 
     def _build(self, dcomp_renderer):
-        from tiny_gui.core import Color
-        from tiny_gui.platform.windows import WindowsWindow
-        from tiny_gui.ui import Container, Text, Window
+        from lyncui.core import Color
+        from lyncui.platform.windows import WindowsWindow
+        from lyncui.ui import Container, Text, Window
 
         base = Container(width=320, height=240, color=Color(0, 128, 255), child=Text("BASE"))
         win = Window(title="dcomp-test", width=320, height=240, child=base, renderer=dcomp_renderer)
@@ -232,9 +232,9 @@ class TestDCompRealWindow:
         import ctypes
         from ctypes import byref, c_void_p, wintypes
 
-        from tiny_gui.core import Color
-        from tiny_gui.platform.windows import dcomp_renderer as dcm
-        from tiny_gui.ui import Container
+        from lyncui.core import Color
+        from lyncui.platform.windows import dcomp_renderer as dcm
+        from lyncui.ui import Container
 
         device_ptr = (
             ctypes.cast(dcomp_renderer._device_bundle.dcomp_device, c_void_p).value
@@ -283,9 +283,9 @@ class TestDCompRealWindow:
                 win.close()
 
     def test_layered_frames_attribution_and_cleanup(self, dcomp_renderer):
-        from tiny_gui.core import Color
-        from tiny_gui.platform.rendering import BASE_LAYER
-        from tiny_gui.ui import Container
+        from lyncui.core import Color
+        from lyncui.platform.rendering import BASE_LAYER
+        from lyncui.ui import Container
 
         win, _pw = self._build(dcomp_renderer)
         try:

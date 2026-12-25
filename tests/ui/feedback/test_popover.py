@@ -1,4 +1,4 @@
-from tiny_gui.ui import BoxConstraints, Button, Popover
+from lyncui.ui import BoxConstraints, Button, Popover
 
 
 class TestPopover:

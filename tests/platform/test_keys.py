@@ -1,6 +1,6 @@
 """可移植键（Key / HotkeyModifiers）与全局快捷键注册契约测试。"""
 
-from tiny_gui.platform import HotkeyModifiers, HotkeySpec, Key
+from lyncui.platform import HotkeyModifiers, HotkeySpec, Key
 
 
 class TestKeyEnum:
@@ -47,7 +47,7 @@ class TestHotkeySpec:
 
 class TestHeadlessHotkeyRegistration:
     def test_register_with_portable_key(self):
-        from tiny_gui.platform.headless import HeadlessHotkeys
+        from lyncui.platform.headless import HeadlessHotkeys
 
         hotkeys = HeadlessHotkeys()
         triggered = []
@@ -64,14 +64,14 @@ class TestHeadlessHotkeyRegistration:
         assert hotkeys._hotkeys[1].key == Key.F9
 
     def test_register_accepts_int_key(self):
-        from tiny_gui.platform.headless import HeadlessHotkeys
+        from lyncui.platform.headless import HeadlessHotkeys
 
         hotkeys = HeadlessHotkeys()
         assert hotkeys.register(2, 0, 0x78, lambda: None) is True
         assert hotkeys._hotkeys[2].vk == 0x78
 
     def test_unregister_unknown_id(self):
-        from tiny_gui.platform.headless import HeadlessHotkeys
+        from lyncui.platform.headless import HeadlessHotkeys
 
         hotkeys = HeadlessHotkeys()
         assert hotkeys.unregister(999) is False

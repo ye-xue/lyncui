@@ -2,8 +2,8 @@
 
 import pytest
 
-from tiny_gui.core import Color, Font, Rect
-from tiny_gui.platform.rendering import IGraphicsContext, ImageDrawResult, Path
+from lyncui.core import Color, Font, Rect
+from lyncui.platform.rendering import IGraphicsContext, ImageDrawResult, Path
 
 
 class TestContextContract:
@@ -61,14 +61,14 @@ class TestContextContract:
         """每个后端只接受自家 create_path 产出的 Path，异构 Path 必须显式报错。"""
         import sys
 
-        from tiny_gui.platform.headless import HeadlessPath
+        from lyncui.platform.headless import HeadlessPath
 
         if type(context).__name__ == "D2DGraphicsContext":
             foreign = HeadlessPath()
         else:
             if sys.platform != "win32":
                 pytest.skip("需要另一后端（Windows D2D）的 Path 作为异构样本")
-            from tiny_gui.platform.windows import d2d_renderer as d2d
+            from lyncui.platform.windows import d2d_renderer as d2d
 
             if not d2d.initialize_direct2d():
                 pytest.skip("Direct2D 不可用")

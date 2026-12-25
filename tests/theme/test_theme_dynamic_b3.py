@@ -12,9 +12,9 @@
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Console,
@@ -35,15 +35,15 @@ from tiny_gui.ui import (
     Upload,
     Window,
 )
-from tiny_gui.ui._metrics import loading_metrics, scrollbar_metrics, tag_metrics, upload_metrics
-from tiny_gui.ui._semantic_colors import resolve_type_color
-from tiny_gui.ui.effects.shadow import Shadow
-from tiny_gui.ui.enums import MessageType, NotificationType
-from tiny_gui.ui.feedback._items import MessageItem
-from tiny_gui.ui.feedback.message import Message
-from tiny_gui.ui.feedback.notification import NotificationItem
-from tiny_gui.ui.media_query import MediaQueryData
-from tiny_gui.ui.services.loading import _LoadingView
+from lyncui.ui._metrics import loading_metrics, scrollbar_metrics, tag_metrics, upload_metrics
+from lyncui.ui._semantic_colors import resolve_type_color
+from lyncui.ui.effects.shadow import Shadow
+from lyncui.ui.enums import MessageType, NotificationType
+from lyncui.ui.feedback._items import MessageItem
+from lyncui.ui.feedback.message import Message
+from lyncui.ui.feedback.notification import NotificationItem
+from lyncui.ui.media_query import MediaQueryData
+from lyncui.ui.services.loading import _LoadingView
 
 
 @pytest.fixture

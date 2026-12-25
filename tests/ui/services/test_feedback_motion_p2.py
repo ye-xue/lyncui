@@ -11,8 +11,8 @@
 
 import pytest
 
-from tiny_gui.ui import Window
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.ui import Window
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 
 @pytest.fixture(autouse=True)

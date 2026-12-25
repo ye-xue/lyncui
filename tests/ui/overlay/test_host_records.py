@@ -10,7 +10,7 @@ visual_layers`` 已下沉为下划线内部查询，白盒测试直接使用内�
 
 import pytest
 
-from tiny_gui.ui import Container, Text, Window
+from lyncui.ui import Container, Text, Window
 
 
 def _make_window(headless_runner):

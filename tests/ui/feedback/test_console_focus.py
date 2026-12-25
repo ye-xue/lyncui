@@ -7,12 +7,12 @@
 - 鼠标按下请求焦点（选中文本路径），焦点环随焦点态出现。
 """
 
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import theme_manager
+from lyncui.ui import Window
+from lyncui.ui._focus_ring import FOCUS_RING_SPREAD
+from lyncui.ui.feedback.console import Console
 from tests.ui._focus_ring_helpers import ring_calls
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Window
-from tiny_gui.ui._focus_ring import FOCUS_RING_SPREAD
-from tiny_gui.ui.feedback.console import Console
 
 
 def _mount(width=420, height=240):

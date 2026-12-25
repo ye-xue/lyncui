@@ -1,7 +1,7 @@
 """测试完整的生命周期管理和响应式清理"""
 
-from tiny_gui import create_signal
-from tiny_gui.ui import Text
+from lyncui import create_signal
+from lyncui.ui import Text
 
 
 class _TestComponent(Text):

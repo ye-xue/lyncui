@@ -1,9 +1,9 @@
 """导入方向契约（A8）：``ui/overlay`` 不得反向依赖 ``ui/feedback``。
 
-``tiny_gui.ui`` 的包 ``__init__`` 会 eager 导入全部组件（含 feedback），
+``lyncui.ui`` 的包 ``__init__`` 会 eager 导入全部组件（含 feedback），
 因此进程内无法用 ``sys.modules`` 证明 overlay 不触发 feedback。这里对
 ``ui/overlay`` 包内每个模块做静态 AST 检查：任何（相对/绝对）导入解析后
-都不得指向 ``tiny_gui.ui.feedback``。
+都不得指向 ``lyncui.ui.feedback``。
 """
 
 import ast
@@ -11,12 +11,12 @@ from pathlib import Path
 
 import pytest
 
-import tiny_gui.ui
-from tiny_gui.ui.overlay.component import OverlayComponent
+import lyncui.ui
+from lyncui.ui.overlay.component import OverlayComponent
 
-PACKAGE = "tiny_gui.ui.overlay"
+PACKAGE = "lyncui.ui.overlay"
 PACKAGE_PARTS = PACKAGE.split(".")
-OVERLAY_DIR = Path(tiny_gui.ui.__file__).resolve().parent / "overlay"
+OVERLAY_DIR = Path(lyncui.ui.__file__).resolve().parent / "overlay"
 
 
 def _resolve_imports(path: Path):
@@ -41,7 +41,7 @@ def test_overlay_package_does_not_import_feedback():
         bad = [
             module
             for module in _resolve_imports(path)
-            if module == "tiny_gui.ui.feedback" or module.startswith("tiny_gui.ui.feedback.")
+            if module == "lyncui.ui.feedback" or module.startswith("lyncui.ui.feedback.")
         ]
         if bad:
             offenders[path.name] = bad
@@ -49,10 +49,10 @@ def test_overlay_package_does_not_import_feedback():
 
 
 def test_overlay_component_public_paths_share_class():
-    assert tiny_gui.ui.OverlayComponent is OverlayComponent
-    assert tiny_gui.ui.overlay.OverlayComponent is OverlayComponent
+    assert lyncui.ui.OverlayComponent is OverlayComponent
+    assert lyncui.ui.overlay.OverlayComponent is OverlayComponent
 
 
 def test_legacy_overlay_base_import_fails():
     with pytest.raises(ImportError):
-        import tiny_gui.ui.feedback._overlay_base  # noqa: F401
+        import lyncui.ui.feedback._overlay_base  # noqa: F401

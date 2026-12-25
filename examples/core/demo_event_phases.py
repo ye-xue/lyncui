@@ -10,7 +10,7 @@
 日志由外层捕获处理器在每次点击目标时重置；点击页面其它按钮不会重置。
 """
 
-from tiny_gui import (
+from lyncui import (
     Button,
     Column,
     Container,
@@ -21,8 +21,8 @@ from tiny_gui import (
     create_memo,
     create_signal,
 )
-from tiny_gui.core.events import EventType
-from tiny_gui.theme import theme_manager
+from lyncui.core.events import EventType
+from lyncui.theme import theme_manager
 
 
 def create_demo_window():

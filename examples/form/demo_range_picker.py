@@ -7,8 +7,8 @@ RangePicker 日期区间选择演示
 
 from datetime import date, timedelta
 
-from tiny_gui import create_signal
-from tiny_gui.ui import Button, Column, Form, FormItem, ListView, RangePicker, SizedBox, Text, Window
+from lyncui import create_signal
+from lyncui.ui import Button, Column, Form, FormItem, ListView, RangePicker, SizedBox, Text, Window
 
 
 def create_demo_window():

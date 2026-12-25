@@ -211,7 +211,7 @@ TOKEN_META: dict[str, dict[str, TokenMeta]] = {...}
 | 3.5 | 视觉回归 | 真实后端截图；light/dark/compact |
 | 3.6 | 质量门禁 | ruff 0 / mypy 0 / pytest 全绿 |
 
-> **3.5 说明**：`--windows-gui` / `TINY_GUI_REAL_WINDOW_TESTS=1` 真实后端截图
+> **3.5 说明**：`--windows-gui` / `LYNCUI_REAL_WINDOW_TESTS=1` 真实后端截图
 > 依赖 Windows 图形会话，本批只完成 headless 视觉矩阵（组件 × 主题 × size ×
 > 状态，见 Phase 3 测试）；真实后端截图与人工验收按
 > [MANUAL_VERIFICATION_WINDOWS.md](MANUAL_VERIFICATION_WINDOWS.md) 清单执行，

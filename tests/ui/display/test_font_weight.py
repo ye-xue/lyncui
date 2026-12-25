@@ -15,8 +15,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     Avatar,
     Badge,
     BoxConstraints,
@@ -29,7 +29,7 @@ from tiny_gui.ui import (
     Tabs,
     Text,
 )
-from tiny_gui.ui.attributes import ReactiveAttr
+from lyncui.ui.attributes import ReactiveAttr
 
 #: 组件内部强调允许的字重集合（用户显式 bold 的 700 不在此列）
 _INTERNAL_WEIGHTS = {400, 500, 600}

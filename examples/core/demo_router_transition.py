@@ -4,8 +4,8 @@
 可切换过渡、前进 / 返回、设置页（关闭动画），也可在运行中切换减少动态档位。
 """
 
-from tiny_gui.core import Router
-from tiny_gui.ui import (
+from lyncui.core import Router
+from lyncui.ui import (
     Button,
     Card,
     Column,
@@ -16,7 +16,7 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.motion import set_motion_tier
+from lyncui.ui.motion import set_motion_tier
 
 
 def create_demo_window() -> Window:

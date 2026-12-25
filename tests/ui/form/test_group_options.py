@@ -1,8 +1,8 @@
 """CheckboxGroup / RadioGroup options 与 Radio.Button 测试。"""
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import CheckboxGroup, Radio, RadioButton, RadioGroup, Window
-from tiny_gui.ui.enums import RadioButtonStyle, RadioOptionType
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import CheckboxGroup, Radio, RadioButton, RadioGroup, Window
+from lyncui.ui.enums import RadioButtonStyle, RadioOptionType
 
 
 def _mount(root, width=520, height=260):

@@ -5,8 +5,8 @@
 共享同一对象，不存在第二套映射。
 """
 
-from tiny_gui.ui.overlay import LAYER_BARRIER_DEFAULTS, _defaults, host
-from tiny_gui.ui.overlay._records import _OverlayRecord
+from lyncui.ui.overlay import LAYER_BARRIER_DEFAULTS, _defaults, host
+from lyncui.ui.overlay._records import _OverlayRecord
 
 
 def test_host_and_public_export_share_defaults_object():

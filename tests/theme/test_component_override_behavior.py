@@ -11,9 +11,9 @@ from typing import Any, Dict, List, Optional
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     Badge,
     BoxConstraints,
     Button,
@@ -27,8 +27,8 @@ from tiny_gui.ui import (
     Tag,
     Timeline,
 )
-from tiny_gui.ui._component_tokens import button_colors
-from tiny_gui.ui.display.timeline import TimelineItem
+from lyncui.ui._component_tokens import button_colors
+from lyncui.ui.display.timeline import TimelineItem
 
 from ..ui.display._spy_context import SpyContext
 
@@ -318,7 +318,7 @@ def switch_theme():
 
 @pytest.fixture(autouse=True)
 def _reset_motion():
-    from tiny_gui.ui.motion import reset_motion_state
+    from lyncui.ui.motion import reset_motion_state
 
     reset_motion_state()
     yield
@@ -491,8 +491,8 @@ def test_button_link_transparent_hover_is_explicit_and_text_ignores_it(switch_th
 
 
 def test_button_icon_factories_compact_inherited_loading_and_explicit_priority(switch_theme):
-    from tiny_gui.ui.display.icons import Search
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui.display.icons import Search
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     normal = switch_theme({})
@@ -748,7 +748,7 @@ def test_badge_override_sizes_are_independent_and_refresh(switch_theme):
 
 def test_button_only_icon_metadata_and_no_text_boundaries(switch_theme):
     theme = switch_theme({"Button": {"only_icon_size": 0}})
-    from tiny_gui.ui import Icon
+    from lyncui.ui import Icon
 
     icon = Icon(text="I")
     button = Button(text="", icon=icon)
@@ -827,12 +827,12 @@ def test_input_every_static_color_override_none_valid_and_invalid(switch_theme):
     """No input color key is exempt from the schema contract or derived reset."""
     from dataclasses import fields
 
-    from tiny_gui.ui._component_overrides import validate_component_overrides
-    from tiny_gui.ui._component_tokens import COLOR_SCHEMAS, InputColors
+    from lyncui.ui._component_overrides import validate_component_overrides
+    from lyncui.ui._component_tokens import COLOR_SCHEMAS, InputColors
 
     assert {f.name for f in fields(InputColors)} == set(COLOR_SCHEMAS["Input"])
     assert len(COLOR_SCHEMAS["Input"]) == 24
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     for index, field in enumerate(fields(InputColors)):
@@ -910,7 +910,7 @@ def test_input_every_static_color_override_none_valid_and_invalid(switch_theme):
 
 
 def test_badge_count_font_weight_and_count_vs_status_color_routing(switch_theme):
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     t = switch_theme({"Badge": {"font_weight": 700, "bg": "#123456", "text": "#234567", "ring": "#345678"}})
@@ -934,7 +934,7 @@ def test_badge_count_font_weight_and_count_vs_status_color_routing(switch_theme)
 
 
 def test_switch_track_and_thumb_overrides_reach_draw_and_theme_switch(switch_theme):
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     first = switch_theme({"Switch": {"thumb": "#123456", "track_checked": "#234567"}})
@@ -974,7 +974,7 @@ def test_timeline_tail_and_dot_colors_and_dot_offset_draw(switch_theme):
 
 
 def test_button_non_solid_and_disabled_text_semantics(switch_theme):
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     t = switch_theme({"Button": {"solid_text_color": "#A1B2C3", "primary_solid_text_color": "#B1C2D3"}})
@@ -1033,7 +1033,7 @@ def test_descriptions_colors_refresh_on_theme_switch_and_explicit_styles_survive
 
 
 def test_breadcrumb_all_covered_tokens_draw_and_switch_theme(switch_theme):
-    from tiny_gui.ui import Breadcrumb, BreadcrumbItem
+    from lyncui.ui import Breadcrumb, BreadcrumbItem
 
     first = switch_theme({"Breadcrumb": {
         "link": "#112233", "link_hover": "#223344", "last": "#334455",
@@ -1067,7 +1067,7 @@ def test_breadcrumb_all_covered_tokens_draw_and_switch_theme(switch_theme):
 
 
 def test_badge_status_geometry_and_text_weight_override(switch_theme):
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     switch_theme({"Badge": {"status_size": 32, "font_size": 19, "font_weight": 700}})
@@ -1096,7 +1096,7 @@ def test_input_padding_inline_moves_text_and_font_size_changes_draw(switch_theme
 
 
 def test_button_state_palette_overrides_reach_draw_and_theme_switch(switch_theme):
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     t = switch_theme({"Button": {
@@ -1145,7 +1145,7 @@ def test_rate_star_and_void_colors_theme_switch(switch_theme):
 
 
 def test_input_number_handle_font_size_geometry_and_styles(switch_theme):
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     t = switch_theme({"InputNumber": {"handle_font_size": 14, "handle_bg": "#123456", "handle_border_color": "#234567"}})
@@ -1163,7 +1163,7 @@ def test_input_number_handle_font_size_geometry_and_styles(switch_theme):
 
 
 def test_segmented_tokens_geometry_and_draw_arg(switch_theme):
-    from tiny_gui.ui import Segmented
+    from lyncui.ui import Segmented
 
     t = switch_theme({"Segmented": {
         "track_bg": "#101010", "padding": 5, "height": 38,
@@ -1178,7 +1178,7 @@ def test_segmented_tokens_geometry_and_draw_arg(switch_theme):
 
 
 def test_spin_geometry_and_color_tokens_reach_draw(switch_theme):
-    from tiny_gui.ui import Spin
+    from lyncui.ui import Spin
 
     t = switch_theme({"Spin": {"size": 28, "dot_size": 30, "content_height": 57, "color": "#123456"}})
     sp = Spin()
@@ -1203,7 +1203,7 @@ def test_switch_track_geometry_overrides_draw_box(switch_theme):
 
 
 def test_tooltip_max_width_changes_measured_and_drawn_bounds(switch_theme):
-    from tiny_gui.ui import Text, Tooltip
+    from lyncui.ui import Text, Tooltip
 
     narrow = switch_theme({"Tooltip": {"max_width": 180, "font_size": 14, "padding_h": 8, "padding_v": 6}})
     tip = Tooltip(title="long tooltip title with enough words to wrap over multiple lines", child=Text("T"))
@@ -1221,7 +1221,7 @@ def test_tooltip_max_width_changes_measured_and_drawn_bounds(switch_theme):
 
 
 def test_input_hover_and_border_priority_draw_theme_switch(switch_theme):
-    from tiny_gui.ui import Input
+    from lyncui.ui import Input
 
     first = switch_theme({"Input": {"border": "#111111", "border_hover": "#222222", "border_focus": "#333333", "hover_bg": "#444444", "active_bg": "#555555"}})
     inp = Input(value="x")
@@ -1238,8 +1238,8 @@ def test_input_hover_and_border_priority_draw_theme_switch(switch_theme):
 
 
 def test_alert_avatar_card_tokens_draw(switch_theme):
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
-    from tiny_gui.ui import Alert, Avatar, Card, Text
+    from lyncui.platform.headless import HeadlessGraphicsContext
+    from lyncui.ui import Alert, Avatar, Card, Text
 
     t = switch_theme({
         "Alert": {"border_radius": 14, "icon_size_with_desc": 23},
@@ -1256,7 +1256,7 @@ def test_alert_avatar_card_tokens_draw(switch_theme):
     assert paths and paths[0]["fill"] == t.primary
     # icon_size_with_desc reaches the icon factory and the rendered path; check the observable
     # vector glyph bounding box rather than an internal attribute name.
-    from tiny_gui.ui._metrics import alert_metrics
+    from lyncui.ui._metrics import alert_metrics
     assert alert_metrics()["icon_size_with_desc"] == 23
     assert paths and paths[0]["path"] is not None
     avatar = Avatar(text="A")
@@ -1281,7 +1281,7 @@ def test_alert_avatar_card_tokens_draw(switch_theme):
 
 
 def test_badge_core_tokens_draw(switch_theme):
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     switch_theme({"Badge": {"dot_size": 13, "font_size": 18, "font_weight": 700, "status_size": 27}})
@@ -1304,8 +1304,8 @@ def test_badge_core_tokens_draw(switch_theme):
 
 
 def test_cascader_datepicker_tokens_behavior(switch_theme):
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
-    from tiny_gui.ui import Cascader, DatePicker
+    from lyncui.platform.headless import HeadlessGraphicsContext
+    from lyncui.ui import Cascader, DatePicker
 
     t = switch_theme({
         "Cascader": {"option_selected_bg": "#112233", "option_selected_color": "#223344"},
@@ -1319,7 +1319,7 @@ def test_cascader_datepicker_tokens_behavior(switch_theme):
     assert isinstance(t.components["Cascader"]["option_selected_bg"], str)
     picker = DatePicker(value="2026-01-01")
     picker.layout(BoxConstraints.loose(400, 100))
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
+    from lyncui.platform.headless import HeadlessGraphicsContext
     ctx = HeadlessGraphicsContext()
     picker.render(ctx)
     text = next(c for c in ctx.calls if c["method"] == "draw_text" and c.get("text") in ("2026-01-01",))
@@ -1328,9 +1328,9 @@ def test_cascader_datepicker_tokens_behavior(switch_theme):
 
 
 def test_collapse_tokens_draw(switch_theme):
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
-    from tiny_gui.ui import Collapse, CollapseItem, Text
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.platform.headless import HeadlessGraphicsContext
+    from lyncui.ui import Collapse, CollapseItem, Text
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     t = switch_theme({"Collapse": {"header_bg": "#112233", "content_padding": 17, "content_bg": "#223344"}})
@@ -1348,7 +1348,7 @@ def test_collapse_tokens_draw(switch_theme):
 
 
 def test_descriptions_core_tokens_draw(switch_theme):
-    from tiny_gui.ui import Descriptions, DescriptionsItem
+    from lyncui.ui import Descriptions, DescriptionsItem
 
     t = switch_theme({"Descriptions": {
         "label_bg": "#112233", "label_color": "#223344", "title_color": "#334455",
@@ -1363,7 +1363,7 @@ def test_descriptions_core_tokens_draw(switch_theme):
 
 
 def test_drawer_footer_geometry_tokens(switch_theme):
-    from tiny_gui.ui import Drawer, Text
+    from lyncui.ui import Drawer, Text
 
     switch_theme({"Drawer": {"footer_padding_v": 13, "footer_padding_h": 29}})
     footer = Text("Footer")
@@ -1376,8 +1376,8 @@ def test_drawer_footer_geometry_tokens(switch_theme):
 
 
 def test_form_label_tokens_draw(switch_theme):
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
-    from tiny_gui.ui import Form, FormItem, Input
+    from lyncui.platform.headless import HeadlessGraphicsContext
+    from lyncui.ui import Form, FormItem, Input
 
     t = switch_theme({"FormItem": {
         "required_mark_color": "#112233", "label_color": "#223344", "label_font_size": 18, "label_height": 36,
@@ -1395,9 +1395,9 @@ def test_form_label_tokens_draw(switch_theme):
 
 
 def test_image_preview_action_colors(switch_theme):
-    from tiny_gui.ui import Image
-    from tiny_gui.ui.display.image import _PreviewActionButton
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui import Image
+    from lyncui.ui.display.image import _PreviewActionButton
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     t = switch_theme({"PreviewGroup": {"preview_operation_hover_color": "#112233", "preview_operation_color_disabled": "#223344"}})
@@ -1405,7 +1405,7 @@ def test_image_preview_action_colors(switch_theme):
     preview = Image(preview=True)
     preview.layout(BoxConstraints.loose(400, 300))
     assert preview.preview is True
-    from tiny_gui.ui.display.image import _ImagePreviewPanel
+    from lyncui.ui.display.image import _ImagePreviewPanel
 
     assert _ImagePreviewPanel is not None
     action = _PreviewActionButton(Icon(text=">"), disabled=False, on_click=lambda: None)
@@ -1422,7 +1422,7 @@ def test_image_preview_action_colors(switch_theme):
 
 
 def test_input_core_tokens_draw(switch_theme):
-    from tiny_gui.ui import Input
+    from lyncui.ui import Input
 
     t = switch_theme({"Input": {
         "padding_x": 27, "font_size": 21, "addon_bg": "#112233", "border": "#223344",
@@ -1447,7 +1447,7 @@ def test_input_core_tokens_draw(switch_theme):
 
 
 def test_input_number_handle_tokens_draw(switch_theme):
-    from tiny_gui.ui import InputNumber
+    from lyncui.ui import InputNumber
 
     t = switch_theme({"InputNumber": {"control_width": 201, "handle_font_size": 15, "handle_bg": "#112233", "handle_active_bg": "#223344", "handle_hover_color": "#334455", "handle_border_color": "#445566"}})
     n = InputNumber(value=7)
@@ -1467,7 +1467,7 @@ def test_input_number_handle_tokens_draw(switch_theme):
 
 
 def test_input_number_handle_hover_and_border(switch_theme):
-    from tiny_gui.ui import InputNumber
+    from lyncui.ui import InputNumber
 
     t = switch_theme({"InputNumber": {"handle_hover_color": "#334455", "handle_border_color": "#445566", "handle_bg": "#112233"}})
     n = InputNumber(value=7)
@@ -1482,8 +1482,8 @@ def test_input_number_handle_hover_and_border(switch_theme):
 
 
 def test_message_modal_and_notification_tokens(switch_theme):
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
-    from tiny_gui.ui import BoxConstraints, Message, MessageItem, Modal, Notification, NotificationItem
+    from lyncui.platform.headless import HeadlessGraphicsContext
+    from lyncui.ui import BoxConstraints, Message, MessageItem, Modal, Notification, NotificationItem
 
     t = switch_theme({
         "Message": {"bg": "#112233"},
@@ -1508,7 +1508,7 @@ def test_message_modal_and_notification_tokens(switch_theme):
 
 
 def test_menu_covered_geometry_and_colors(switch_theme):
-    from tiny_gui.ui import Menu, MenuItem
+    from lyncui.ui import Menu, MenuItem
 
     t = switch_theme({"Menu": {
         "item_color": "#112233", "item_hover_color": "#223344", "item_selected_color": "#334455",
@@ -1527,7 +1527,7 @@ def test_menu_covered_geometry_and_colors(switch_theme):
 
 
 def test_pagination_covered_tokens(switch_theme):
-    from tiny_gui.ui import Pagination
+    from lyncui.ui import Pagination
 
     t = switch_theme({"Pagination": {
         "item_bg": "#112233", "btn_size": 39, "item_active_bg": "#223344", "item_active_color": "#334455",
@@ -1535,7 +1535,7 @@ def test_pagination_covered_tokens(switch_theme):
     }})
     p = Pagination(total=100, current=1)
     p.layout(BoxConstraints.loose(1000, 100))
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
+    from lyncui.platform.headless import HeadlessGraphicsContext
     ctx = HeadlessGraphicsContext()
     p.render(ctx)
     rect_calls = [c for c in ctx.calls if c["method"] == "draw_rectangle"]
@@ -1548,13 +1548,13 @@ def test_pagination_covered_tokens(switch_theme):
 
 
 def test_popover_title_min_width_and_paint(switch_theme):
-    from tiny_gui.ui import Popover
+    from lyncui.ui import Popover
 
     switch_theme({"Popover": {"title_min_width": 233}})
     pop = Popover(title="P", content="C")
     bubble = pop._overlay
     if bubble is None:
-        from tiny_gui.ui.feedback.popover import _PopoverBubble
+        from lyncui.ui.feedback.popover import _PopoverBubble
 
         bubble = _PopoverBubble(pop)
     width, height = bubble._measure(1000)
@@ -1566,7 +1566,7 @@ def test_popover_title_min_width_and_paint(switch_theme):
 
 
 def test_progress_remaining_and_circle_tokens(switch_theme):
-    from tiny_gui.ui import Progress
+    from lyncui.ui import Progress
 
     t = switch_theme({"Progress": {"remaining": "#112233", "text": "#223344", "circle_text_font_size": 21, "bg": "#334455"}})
     line = Progress(percent=50, type="line")
@@ -1584,7 +1584,7 @@ def test_progress_remaining_and_circle_tokens(switch_theme):
 
 
 def test_radio_button_tokens(switch_theme):
-    from tiny_gui.ui import RadioButton, RadioGroup
+    from lyncui.ui import RadioButton, RadioGroup
 
     t = switch_theme({"Radio": {"button_bg": "#112233", "button_padding_x": 29}})
     group = RadioGroup(children=[RadioButton(text="R", value="r"), RadioButton(text="S", value="s")], option_type="button")
@@ -1597,7 +1597,7 @@ def test_radio_button_tokens(switch_theme):
 
 
 def test_select_covered_tokens_behavior(switch_theme):
-    from tiny_gui.ui import Select
+    from lyncui.ui import Select
 
     t = switch_theme({"Select": {
         "chip_bg": "#112233", "chip_border": "#223344", "chip_height": 32, "disabled_bg": "#334455",
@@ -1617,7 +1617,7 @@ def test_select_covered_tokens_behavior(switch_theme):
 
 
 def test_skeleton_size_tokens(switch_theme):
-    from tiny_gui.ui import Skeleton
+    from lyncui.ui import Skeleton
 
     switch_theme({"Skeleton": {"title_height": 27, "block_radius": 13}})
     sk = Skeleton(active=False, title=True, paragraph=False)
@@ -1629,7 +1629,7 @@ def test_skeleton_size_tokens(switch_theme):
 
 
 def test_slider_geometry_and_color_tokens(switch_theme):
-    from tiny_gui.ui import Slider
+    from lyncui.ui import Slider
 
     t = switch_theme({"Slider": {
         "track_height": 8, "thumb_size": 22, "thumb_size_hover": 26, "thumb_border_width": 3, "thumb_border_width_hover": 4,
@@ -1650,7 +1650,7 @@ def test_slider_geometry_and_color_tokens(switch_theme):
 
 
 def test_splitter_bar_size(switch_theme):
-    from tiny_gui.ui import Splitter, Text
+    from lyncui.ui import Splitter, Text
 
     switch_theme({"Splitter": {"bar_size": 11}})
     sp = Splitter(children=[Text("A"), Text("B")])
@@ -1661,7 +1661,7 @@ def test_splitter_bar_size(switch_theme):
 
 
 def test_statistic_title_font(switch_theme):
-    from tiny_gui.ui import Statistic
+    from lyncui.ui import Statistic
 
     switch_theme({"Statistic": {"title_font_size": 23}})
     st = Statistic(title="Title", value=42)
@@ -1673,7 +1673,7 @@ def test_statistic_title_font(switch_theme):
 
 
 def test_tag_default_colors(switch_theme):
-    from tiny_gui.ui import Tag
+    from lyncui.ui import Tag
 
     t = switch_theme({"Tag": {"bg": "#112233", "text": "#223344"}})
     tag = Tag(text="Tag")
@@ -1684,8 +1684,8 @@ def test_tag_default_colors(switch_theme):
 
 
 def test_tabs_covered_tokens(switch_theme):
-    from tiny_gui.ui import TabItem, Tabs
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui import TabItem, Tabs
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     t = switch_theme({"Tabs": {"card_bg": "#112233", "font_size": 19, "ink": "#223344", "horizontal_margin": 37, "gap": 33, "item_color": "#334455", "item_hover_color": "#445566", "item_selected_color": "#556677", "card_gap": 15}})
@@ -1703,7 +1703,7 @@ def test_tabs_covered_tokens(switch_theme):
 
 
 def test_tree_node_colors(switch_theme):
-    from tiny_gui.ui import Tree, TreeNode
+    from lyncui.ui import Tree, TreeNode
 
     t = switch_theme({"Tree": {"hover_bg": "#112233", "hover_color": "#223344", "selected_bg": "#334455", "selected_color": "#445566"}})
     tree = Tree(tree_data=[TreeNode(key="a", title="A")], selected_keys=["a"])
@@ -1713,7 +1713,7 @@ def test_tree_node_colors(switch_theme):
 
 
 def test_transfer_covered_tokens(switch_theme):
-    from tiny_gui.ui import Transfer, TransferItem
+    from lyncui.ui import Transfer, TransferItem
 
     switch_theme({"Transfer": {"list_width": 211, "list_height": 233, "item_height": 37, "item_padding_block": 9, "header_height": 44}})
     tr = Transfer(data_source=[TransferItem(key="a", title="A"), TransferItem(key="b", title="B")])
@@ -1721,15 +1721,15 @@ def test_transfer_covered_tokens(switch_theme):
     assert pref[0] >= 211 * 2
     assert pref[1] >= 233
     tr.layout(BoxConstraints.loose(900, 420))
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
+    from lyncui.platform.headless import HeadlessGraphicsContext
     ctx = HeadlessGraphicsContext()
     tr.render(ctx)
     assert any(c["method"] == "draw_text" for c in ctx.calls)
 
 
 def test_table_covered_geometry_and_tokens(switch_theme):
-    from tiny_gui.ui import Table, TableColumn
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui import Table, TableColumn
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     t = switch_theme({"Table": {
@@ -1740,7 +1740,7 @@ def test_table_covered_geometry_and_tokens(switch_theme):
     }})
     table = Table(columns=[TableColumn(data_index="name", title="Name", width=160)], data_source=[{"key": "0", "name": "Row"}], bordered=True)
     table.layout(BoxConstraints.tight(400, 300))
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
+    from lyncui.platform.headless import HeadlessGraphicsContext
     ctx = HeadlessGraphicsContext()
     table.render(ctx)
     rects = [c for c in ctx.calls if c["method"] == "draw_rectangle"]
@@ -1753,9 +1753,9 @@ def test_table_covered_geometry_and_tokens(switch_theme):
 
 @pytest.mark.parametrize("component", ("InputNumber", "DatePicker"))
 def test_independent_form_control_state_backgrounds_priority_theme_and_none(switch_theme, component):
-    from tiny_gui.platform.headless import HeadlessGraphicsContext as HeadlessGraphicsContext
-    from tiny_gui.ui import DatePicker, InputNumber
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.platform.headless import HeadlessGraphicsContext as HeadlessGraphicsContext
+    from lyncui.ui import DatePicker, InputNumber
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     first = switch_theme({
@@ -1814,7 +1814,7 @@ def test_independent_form_control_state_backgrounds_priority_theme_and_none(swit
     assert own.bg_container != Color.from_hex("#010203")
 
 def test_tag_solid_text_roles_and_theme_switch(switch_theme):
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     first = switch_theme(
@@ -1856,10 +1856,10 @@ def test_tag_solid_text_roles_and_theme_switch(switch_theme):
 
 
 def test_image_preview_operation_color_controls_counter_and_actions(switch_theme):
-    from tiny_gui.ui import CloseButton, Image, Text
-    from tiny_gui.ui.display.icons import Left, Right
-    from tiny_gui.ui.display.image import _ImagePreviewPanel, _PreviewActionButton
-    from tiny_gui.ui.motion import set_motion_tier
+    from lyncui.ui import CloseButton, Image, Text
+    from lyncui.ui.display.icons import Left, Right
+    from lyncui.ui.display.image import _ImagePreviewPanel, _PreviewActionButton
+    from lyncui.ui.motion import set_motion_tier
 
     set_motion_tier("off")
     first = switch_theme({"PreviewGroup": {
@@ -1871,7 +1871,7 @@ def test_image_preview_operation_color_controls_counter_and_actions(switch_theme
         prev_btn=_PreviewActionButton(Left()), next_btn=_PreviewActionButton(Right()), close_btn=CloseButton(),
     )
     panel.layout(BoxConstraints.loose(600, 420))
-    from tiny_gui.platform.headless import HeadlessGraphicsContext
+    from lyncui.platform.headless import HeadlessGraphicsContext
 
     ctx = HeadlessGraphicsContext()
     panel.render(ctx)

@@ -1,4 +1,4 @@
-# Tiny GUI 控制流组件使用指南
+# LyncUI 控制流组件使用指南
 
 ## 📋 目录
 
@@ -14,7 +14,7 @@
 
 ## 🎯 设计理念
 
-Tiny GUI 的控制流组件采用**直接实例化 + builder 模式**的设计。
+LyncUI 的控制流组件采用**直接实例化 + builder 模式**的设计。
 
 ### 使用方式
 
@@ -39,13 +39,13 @@ Switch(cases=[Match(when=cond, builder=lambda: Text(text="A"))])
 ### 导入组件
 
 ```python
-from tiny_gui.ui import Show, For
-from tiny_gui.ui.control_flow import Switch, Match  # 控制流 Switch/Match 在子包中
-from tiny_gui.core import create_signal
+from lyncui.ui import Show, For
+from lyncui.ui.control_flow import Switch, Match  # 控制流 Switch/Match 在子包中
+from lyncui.core import create_signal
 ```
 
-> ⚠️ `tiny_gui.ui` 顶层的 `Switch` 是**表单开关**组件。控制流 Switch 与表单开关重名，
-> 且 `Match` 仅配合 `Switch` 使用：两者统一从 `tiny_gui.ui.control_flow` 成对导入。
+> ⚠️ `lyncui.ui` 顶层的 `Switch` 是**表单开关**组件。控制流 Switch 与表单开关重名，
+> 且 `Match` 仅配合 `Switch` 使用：两者统一从 `lyncui.ui.control_flow` 成对导入。
 
 ### 基本用法
 
@@ -94,8 +94,8 @@ Show(
 ### 基本示例
 
 ```python
-from tiny_gui.ui import Show, Text, Button
-from tiny_gui.core import create_signal
+from lyncui.ui import Show, Text, Button
+from lyncui.core import create_signal
 
 is_logged_in, set_login = create_signal(False)
 
@@ -187,8 +187,8 @@ Match(
 ### 示例
 
 ```python
-from tiny_gui.ui.control_flow import Switch, Match
-from tiny_gui.core import create_memo, create_signal
+from lyncui.ui.control_flow import Switch, Match
+from lyncui.core import create_memo, create_signal
 
 status, set_status = create_signal("loading")
 is_loading = create_memo(lambda: status() == "loading")
@@ -253,8 +253,8 @@ For(
 ### 示例
 
 ```python
-from tiny_gui.ui import For, Text, Button
-from tiny_gui.core import create_signal
+from lyncui.ui import For, Text, Button
+from lyncui.core import create_signal
 
 todos, set_todos = create_signal([
     {"id": 1, "text": "学习", "done": False},
@@ -297,8 +297,8 @@ set_todos([])
 For 只负责列表渲染，空列表占位推荐用 Show 组件控制：
 
 ```python
-from tiny_gui.ui import Show
-from tiny_gui.core import create_memo
+from lyncui.ui import Show
+from lyncui.core import create_memo
 
 is_empty = create_memo(lambda: len(todos) == 0)
 
@@ -356,7 +356,7 @@ Show(
 ### 3. 配合 create_memo 使用
 
 ```python
-from tiny_gui.core import create_memo
+from lyncui.core import create_memo
 
 # 计算过滤后的列表
 filtered_items = create_memo(lambda: [
@@ -431,14 +431,14 @@ A: builder 在 untrack 上下文中执行，构造结果是该次分支的静态
 
 ### Q: 控制流的 Switch 和表单开关 Switch 重名怎么办？
 
-A: 从 `tiny_gui.ui.control_flow` 导入控制流版本：
+A: 从 `lyncui.ui.control_flow` 导入控制流版本：
 
 ```python
-from tiny_gui.ui.control_flow import Switch, Match   # 控制流
-from tiny_gui.ui import Switch                        # 表单开关（toggle）
+from lyncui.ui.control_flow import Switch, Match   # 控制流
+from lyncui.ui import Switch                        # 表单开关（toggle）
 ```
 
-控制流 `Switch` / `Match` 不进入顶层（`Match` 单独无用途），请从 `tiny_gui.ui.control_flow` 成对导入。
+控制流 `Switch` / `Match` 不进入顶层（`Match` 单独无用途），请从 `lyncui.ui.control_flow` 成对导入。
 
 ### Q: 性能如何？
 
@@ -452,7 +452,7 @@ A: `Switch` 是纯控制流组件，不承担布局与浮层职责；直接透�
 
 ## 📚 总结
 
-Tiny GUI 的控制流组件提供了声明式的条件渲染和列表渲染能力：
+LyncUI 的控制流组件提供了声明式的条件渲染和列表渲染能力：
 
 - **Show** - 条件渲染（支持 `fallback` 占位与 `keyed` 传值）
 - **Switch + Match** - 多分支条件（`Match(when=None)` 为 else，支持 `fallback` 兜底）

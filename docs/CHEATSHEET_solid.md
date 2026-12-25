@@ -1,12 +1,12 @@
-# Tiny GUI Solid 风格速查表
+# LyncUI Solid 风格速查表
 
-> SolidJS 概念 ↔ tiny_gui 实现映射（含坑位提示）。完整教程见
+> SolidJS 概念 ↔ lyncui 实现映射（含坑位提示）。完整教程见
 > [GUIDE_solid_style.md](GUIDE_solid_style.md)。
 
 ## 常用且核心导入
 
 ```python
-from tiny_gui import (
+from lyncui import (
     # 响应式原语
     create_signal, create_memo, create_effect, create_root, on_cleanup,
     on, batch, untrack, is_reactive,
@@ -24,15 +24,15 @@ from tiny_gui import (
 )
 
 # 具体组件按层级导入（Tag / Select / Tabs / Spin / Table ...）
-from tiny_gui.ui import Select, Spin, Tag
-from tiny_gui.ui.control_flow import Match, Switch   # 控制流成对导入
+from lyncui.ui import Select, Spin, Tag
+from lyncui.ui.control_flow import Match, Switch   # 控制流成对导入
 
 render(lambda: App(), title="App", width=800, height=600)   # 一行启动
 ```
 
 ## 原语映射
 
-| SolidJS | tiny_gui | 备注 / 坑位 |
+| SolidJS | lyncui | 备注 / 坑位 |
 |:---|:---|:---|
 | `createSignal(v)` | `create_signal(v)` → `(getter, setter)` | 读取必须 `count()`；getter 可传给组件属性自动订阅 |
 | `setCount(5)` | `set_count(5)` | 直接赋值；可调用值也能存入 |
@@ -47,7 +47,7 @@ render(lambda: App(), title="App", width=800, height=600)   # 一行启动
 
 ## Context 映射
 
-| SolidJS | tiny_gui | 备注 / 坑位 |
+| SolidJS | lyncui | 备注 / 坑位 |
 |:---|:---|:---|
 | `createContext(default)` | `create_context(default, name=)` | 返回 Context 令牌（按身份查找） |
 | `<Ctx.Provider value={...}>` | `Provider(context=, value=, child=lambda: ...)` | 控制流组件：单 child builder，布局透传 |
@@ -58,7 +58,7 @@ render(lambda: App(), title="App", width=800, height=600)   # 一行启动
 
 ## 选择器映射（createSelector）
 
-| SolidJS | tiny_gui | 备注 / 坑位 |
+| SolidJS | lyncui | 备注 / 坑位 |
 |:---|:---|:---|
 | `createSelector(source)` | `create_selector(source)` | source 直接产出 key；`None` = 未选中任何 key |
 | `createSelector(source, (key, item) => ...)` | `create_selector(source, key_of=lambda item: ...)` | ⚠️ Python 版用 **key 提取器**（返回可哈希 key），非比较器 |
@@ -76,7 +76,7 @@ Text(text=create_memo(lambda: "✓" if is_selected(item_id) else ""))
 
 ## Store 映射
 
-| SolidJS | tiny_gui | 备注 / 坑位 |
+| SolidJS | lyncui | 备注 / 坑位 |
 |:---|:---|:---|
 | `createStore(obj)` | `create_store(obj)` → `(store, set_store)` | 初始值必须是 dict/list |
 | `store.a.b` | `store.a.b` | 路径级订阅：改 `a.b.c` 不触发只读 `a.b.d` 的 effect |
@@ -92,7 +92,7 @@ Text(text=create_memo(lambda: "✓" if is_selected(item_id) else ""))
 
 ## 组件范式映射
 
-| SolidJS | tiny_gui | 备注 / 坑位 |
+| SolidJS | lyncui | 备注 / 坑位 |
 |:---|:---|:---|
 | JSX `<Comp label={sig()}/>` | `Comp(label=sig)` | 传 getter 而非值；响应式 getter 由包装 setter 自动订阅 |
 | JSX `<Comp>{child}</Comp>` | `Comp(children=[child])` / `Comp(child=child)` | 类组件子组件用实例列表 / 单个实例 |
@@ -115,7 +115,7 @@ Text(text=create_memo(lambda: "✓" if is_selected(item_id) else ""))
 | `on_cleanup` 在无 owner 处调用 | `RuntimeError` | 放进 `create_effect`/`create_memo`/`create_root`/`on_mount` |
 | resource 在 Window 前创建 | `no event_loop available` | 在 `render` 的 root 工厂内创建（Window 先建） |
 | `set_count(fn)` 想走更新函数 | 存入了函数对象 | 用 `set_count.update(fn)` |
-| 表单开关 vs 控制流 Switch | 拿到错误的 Switch | `tiny_gui.Switch` / `tiny_gui.ui.Switch` = 表单开关；控制流用 `tiny_gui.ui.control_flow.Switch` |
+| 表单开关 vs 控制流 Switch | 拿到错误的 Switch | `lyncui.Switch` / `lyncui.ui.Switch` = 表单开关；控制流用 `lyncui.ui.control_flow.Switch` |
 | store 里用 `keys`/`items`/`get` 作为 key | 方法遮蔽 key | 改用 `store["keys"]` 访问（`__getitem__` 不走方法查找） |
 | effect 内写自身依赖的信号 | `RuntimeError: 反馈循环` | 用 `untrack` 包裹读取或调整写入时机 |
 | `use_context` 在 render / 事件回调里调用 | 拿到 `default`，不是 Provider 值 | 在 setup 阶段调用（fn / `on_mount` / builder），把结果存起来用 |

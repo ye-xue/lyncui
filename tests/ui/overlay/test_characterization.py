@@ -25,9 +25,9 @@ O5 迁移约定：本文件用例断言的都是「语义」而非实现细节�
 
 import pytest
 
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.rendering import BASE_LAYER
-from tiny_gui.ui import BoxConstraints, Column, Component, Container, OverlayComponent, Text, Window
+from lyncui.core.events import EventType
+from lyncui.platform.rendering import BASE_LAYER
+from lyncui.ui import BoxConstraints, Column, Component, Container, OverlayComponent, Text, Window
 
 pytestmark = pytest.mark.characterization
 

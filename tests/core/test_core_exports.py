@@ -1,6 +1,6 @@
 """core 公开导出面（A12）：``__all__`` 只列用户原语，内部机械按路径导入。"""
 
-import tiny_gui.core as core
+import lyncui.core as core
 
 INTERNAL_WIRING = (
     "bind",
@@ -40,7 +40,7 @@ def test_user_primitives_still_exported():
 
 
 def test_internal_wiring_still_explicitly_importable():
-    from tiny_gui.core import (  # noqa: F401
+    from lyncui.core import (  # noqa: F401
         Animatable,
         AnimationManager,
         EventLoop,

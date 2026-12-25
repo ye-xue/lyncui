@@ -11,7 +11,7 @@
    正确设置子组件的 offset_x/offset_y
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     Align,
     BoxConstraints,
     Center,

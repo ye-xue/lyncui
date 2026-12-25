@@ -5,7 +5,7 @@ Collapse 折叠面板组件完整功能演示
 展示基础折叠、手风琴模式、禁用面板、自定义展开图标等效果
 """
 
-from tiny_gui.ui import Collapse, CollapseItem, Column, ListView, SizedBox, Text, Window
+from lyncui.ui import Collapse, CollapseItem, Column, ListView, SizedBox, Text, Window
 
 
 def create_demo_window():

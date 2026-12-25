@@ -8,8 +8,8 @@
 - 未设置 item_extent 时保持原全量网格布局
 """
 
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.ui import BoxConstraints, Component, GridView
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.ui import BoxConstraints, Component, GridView
 
 
 class _FixedChild(Component):

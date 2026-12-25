@@ -1,6 +1,6 @@
 # 发布版本说明
 
-> 适用对象：维护 tiny_gui 的协作者与自动化代理。
+> 适用对象：维护 lyncui 的协作者与自动化代理。
 > 按根契约 [AGENTS.md](../AGENTS.md) 的任务路由「发布版本」按需阅读；本文给出完整操作口径。
 > 常驻契约只保留一行路由，发布细则不进入每次会话的固定上下文。
 > 机制以 `pyproject.toml` 与 [.github/workflows/release.yml](../.github/workflows/release.yml) 为准。
@@ -56,12 +56,12 @@ git merge-base --is-ancestor origin/main HEAD
 
 ## 3. 更新现行版本文件
 
-tiny_gui 的现行版本只落在下列位置，发布时逐项同步；不要对全仓库做旧版本号的全局替换。
+lyncui 的现行版本只落在下列位置，发布时逐项同步；不要对全仓库做旧版本号的全局替换。
 
 | 文件 | 更新内容 | 注意 |
 |:---|:---|:---|
 | [pyproject.toml](../pyproject.toml) | `[project]` 的 `version = "X.Y.Z"` | **唯一规范版本源**。`setup.py` 不再重复声明版本，源码也没有独立的 `__version__` 副本 |
-| [uv.lock](../uv.lock) | `[[package]]` 中 `name = "tiny-gui"` 的 `version = "X.Y.Z"` | 只同步可编辑本地包的版本字段；不要顺手重排或重写其他依赖。发布后 `uv.lock` 的差异应只有这一行版本变化 |
+| [uv.lock](../uv.lock) | `[[package]]` 中 `name = "lyncui"` 的 `version = "X.Y.Z"` | 只同步可编辑本地包的版本字段；不要顺手重排或重写其他依赖。发布后 `uv.lock` 的差异应只有这一行版本变化 |
 | [CHANGELOG.md](../CHANGELOG.md) | 在 `# Changelog` 下、旧版本小节之前新增 `## X.Y.Z - YYYY-MM-DD` | 记录自上一发布 tag 以来的全部用户可见变化，见 §4；只追加新小节，不改写旧记录 |
 | `docs/MIGRATION_<版本>.md`（如 [MIGRATION_0.23.md](../docs/MIGRATION_0.23.md)） | 仅当本版有破坏性 API 变更时新增 | 说明破坏点、旧 → 新对照、替代写法与验收方式，见 §4；由 CHANGELOG 链接，不写进 README，不为非破坏性版本预建 |
 
@@ -157,7 +157,7 @@ tiny_gui 的现行版本只落在下列位置，发布时逐项同步；不要�
    tag 名 `vX.Y.Z` 与构建产物版本一致）：
 
    ```bash
-   git tag -a vX.Y.Z -m "tiny_gui X.Y.Z：<本版主题>"
+   git tag -a vX.Y.Z -m "lyncui X.Y.Z：<本版主题>"
    git rev-parse HEAD
    git rev-parse "vX.Y.Z^{commit}"
    ```
@@ -167,7 +167,7 @@ tiny_gui 的现行版本只落在下列位置，发布时逐项同步；不要�
 
 ## 6. 推送并触发 Release
 
-本仓库 `origin` 指向 GitHub（`ye-xue/tiny_gui`），[release.yml](../.github/workflows/release.yml) 的触发条件是
+本仓库 `origin` 指向 GitHub（`ye-xue/LyncUI`），[release.yml](../.github/workflows/release.yml) 的触发条件是
 `push.tags: ["v*"]`。**本地 tag 不会触发任何流程，必须把 tag 推到远端。**
 
 ```bash
@@ -182,7 +182,7 @@ git push origin vX.Y.Z
 3. 用 `git ls-remote --tags origin "refs/tags/vX.Y.Z"` 核对远端 tag 已存在，并记录发布提交的完整 SHA。
 
 触发后工作流会在 `ubuntu-latest` 上：安装 uv → `uv build` 构建 wheel 与 sdist → 核对
-`dist/tiny_gui-X.Y.Z-py3-none-any.whl` 与 `dist/tiny_gui-X.Y.Z.tar.gz` 存在且与 tag 匹配 →
+`dist/lyncui-X.Y.Z-py3-none-any.whl` 与 `dist/lyncui-X.Y.Z.tar.gz` 存在且与 tag 匹配 →
 `gh release create vX.Y.Z dist/* --generate-notes` 创建 GitHub Release。
 
 核对状态时区分「已触发 / 运行中 / 成功 / 失败」：
@@ -190,8 +190,8 @@ git push origin vX.Y.Z
 - 若环境有 GitHub CLI 且已登录，可用 `gh run list --workflow release.yml --limit 1`、
   `gh run watch <run-id> --exit-status` 或 `gh release view vX.Y.Z` 查看。
 - 否则打开 Actions 工作流页面
-  `https://github.com/ye-xue/tiny_gui/actions/workflows/release.yml` 与发布页
-  `https://github.com/ye-xue/tiny_gui/releases/tag/vX.Y.Z` 核对。
+  `https://github.com/ye-xue/LyncUI/actions/workflows/release.yml` 与发布页
+  `https://github.com/ye-xue/LyncUI/releases/tag/vX.Y.Z` 核对。
 - 工具 / 网络无法访问 Actions 时，只能报告「tag 已推送，Release 已触发，运行状态待确认」，
   不可把「tag 推送成功」写成「GitHub Release 已发布」。工作流失败时报告失败步骤与链接，
   不要移动 / 删除 / 重打已推送 tag；修复后按新版本重新走流程，或仅在确认是瞬时故障后由用户在

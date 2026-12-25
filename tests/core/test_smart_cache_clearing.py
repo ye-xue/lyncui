@@ -2,8 +2,8 @@
 验证 Text 组件在属性更新时是否正确清除缓存
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui.display.text import Text
+from lyncui import create_signal
+from lyncui.ui.display.text import Text
 
 
 def test_text_cache_clearing():

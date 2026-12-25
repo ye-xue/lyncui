@@ -22,9 +22,9 @@ import os
 import time
 from typing import Any, Dict, List, Optional
 
-from tiny_gui.core import set_active_window
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Window
+from lyncui.core import set_active_window
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Window
 
 from .metrics import (
     count_calls,
@@ -129,7 +129,7 @@ def run_scenario(
 
 
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Tier 1 无头性能基准（Tiny GUI）")
+    parser = argparse.ArgumentParser(description="Tier 1 无头性能基准（LyncUI）")
     parser.add_argument("--scenarios", default="all", help="逗号分隔的场景名，或 all（默认）")
     parser.add_argument("--frames", type=int, default=None, help="覆盖测量帧数（默认取场景定义）")
     parser.add_argument("--warmup", type=int, default=None, help="覆盖预热帧数（默认取场景定义）")

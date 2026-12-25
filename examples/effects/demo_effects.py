@@ -15,10 +15,10 @@ ClipPath / Shadow / Border / Background 绘制型效果器完整演示
   5. 组合：Background + Border + Shadow 构建卡片
 """
 
-from tiny_gui.core import Color, Rect, create_memo, create_signal
-from tiny_gui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
-from tiny_gui.ui.control_flow import Show
-from tiny_gui.ui.effects import Background, Border, ClipPath, Shadow
+from lyncui.core import Color, Rect, create_memo, create_signal
+from lyncui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
+from lyncui.ui.control_flow import Show
+from lyncui.ui.effects import Background, Border, ClipPath, Shadow
 
 
 def create_demo_window():

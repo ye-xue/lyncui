@@ -13,8 +13,8 @@
 
 import pytest
 
-from tiny_gui.core import Router
-from tiny_gui.ui import Column, Container, Overlay, OverlayComponent, RouterView, Select, Text, Window
+from lyncui.core import Router
+from lyncui.ui import Column, Container, Overlay, OverlayComponent, RouterView, Select, Text, Window
 
 # O0.2 行为基线：owner 级联语义（迁移到新 API 时改写，不绕过）
 pytestmark = pytest.mark.characterization
