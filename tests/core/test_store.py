@@ -9,7 +9,7 @@ import threading
 
 import pytest
 
-from tiny_gui.core import (
+from lyncui.core import (
     StoreNode,
     batch,
     create_effect,

@@ -7,8 +7,8 @@
 - 响应式 effect 快速路径（signal → effect 直接订阅跳过递归收集）
 """
 
-from tiny_gui.core.graphics import Color, _parse_color_string, clear_color_cache
-from tiny_gui.core.reactive import create_effect, create_memo, create_signal
+from lyncui.core.graphics import Color, _parse_color_string, clear_color_cache
+from lyncui.core.reactive import create_effect, create_memo, create_signal
 
 # ==================== Color 全局 hex 缓存 ====================
 

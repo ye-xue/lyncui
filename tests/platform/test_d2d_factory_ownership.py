@@ -21,7 +21,7 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture
 def d2d():
-    from tiny_gui.platform.windows import d2d_renderer as mod
+    from lyncui.platform.windows import d2d_renderer as mod
 
     if not mod.DIRECT2D_AVAILABLE:
         pytest.skip("Direct2D / DirectWrite 不可用")
@@ -30,7 +30,7 @@ def d2d():
 
 class TestFactoryRefcount:
     def test_two_renderers_first_shutdown_keeps_factories_alive(self, d2d):
-        from tiny_gui.core import Font
+        from lyncui.core import Font
 
         before = d2d._d2d_factory_refcount
         r1 = d2d.D2DRenderer()
@@ -43,15 +43,15 @@ class TestFactoryRefcount:
             assert d2d._d2d_factory is not None
             assert d2d._dwrite_factory is not None
 
-            width, height = r2.measure_text("Tiny GUI", Font(size=14))
+            width, height = r2.measure_text("LyncUI", Font(size=14))
             assert width > 0 and height > 0
 
             context = r2.create_measure_context(0)
             try:
-                ctx_width, ctx_height = context.measure_text("Tiny GUI", Font(size=14))
+                ctx_width, ctx_height = context.measure_text("LyncUI", Font(size=14))
                 assert ctx_width > 0 and ctx_height > 0
                 # 绘制路径仍可用（无 RT 时为安全 no-op，不触碰已释放工厂）
-                from tiny_gui.core import Color, Rect
+                from lyncui.core import Color, Rect
 
                 context.draw_rectangle(Rect(0, 0, 10, 10), fill_color=Color(0, 0, 0))
             finally:
@@ -116,7 +116,7 @@ class TestFactoryRefcount:
 
 class TestDCompConstructionFailure:
     def test_failed_construction_releases_parent_factory_reference(self, d2d, monkeypatch):
-        dcomp = pytest.importorskip("tiny_gui.platform.windows.dcomp_renderer")
+        dcomp = pytest.importorskip("lyncui.platform.windows.dcomp_renderer")
         before = d2d._d2d_factory_refcount
 
         monkeypatch.setattr(dcomp, "is_dcomp_available", lambda: True)

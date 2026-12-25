@@ -1,5 +1,5 @@
-from tiny_gui.ui import BoxConstraints, Tabs, Text
-from tiny_gui.ui.navigation.tabs import TabItem
+from lyncui.ui import BoxConstraints, Tabs, Text
+from lyncui.ui.navigation.tabs import TabItem
 
 
 class TestTabItem:

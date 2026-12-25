@@ -10,8 +10,8 @@
 - #8 双击计数校验目标组件一致（跨目标快速点击不产生 DOUBLE_CLICK）
 """
 
-from tiny_gui.core.events import CustomEvent, Event, EventType
-from tiny_gui.ui import Button, Column, Component, Row, Window
+from lyncui.core.events import CustomEvent, Event, EventType
+from lyncui.ui import Button, Column, Component, Row, Window
 
 
 def _button(text, on_click=None):

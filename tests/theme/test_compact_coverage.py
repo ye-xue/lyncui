@@ -14,9 +14,9 @@
 
 import pytest
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import GridView, Icon, PerformanceOverlay, Window
-from tiny_gui.ui._metrics import (
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import GridView, Icon, PerformanceOverlay, Window
+from lyncui.ui._metrics import (
     _SCHEMA_KEYS,
     console_metrics,
     empty_metrics,
@@ -24,8 +24,8 @@ from tiny_gui.ui._metrics import (
     icon_metrics,
     perf_overlay_metrics,
 )
-from tiny_gui.ui.display.empty import Empty
-from tiny_gui.ui.feedback.console import Console
+from lyncui.ui.display.empty import Empty
+from lyncui.ui.feedback.console import Console
 
 _COMPACT_THEME_NAME = "_p2_compact_coverage"
 

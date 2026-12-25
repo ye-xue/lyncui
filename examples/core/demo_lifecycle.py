@@ -7,9 +7,9 @@
 3. create_root + on_cleanup：脱离组件树的生命周期入口与显式 dispose_root()
 """
 
-from tiny_gui.core import create_effect, create_memo, create_root, create_signal, on_cleanup, run_in_background
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Button, Column, Container, Row, Show, SizedBox, Text, Window
+from lyncui.core import create_effect, create_memo, create_root, create_signal, on_cleanup, run_in_background
+from lyncui.theme import theme_manager
+from lyncui.ui import Button, Column, Container, Row, Show, SizedBox, Text, Window
 
 
 class TimerComponent(Text):

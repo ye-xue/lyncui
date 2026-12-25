@@ -515,8 +515,8 @@ wheels = [
 ]
 
 [[package]]
-name = "tiny-gui"
-version = "0.25.0"
+name = "lyncui"
+version = "0.26.0"
 source = { editable = "." }
 
 [package.dev-dependencies]

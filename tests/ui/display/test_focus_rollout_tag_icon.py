@@ -14,13 +14,13 @@ F-DA-07/08（Icon ``_pressed`` 死状态 / disabled 未拦截）在展示小件�
 
 import pytest
 
+from lyncui.core.events import EventType
+from lyncui.platform.window import CursorType
+from lyncui.theme import theme_manager
+from lyncui.ui import CheckableTag, Icon, Tag, Window
+from lyncui.ui._focus_ring import FOCUS_RING_SPREAD
+from lyncui.ui._hit_area import HIT_MIN_SIZE
 from tests.ui._focus_ring_helpers import ring_calls, ring_visual_rect
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.window import CursorType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import CheckableTag, Icon, Tag, Window
-from tiny_gui.ui._focus_ring import FOCUS_RING_SPREAD
-from tiny_gui.ui._hit_area import HIT_MIN_SIZE
 
 _KEY_CODES = {"enter": 13, "space": 32}
 
@@ -325,7 +325,7 @@ class TestIconInteractionColor:
         assert theme.primary_hover in [c["color"] for c in ctx.calls if c["method"] == "draw_text"]
 
     def test_explicit_color_is_not_overridden_by_hover(self, headless_runner):
-        from tiny_gui.core import Color
+        from lyncui.core import Color
 
         custom = Color.from_hex("#123456")
         icon = Icon(text="X", size=16, color=custom, on_click=lambda e: None)

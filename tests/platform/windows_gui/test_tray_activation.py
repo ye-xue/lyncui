@@ -6,14 +6,14 @@
 
 import pytest
 
-from tiny_gui import App, Text
+from lyncui import App, Text
 
 pytestmark = pytest.mark.windows_gui
 
 
 def test_tray_activation_restores_minimized_window():
     app = App()
-    win = app.create_window(title="tiny_gui tray restore", width=240, height=160, child=Text("x"))
+    win = app.create_window(title="lyncui tray restore", width=240, height=160, child=Text("x"))
 
     try:
         win.minimize()

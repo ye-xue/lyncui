@@ -1,7 +1,7 @@
 """统一约定回归：所有鼠标事件数据对象携带完整修饰键快照（含 alt）。"""
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Button, Window
+from lyncui.core.events import EventType
+from lyncui.ui import Button, Window
 
 
 def _mount_button(headless_runner):

@@ -1,4 +1,4 @@
-# Tiny GUI 开发要求
+# LyncUI 开发要求
 
 > 契约分三层：**根契约**（本文，全仓通用底线与路由）→ **目录级契约**（`src/**/AGENTS.md`，按路径自动注入，承接该目录的实施细则）→ **docs 教程**（示例、验收与背景）。
 > 规则冲突时，该目录适用的**更具体契约优先**；与代码不一致时**以代码为准**，把差异记入 PR / issue，不因实现偏差自行修改契约。完整细则只在负责它的契约里展开，本文只保留通用底线、索引与必要摘要。
@@ -15,7 +15,7 @@
 .venv/Scripts/python.exe -m pytest                          # 3. 测试（headless 默认）
 ```
 
-与 [.github/workflows/ci.yml](.github/workflows/ci.yml) 同源；`uv run <tool>` 等价，若 `uv` 报 `Could not acquire lock` 就用上面的形式。基线 ruff 0 / mypy 0（仅 D2D / DComp 渲染器 override）/ pytest 全绿；真实后端需 `--windows-gui` 或 `TINY_GUI_REAL_WINDOW_TESTS=1`。运行工具默认若是文件沙箱，先切换「完全权限」再跑（DSH 为 `danger-full-access`，见 [MANUAL_VERIFICATION_WINDOWS §5](docs/MANUAL_VERIFICATION_WINDOWS.md)）；普通本机终端 / CI runner 的非受限令牌无需管理员提权。
+与 [.github/workflows/ci.yml](.github/workflows/ci.yml) 同源；`uv run <tool>` 等价，若 `uv` 报 `Could not acquire lock` 就用上面的形式。基线 ruff 0 / mypy 0（仅 D2D / DComp 渲染器 override）/ pytest 全绿；真实后端需 `--windows-gui` 或 `LYNCUI_REAL_WINDOW_TESTS=1`。运行工具默认若是文件沙箱，先切换「完全权限」再跑（DSH 为 `danger-full-access`，见 [MANUAL_VERIFICATION_WINDOWS §5](docs/MANUAL_VERIFICATION_WINDOWS.md)）；普通本机终端 / CI runner 的非受限令牌无需管理员提权。
 
 回归 bug **必须带用例**。新增 / 删除演示必须同步 `tests/example_smoke/demo_manifest.py`，窗口型演示提供 `create_demo_window()`，会拉真实对话框的登记 `CLICK_EXCLUDED_DEMOS`（见 [CHECKLIST §5](docs/CHECKLIST_component.md)）。
 
@@ -33,17 +33,17 @@
 
 | 我要… | 先读（通用底线见编号节，细则见目录契约） | 配套 |
 |:---|:---|:---|
-| 写 / 改组件 | §5 §6 §10–§12 §17–§19 + 红线 | [ui/AGENTS.md](src/tiny_gui/ui/AGENTS.md) · [CHECKLIST](docs/CHECKLIST_component.md) |
-| 视觉设计 / 评审 | §6 §17 | [ui/AGENTS.md](src/tiny_gui/ui/AGENTS.md) · [GUIDE_design](docs/GUIDE_design.md) |
-| 布局 / 尺寸 | §5 §19 | [layouts/AGENTS.md](src/tiny_gui/ui/layouts/AGENTS.md) · [GUIDE_layout](docs/GUIDE_layout.md) |
-| 效果器 / 包装组件 | §8.3 §18 | [effects/AGENTS.md](src/tiny_gui/ui/effects/AGENTS.md) |
-| 主题 / 颜色 / 令牌 | §6 §17 | [theme/AGENTS.md](src/tiny_gui/theme/AGENTS.md) |
-| 事件 / 命中 / 光标 | §9 §18 | [window/AGENTS.md](src/tiny_gui/ui/window/AGENTS.md) · [GUIDE_event](docs/GUIDE_event.md) |
-| 浮层 / 弹窗 / 服务 | §13 | [overlay/AGENTS.md](src/tiny_gui/ui/overlay/AGENTS.md) |
-| 动画 / 定时 / 响应式 | §8 §4 | [core/AGENTS.md](src/tiny_gui/core/AGENTS.md) · [GUIDE_animation](docs/GUIDE_animation.md) |
-| 表单类组件 | §10 §11 §17 | [form/AGENTS.md](src/tiny_gui/ui/form/AGENTS.md) |
-| 平台 / 渲染后端 | §7 | [platform/AGENTS.md](src/tiny_gui/platform/AGENTS.md) · [GUIDE_rendering](docs/GUIDE_rendering.md) · [ADR 0003](docs/adr/0003-renderer-interface.md) |
-| 多窗口 / App | §24 | [window/AGENTS.md](src/tiny_gui/ui/window/AGENTS.md) · [GUIDE_lifecycle](docs/GUIDE_lifecycle.md) |
+| 写 / 改组件 | §5 §6 §10–§12 §17–§19 + 红线 | [ui/AGENTS.md](src/lyncui/ui/AGENTS.md) · [CHECKLIST](docs/CHECKLIST_component.md) |
+| 视觉设计 / 评审 | §6 §17 | [ui/AGENTS.md](src/lyncui/ui/AGENTS.md) · [GUIDE_design](docs/GUIDE_design.md) |
+| 布局 / 尺寸 | §5 §19 | [layouts/AGENTS.md](src/lyncui/ui/layouts/AGENTS.md) · [GUIDE_layout](docs/GUIDE_layout.md) |
+| 效果器 / 包装组件 | §8.3 §18 | [effects/AGENTS.md](src/lyncui/ui/effects/AGENTS.md) |
+| 主题 / 颜色 / 令牌 | §6 §17 | [theme/AGENTS.md](src/lyncui/theme/AGENTS.md) |
+| 事件 / 命中 / 光标 | §9 §18 | [window/AGENTS.md](src/lyncui/ui/window/AGENTS.md) · [GUIDE_event](docs/GUIDE_event.md) |
+| 浮层 / 弹窗 / 服务 | §13 | [overlay/AGENTS.md](src/lyncui/ui/overlay/AGENTS.md) |
+| 动画 / 定时 / 响应式 | §8 §4 | [core/AGENTS.md](src/lyncui/core/AGENTS.md) · [GUIDE_animation](docs/GUIDE_animation.md) |
+| 表单类组件 | §10 §11 §17 | [form/AGENTS.md](src/lyncui/ui/form/AGENTS.md) |
+| 平台 / 渲染后端 | §7 | [platform/AGENTS.md](src/lyncui/platform/AGENTS.md) · [GUIDE_rendering](docs/GUIDE_rendering.md) · [ADR 0003](docs/adr/0003-renderer-interface.md) |
+| 多窗口 / App | §24 | [window/AGENTS.md](src/lyncui/ui/window/AGENTS.md) · [GUIDE_lifecycle](docs/GUIDE_lifecycle.md) |
 | 发布版本 X.Y.Z | 收到「发布版本 X.Y.Z」后读并执行 [docs/RELEASE.md](docs/RELEASE.md) | [release.yml](.github/workflows/release.yml) |
 
 ### 组件红线 12 条（违反即返工）
@@ -69,7 +69,7 @@
 
 三层严格分离，**严禁反向依赖与跨层业务逻辑**：平台只翻译 `OS API → Event → Window`，窗口层负责生命周期、帧循环、焦点与浮层宿主，组件层自治布局与渲染；布局 / 绘制 / 命中跟 `parent`，事件 / context / 生命周期跟 `logical_parent`。
 
-> 细则：[window](src/tiny_gui/ui/window/AGENTS.md) · [overlay](src/tiny_gui/ui/overlay/AGENTS.md) · [core](src/tiny_gui/core/AGENTS.md)。
+> 细则：[window](src/lyncui/ui/window/AGENTS.md) · [overlay](src/lyncui/ui/overlay/AGENTS.md) · [core](src/lyncui/core/AGENTS.md)。
 
 ### 2. 逻辑像素与 DPI 缩放
 
@@ -85,29 +85,29 @@
 
 状态用 `Signal` / `Memo`；绑定、失效与订阅统一由框架处理，**组件不解析 callable、不导入 `is_reactive`、不自行订阅**，`create_effect()` 仅用于生命周期副作用（控制流除外）。
 
-> 完整约束：[core/AGENTS.md](src/tiny_gui/core/AGENTS.md) §2–3。
+> 完整约束：[core/AGENTS.md](src/lyncui/core/AGENTS.md) §2–3。
 
 ### 5. Flutter 风格单次约束驱动布局
 
 唯一入口 `layout(constraints)`：约束向下、尺寸向上、父定位置，每子每帧只 `layout()` 一次，出口 `constraints.constrain(w, h)`；禁止在 `render()` 算尺寸或绕过父约束。
 
-> 完整规则（STRETCH、固定尺寸交集、虚拟滚动等）：[layouts](src/tiny_gui/ui/layouts/AGENTS.md) · [ui](src/tiny_gui/ui/AGENTS.md) §1。
+> 完整规则（STRETCH、固定尺寸交集、虚拟滚动等）：[layouts](src/lyncui/ui/layouts/AGENTS.md) · [ui](src/lyncui/ui/AGENTS.md) §1。
 
 ### 6. 主题与令牌契约
 
 令牌四层 `SeedTokens` → Map → Alias → Component：组件只读 Alias / Component，**Map 可覆盖不可读**。颜色、尺寸、间距只读令牌或 `ui/_metrics.py`，主题值在 `render` / `layout` 动态读取，**禁止缓存快照**。
 
-> 细则与架构：[theme](src/tiny_gui/theme/AGENTS.md) · [ADR 0006](docs/adr/0006-theme-token-layers.md)。
+> 细则与架构：[theme](src/lyncui/theme/AGENTS.md) · [ADR 0006](docs/adr/0006-theme-token-layers.md)。
 
 ### 7. 平台无关性目标
 
 平台能力只经统一接口访问；`window_handle` 是**不透明 token**，UI 不得新增 `Window.hwnd` 读取；新后端须通过 conformance，渲染目标去 hwnd 化按 [ADR 0003](docs/adr/0003-renderer-interface.md) 暂缓。
 
-> 职责边界、导入方向与 headless：[platform](src/tiny_gui/platform/AGENTS.md)。
+> 职责边界、导入方向与 headless：[platform](src/lyncui/platform/AGENTS.md)。
 
 ### 8. 帧调度与动画系统
 
-**核心能力优先，禁止自造轮子**：动画、定时、焦点、线程与绑定只用既有设施；禁止手工插值、自建帧循环 / UI 定时器或 easing。细则：[core](src/tiny_gui/core/AGENTS.md) §4–7 · [ui](src/tiny_gui/ui/AGENTS.md) §8 · [overlay](src/tiny_gui/ui/overlay/AGENTS.md) §7。
+**核心能力优先，禁止自造轮子**：动画、定时、焦点、线程与绑定只用既有设施；禁止手工插值、自建帧循环 / UI 定时器或 easing。细则：[core](src/lyncui/core/AGENTS.md) §4–7 · [ui](src/lyncui/ui/AGENTS.md) §8 · [overlay](src/lyncui/ui/overlay/AGENTS.md) §7。
 
 #### 8.1 帧调度
 
@@ -171,7 +171,7 @@ handler 用 `event.local_x` / `event.local_y`；禁止手写窗口坐标减法�
 
 `Window` 唯一直接子组件是 `OverlayHost`；浮层 z 序只认条目插入序，层名只是语义预设。`hide()` 只切可见性，`release()` / `close()` 出层保留实例，`dispose()` 是终态；旧管理 API 已删，服务是 per-window。
 
-> 生命周期、焦点与服务：[overlay](src/tiny_gui/ui/overlay/AGENTS.md) §1–3、§8–9。
+> 生命周期、焦点与服务：[overlay](src/lyncui/ui/overlay/AGENTS.md) §1–3、§8–9。
 
 ### 14. 数据节点类的 children 默认值规范
 
@@ -179,7 +179,7 @@ handler 用 `event.local_x` / `event.local_y`；禁止手写窗口坐标减法�
 
 ### 15. `convert_enum` 字符串转换规则
 
-`convert_enum` 匹配前统一规范化（小写、去 `_` / `-`），组件内不得另写；枚举签名与扩展见 [ui](src/tiny_gui/ui/AGENTS.md) §6。
+`convert_enum` 匹配前统一规范化（小写、去 `_` / `-`），组件内不得另写；枚举签名与扩展见 [ui](src/lyncui/ui/AGENTS.md) §6。
 
 ### 16. 颜色转换工具方法
 
@@ -221,7 +221,7 @@ store 不是 getter：响应式展示用 `create_memo` / `create_selector`；`un
 
 ### 日志使用规范
 
-所有日志统一用 `tiny_gui.core.logger` 的 `logger` 实例；禁止 `print`、`logging.getLogger(__name__)`、`basicConfig` 或模块级 `logging.*`。级别与异常记录约定见 core §10。
+所有日志统一用 `lyncui.core.logger` 的 `logger` 实例；禁止 `print`、`logging.getLogger(__name__)`、`basicConfig` 或模块级 `logging.*`。级别与异常记录约定见 core §10。
 
 ### 文档索引
 

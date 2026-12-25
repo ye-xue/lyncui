@@ -6,8 +6,8 @@ Dropdown 下拉菜单演示
 受控 open 与 placement
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui import (
+from lyncui import create_signal
+from lyncui.ui import (
     Button,
     Column,
     Dropdown,

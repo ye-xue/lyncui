@@ -20,7 +20,7 @@ Positioned:
 7. 枚举 setter（top/left/right/bottom/width/height）
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     BoxConstraints,
     Column,
     Component,

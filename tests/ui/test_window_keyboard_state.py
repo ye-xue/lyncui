@@ -7,14 +7,14 @@
 - 组件便捷回调 ``on_modifiers_changed`` 可接收事件
 """
 
-from tiny_gui.core.events import (
+from lyncui.core.events import (
     EventType,
     KeyEvent,
     KeyInputEvent,
     WindowEvent,
     WindowInputEvent,
 )
-from tiny_gui.ui import Button, Window
+from lyncui.ui import Button, Window
 
 
 def _setup(headless_runner):

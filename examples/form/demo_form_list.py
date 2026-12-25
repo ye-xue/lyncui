@@ -5,8 +5,8 @@ Form.List 动态字段完整功能演示
 展示联系人动态增删、规格明细（InputNumber + Select）、行移动与列表级校验
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui import (
+from lyncui import create_signal
+from lyncui.ui import (
     Button,
     Column,
     Form,

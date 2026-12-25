@@ -8,11 +8,11 @@
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.ui import BoxConstraints, Text, Window
-from tiny_gui.ui.enums import NotificationType
-from tiny_gui.ui.feedback.notification import NotificationItem
+from lyncui.core.animation import AnimationFrame
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.ui import BoxConstraints, Text, Window
+from lyncui.ui.enums import NotificationType
+from lyncui.ui.feedback.notification import NotificationItem
 
 
 def _make_window(headless_runner):
@@ -368,7 +368,7 @@ class TestNotificationHoverAndExit:
         # 起点位移按卡片宽度（v6 卡片尺寸语义），需等入场完成卡片进入窗口后再点击。
         _step(service.view, 0.3)
         tid = item.timer_id
-        from tiny_gui.ui._metrics import notification_metrics
+        from lyncui.ui._metrics import notification_metrics
 
         metrics = notification_metrics()
         g = service.view._layouts[item]

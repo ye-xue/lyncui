@@ -1,7 +1,7 @@
 from unittest.mock import MagicMock
 
-from tiny_gui.ui import BoxConstraints, Column, For, MainAxisSize, Show, Text, Visible
-from tiny_gui.ui.control_flow import Match, Switch
+from lyncui.ui import BoxConstraints, Column, For, MainAxisSize, Show, Text, Visible
+from lyncui.ui.control_flow import Match, Switch
 
 
 class TestShow:

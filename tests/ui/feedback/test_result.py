@@ -2,11 +2,11 @@
 
 import pytest
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Button, Result, Text
-from tiny_gui.ui._component_tokens import result_colors
-from tiny_gui.ui._metrics import result_metrics
-from tiny_gui.ui.enums import ResultStatus
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Button, Result, Text
+from lyncui.ui._component_tokens import result_colors
+from lyncui.ui._metrics import result_metrics
+from lyncui.ui.enums import ResultStatus
 
 
 class TestResultStatus:

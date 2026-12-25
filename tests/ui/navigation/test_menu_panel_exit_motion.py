@@ -16,10 +16,10 @@
 
 import pytest
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Button, ContextMenu, Menu, MenuItem, Window
-from tiny_gui.ui.enums import MenuMode
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.core.events import EventType
+from lyncui.ui import Button, ContextMenu, Menu, MenuItem, Window
+from lyncui.ui.enums import MenuMode
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 from .._layered import BASE_LAYER
 

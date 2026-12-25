@@ -1,8 +1,8 @@
 """Text / Input / Console 统一文本右键菜单测试。"""
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Column, Console, Input, Text, Window
-from tiny_gui.ui.navigation.context_menu import ContextMenu
+from lyncui.core.events import EventType
+from lyncui.ui import Column, Console, Input, Text, Window
+from lyncui.ui.navigation.context_menu import ContextMenu
 
 
 def _manage_menu(window):

@@ -14,9 +14,9 @@ Show 组件类似 Vue 的 v-if，根据条件动态显示/隐藏子组件。
   7. Show vs Visible 选择指南
 """
 
-from tiny_gui.core import create_memo, create_signal
-from tiny_gui.ui import Button, Column, Input, ListView, Row, SizedBox, Text, Visible, Window
-from tiny_gui.ui.control_flow import Show
+from lyncui.core import create_memo, create_signal
+from lyncui.ui import Button, Column, Input, ListView, Row, SizedBox, Text, Visible, Window
+from lyncui.ui.control_flow import Show
 
 
 def create_demo_window():

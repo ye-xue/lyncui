@@ -3,8 +3,8 @@
 验证响应式属性通过 setattr 正确更新
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui.display.text import Text
+from lyncui import create_signal
+from lyncui.ui.display.text import Text
 
 
 def test_on_property_update_hook():

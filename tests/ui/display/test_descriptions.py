@@ -4,12 +4,12 @@ import itertools
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import BoxConstraints, Button, Descriptions, DescriptionsItem, Row, Text, Window
-from tiny_gui.ui._metrics import descriptions_metrics
-from tiny_gui.ui.enums import ComponentSize, DescriptionsLayout
+from lyncui.core import Color
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import BoxConstraints, Button, Descriptions, DescriptionsItem, Row, Text, Window
+from lyncui.ui._metrics import descriptions_metrics
+from lyncui.ui.enums import ComponentSize, DescriptionsLayout
 
 _seq = itertools.count()
 
@@ -146,7 +146,7 @@ class TestDescriptionsColumns:
             breakpoint = "xs"
 
         monkeypatch.setattr(
-            "tiny_gui.ui.display.descriptions.MediaQuery.of", staticmethod(lambda comp: _Data())
+            "lyncui.ui.display.descriptions.MediaQuery.of", staticmethod(lambda comp: _Data())
         )
         d = Descriptions(items=_items(2), column={"xs": 1, "md": 3})
         assert d._effective_column() == 1
@@ -160,7 +160,7 @@ class TestDescriptionsColumns:
             breakpoint = "sm"
 
         monkeypatch.setattr(
-            "tiny_gui.ui.display.descriptions.MediaQuery.of", staticmethod(lambda comp: _Data())
+            "lyncui.ui.display.descriptions.MediaQuery.of", staticmethod(lambda comp: _Data())
         )
         d = Descriptions(column={"md": 2})
         assert d._effective_column() == 3

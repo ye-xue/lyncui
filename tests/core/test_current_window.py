@@ -5,8 +5,8 @@
 - 组件归属由树解析，未挂载组件不再回退到 active window
 """
 
-from tiny_gui import App, Text, Window
-from tiny_gui.core import (
+from lyncui import App, Text, Window
+from lyncui.core import (
     get_active_window,
     get_current_app,
     set_active_window,

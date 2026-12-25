@@ -4,14 +4,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints
-from tiny_gui.ui.enums import ScrollbarMode, ScrollDirection
-from tiny_gui.ui.layouts.scrollbar import Scrollbar
+from lyncui.core import Color
+from lyncui.core.animation import AnimationFrame
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints
+from lyncui.ui.enums import ScrollbarMode, ScrollDirection
+from lyncui.ui.layouts.scrollbar import Scrollbar
 
 
 class _MockRoot:
@@ -208,7 +208,7 @@ class TestScrollbar:
         assert sb.thumb_rect.height == pytest.approx(sb.min_thumb_size)
 
     def test_thumb_extent_helper_matches_render(self):
-        from tiny_gui.ui.layouts.scrollbar import compute_thumb_extent
+        from lyncui.ui.layouts.scrollbar import compute_thumb_extent
 
         assert compute_thumb_extent(400, 20, 400, 10_000_000) == pytest.approx(32.0)
         assert compute_thumb_extent(400, 20, 400, 800) == pytest.approx(200.0)

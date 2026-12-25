@@ -3,10 +3,10 @@
 import base64
 from typing import Iterator
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import CloseButton, Image, PreviewGroup, Text, Window
-from tiny_gui.ui._metrics import resolve_component_tokens
-from tiny_gui.ui.display.image import _PreviewActionButton
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import CloseButton, Image, PreviewGroup, Text, Window
+from lyncui.ui._metrics import resolve_component_tokens
+from lyncui.ui.display.image import _PreviewActionButton
 
 PNG_1X1 = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="

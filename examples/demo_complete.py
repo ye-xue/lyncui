@@ -1,13 +1,13 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Tiny GUI 综合演示 · 能力全景。
+"""LyncUI 综合演示 · 能力全景。
 
 这个文件是框架的"门面"：把项目的主要功能点整理成 9 个能力域，
 在同一个窗口里用真实组件逐页演示，方便第一次接触项目的人快速了解
-Tiny GUI 大概支持什么。
+LyncUI 大概支持什么。
 
     ┌──────────────────────────────────────────────────────────┐
-    │ [Tiny GUI] 能力全景 · 交互式综合演示  ☾ [日志] ─ □ ×     │ ← 自绘标题栏
+    │ [LyncUI] 能力全景 · 交互式综合演示  ☾ [日志] ─ □ ×     │ ← 自绘标题栏
     ├──────────────┬───────────────────────────────────────────┤
     │ 功能总览     │                                           │
     │ 布局系统     │   右侧：当前能力域的交互演示页            │
@@ -40,11 +40,11 @@ Tiny GUI 大概支持什么。
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple, Union
 
-from tiny_gui.core import Rect, Router, create_memo, create_signal
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.rendering import IGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Rect, Router, create_memo, create_signal
+from lyncui.core.events import EventType
+from lyncui.platform.rendering import IGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     CHART_BAR,
     CHART_DOUGHNUT,
     CHART_LINE,
@@ -118,7 +118,7 @@ from tiny_gui.ui import (
     motion_tier,
     set_motion_tier,
 )
-from tiny_gui.ui.display.icons import (
+from lyncui.ui.display.icons import (
     Appstore,
     BarChart,
     BgColors,
@@ -139,9 +139,9 @@ from tiny_gui.ui.display.icons import (
     Sun,
     Thunderbolt,
 )
-from tiny_gui.ui.enums import CrossAxisAlignment, MainAxisAlignment, MainAxisSize, MenuMode, ScrollbarMode
+from lyncui.ui.enums import CrossAxisAlignment, MainAxisAlignment, MainAxisSize, MenuMode, ScrollbarMode
 
-WINDOW_TITLE = "Tiny GUI · 能力全景"
+WINDOW_TITLE = "LyncUI · 能力全景"
 
 MAIN_WIDTH = 1120
 MAIN_HEIGHT = 700
@@ -213,7 +213,7 @@ class _ThemedSurface(Container):
             rect = Rect(x, y, w, h)
             if self.shadow is not None:
                 # 与 Container 同源：阴影先于表面背景绘制，档位令牌实时读主题
-                from tiny_gui.ui.feedback._shadow import paint_shadow_group
+                from lyncui.ui.feedback._shadow import paint_shadow_group
 
                 paint_shadow_group(context, rect, radius, group=self.shadow)
             if self._gradient_tokens is not None:
@@ -725,13 +725,13 @@ class OverviewPage(Column):
                             spacing=0,
                             children=[
                                 Text(
-                                    text="TINY GUI · CAPABILITY MAP",
+                                    text="LYNCUI · CAPABILITY MAP",
                                     font_size=11,
                                     strong=True,
                                     color="rgba(255,255,255,0.78)",
                                 ),
                                 SizedBox(height=5),
-                                Text(text="Tiny GUI 能力全景", font_size=26, bold=True, color="#ffffff"),
+                                Text(text="LyncUI 能力全景", font_size=26, bold=True, color="#ffffff"),
                                 SizedBox(height=5),
                                 Text(
                                     text="纯 Python 原生桌面 UI 框架：Ant Design v6 设计 · Flutter 约束布局 · 细粒度响应式",
@@ -2524,7 +2524,7 @@ def _build_titlebar(state: DemoState) -> DragArea:
                 child=Thunderbolt(size=17, color="#ffffff"),
             ),
             SizedBox(width=9),
-            Text(text="Tiny GUI", font_size=16, strong=True),
+            Text(text="LyncUI", font_size=16, strong=True),
             SizedBox(width=10),
             Text(text="能力全景 · 交互式综合演示", font_size=13, color="secondary"),
         ],
@@ -2659,7 +2659,7 @@ def _build_main_window(state: DemoState, app: Optional[App] = None) -> Window:
     state._sync_log_chrome()
     state._sync_theme_chrome()
 
-    state.log("Tiny GUI 能力全景演示已启动", bold=True, type="primary")
+    state.log("LyncUI 能力全景演示已启动", bold=True, type="primary")
     state.log("  无边框窗口 + 自绘标题栏 · FloatingWindow 日志浮窗 · 实时亮 / 暗主题", type="info")
     state.log("  首页能力地图 / 左侧菜单 / 标题栏「日志」按钮均可交互", type="info")
     router.push("/")
@@ -2689,7 +2689,7 @@ def main() -> None:
 
 def _print_banner() -> None:
     print("=" * 72)
-    print("Tiny GUI 能力全景演示 - 9 大能力域统一组织")
+    print("LyncUI 能力全景演示 - 9 大能力域统一组织")
     print("=" * 72)
     print("能力页面：")
     for index, capability in enumerate(CAPABILITIES, start=1):

@@ -5,7 +5,7 @@ DatePicker 日期选择器组件完整功能演示
 展示日期选择、年月切换、选中高亮等效果
 """
 
-from tiny_gui.ui import Column, DatePicker, ListView, SizedBox, Text, Window
+from lyncui.ui import Column, DatePicker, ListView, SizedBox, Text, Window
 
 
 def create_demo_window():

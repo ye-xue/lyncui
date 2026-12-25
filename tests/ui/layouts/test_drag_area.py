@@ -9,9 +9,9 @@
 - barrier 浮层盖住拖拽区时，按下交给浮层而不是拖窗口（本次回归的核心场景）
 """
 
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.ui import Button, Container, DragArea, Row, SizedBox, Window
-from tiny_gui.ui._metrics import DRAG_THRESHOLD
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.ui import Button, Container, DragArea, Row, SizedBox, Window
+from lyncui.ui._metrics import DRAG_THRESHOLD
 
 
 def _mouse(win, event_type, x: float, y: float, button: str = "left"):
@@ -138,7 +138,7 @@ def test_button_inside_area_does_not_drag(headless_runner):
 
 def test_text_inside_area_still_drags(headless_runner):
     """纯展示子组件（Text）不拦截拖拽：标题文字上也能拖窗口"""
-    from tiny_gui.ui import Text
+    from lyncui.ui import Text
 
     area = DragArea(child=Container(width=300, height=40, child=Text("标题")))
     runner = headless_runner(_window_with(area))

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tiny_gui.core.events import EventType
+from lyncui.core.events import EventType
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32",
@@ -52,7 +52,7 @@ class _FakeUser32:
 
 
 def _make_window(monkeypatch, modifiers=(False, False, False), char=None):
-    from tiny_gui.platform.windows import window as win_mod
+    from lyncui.platform.windows import window as win_mod
 
     fake = _FakeUser32(modifiers=modifiers, char=char)
     monkeypatch.setattr(win_mod, "windll", SimpleNamespace(user32=fake))

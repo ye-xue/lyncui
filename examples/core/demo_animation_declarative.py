@@ -27,11 +27,11 @@ Part 3 — 合成层动画
 
 from typing import Callable, Tuple
 
-from tiny_gui import Button, Column, Container, ListView, Padding, Row, SizedBox, Text, Window
-from tiny_gui.core import Color
-from tiny_gui.ui.display.animated_props import AnimatedProps
-from tiny_gui.ui.effects import ClipRect, Opacity, Transform
-from tiny_gui.ui.layouts.align import Align, Alignment
+from lyncui import Button, Column, Container, ListView, Padding, Row, SizedBox, Text, Window
+from lyncui.core import Color
+from lyncui.ui.display.animated_props import AnimatedProps
+from lyncui.ui.effects import ClipRect, Opacity, Transform
+from lyncui.ui.layouts.align import Align, Alignment
 
 
 def _color_box(color: str, text: str, width: int = 100, height: int = 40, font_size: int = 10) -> Container:

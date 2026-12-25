@@ -8,6 +8,8 @@
 import re
 from typing import Dict
 
+from lyncui.core import Color
+from lyncui.theme import SeedTokens, Theme, theme_manager
 from tests.theme.antd_reference_data import (
     ANTD_CUSTOM_SEED,
     ANTD_DARK,
@@ -15,8 +17,6 @@ from tests.theme.antd_reference_data import (
     CUSTOM_SEEDS,
     DEFAULT_SEEDS,
 )
-from tiny_gui.core import Color
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
 
 _SEMANTIC = ("Primary", "Success", "Warning", "Error", "Info")
 _SEMANTIC_ATTRS = {

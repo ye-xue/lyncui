@@ -2,12 +2,12 @@
 
 from datetime import time
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, TimePanel
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, TimePanel
 
 
 def test_time_panel_exports():
-    from tiny_gui.ui import form
+    from lyncui.ui import form
 
     assert form.TimePanel is TimePanel
 
@@ -113,8 +113,8 @@ def test_pick_scrolls_selected_to_top():
 
 
 def test_theme_switch_preserves_value(headless_runner):
-    from tiny_gui.theme import theme_manager
-    from tiny_gui.ui import Window
+    from lyncui.theme import theme_manager
+    from lyncui.ui import Window
 
     panel = TimePanel(value=time(13, 45, 30))
     window = Window(title="T", width=400, height=400, child=panel)

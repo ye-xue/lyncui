@@ -1,6 +1,6 @@
 """测试 before_mount 生命周期钩子"""
 
-from tiny_gui.ui import Text
+from lyncui.ui import Text
 
 
 class _TestComponent(Text):

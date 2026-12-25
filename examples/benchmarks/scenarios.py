@@ -8,8 +8,8 @@
 
 from typing import Any, Callable, Dict, List, Optional
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import (
+from lyncui.core.events import EventType
+from lyncui.ui import (
     AnimatedProps,
     Button,
     Column,
@@ -25,7 +25,7 @@ from tiny_gui.ui import (
     Text,
     VirtualTable,
 )
-from tiny_gui.ui.core import Component
+from lyncui.ui.core import Component
 
 
 class Scenario:
@@ -354,7 +354,7 @@ class MessageBurstScenario(Scenario):
         self._items: List[Any] = []
 
     def build(self) -> Component:
-        from tiny_gui.ui import Message
+        from lyncui.ui import Message
 
         self._message = Message()
         return Column(children=[Text(text="message burst base content"), self._message])
@@ -363,7 +363,7 @@ class MessageBurstScenario(Scenario):
         if self._message is None:
             return
         if frame == 0:
-            from tiny_gui.ui import MessageItem
+            from lyncui.ui import MessageItem
 
             self._items = [
                 MessageItem(f"突发消息 {i}", duration=10_000_000)

@@ -7,8 +7,8 @@ ErrorBoundary）统一以 ``_children`` 作为唯一存储，``all_children``
 
 import pytest
 
-from tiny_gui.core.context import create_context
-from tiny_gui.ui import (
+from lyncui.core.context import create_context
+from lyncui.ui import (
     ErrorBoundary,
     For,
     Index,
@@ -17,7 +17,7 @@ from tiny_gui.ui import (
     Text,
     Visible,
 )
-from tiny_gui.ui.control_flow import Match, Switch
+from lyncui.ui.control_flow import Match, Switch
 
 
 class ResizeProbe(Text):

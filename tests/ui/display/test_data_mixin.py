@@ -10,22 +10,22 @@
 """
 
 
-from tiny_gui.ui.display.virtual_table.data import (
+from lyncui.ui.display.virtual_table.data import (
     VirtualTableClipboardMixin,
     VirtualTableDataMixin,
     VirtualTableSortMixin,
     _sort_key_safe,
 )
-from tiny_gui.ui.display.virtual_table.data.clipboard_mixin import (
+from lyncui.ui.display.virtual_table.data.clipboard_mixin import (
     VirtualTableClipboardMixin as ClipboardDirect,
 )
-from tiny_gui.ui.display.virtual_table.data.data_mixin import (
+from lyncui.ui.display.virtual_table.data.data_mixin import (
     VirtualTableDataMixin as DataDirect,
 )
-from tiny_gui.ui.display.virtual_table.data.sort_mixin import (
+from lyncui.ui.display.virtual_table.data.sort_mixin import (
     VirtualTableSortMixin as SortDirect,
 )
-from tiny_gui.ui.display.virtual_table.data.sort_mixin import (
+from lyncui.ui.display.virtual_table.data.sort_mixin import (
     _sort_key_safe as _sort_key_direct,
 )
 
@@ -46,9 +46,9 @@ class TestModuleImport:
         assert _sort_key_safe is _sort_key_direct
 
     def test_module_paths(self):
-        assert VirtualTableDataMixin.__module__ == "tiny_gui.ui.display.virtual_table.data.data_mixin"
-        assert VirtualTableSortMixin.__module__ == "tiny_gui.ui.display.virtual_table.data.sort_mixin"
-        assert VirtualTableClipboardMixin.__module__ == "tiny_gui.ui.display.virtual_table.data.clipboard_mixin"
+        assert VirtualTableDataMixin.__module__ == "lyncui.ui.display.virtual_table.data.data_mixin"
+        assert VirtualTableSortMixin.__module__ == "lyncui.ui.display.virtual_table.data.sort_mixin"
+        assert VirtualTableClipboardMixin.__module__ == "lyncui.ui.display.virtual_table.data.clipboard_mixin"
 
 
 class TestSortKeySafe:

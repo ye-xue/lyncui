@@ -3,8 +3,8 @@
 from datetime import date, time
 
 from examples.form.demo_form import create_demo_window
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import (
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import (
     Button,
     Calendar,
     Checkbox,

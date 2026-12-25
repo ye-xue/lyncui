@@ -13,14 +13,14 @@
 - 视觉外 2–6px 点击仍命中（24 命中区），布局尺寸不变。
 """
 
+from lyncui.core.events import EventType
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Carousel, Collapse, Text, Upload, UploadFile, Window
+from lyncui.ui._focus_ring import FOCUS_RING_SPREAD
+from lyncui.ui._hit_area import HIT_MIN_SIZE
+from lyncui.ui.display.collapse import CollapseItem
 from tests.ui._focus_ring_helpers import ring_calls
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Carousel, Collapse, Text, Upload, UploadFile, Window
-from tiny_gui.ui._focus_ring import FOCUS_RING_SPREAD
-from tiny_gui.ui._hit_area import HIT_MIN_SIZE
-from tiny_gui.ui.display.collapse import CollapseItem
 
 _KEY_CODES = {
     "ArrowLeft": 37,

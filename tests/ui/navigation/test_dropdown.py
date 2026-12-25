@@ -2,10 +2,10 @@
 
 import time
 
-from tiny_gui import Window
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button, Column, Dropdown, Input, Menu, MenuItem, TriggerMode
+from lyncui import Window
+from lyncui.core.events import EventType
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Button, Column, Dropdown, Input, Menu, MenuItem, TriggerMode
 
 
 def _settle_animation(win, runner, frames: int = 10):
@@ -206,7 +206,7 @@ class TestDropdownOptions:
             raise AssertionError("非法 placement 应抛 ValueError")
 
     def test_placement_maps_to_overlay_side(self):
-        from tiny_gui.ui.overlay.placement import OverlaySide
+        from lyncui.ui.overlay.placement import OverlaySide
 
         dropdown = Dropdown(child=Button(text="操作"), menu=_items(), placement="topRight")
         _, runner = _mount(dropdown)

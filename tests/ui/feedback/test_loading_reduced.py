@@ -14,8 +14,8 @@ Flutter 的 ``AnimationBehavior.preserve`` 是重复动画的默认值。
 
 import pytest
 
-from tiny_gui.ui import Spin, Window
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.ui import Spin, Window
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 
 @pytest.fixture(autouse=True)

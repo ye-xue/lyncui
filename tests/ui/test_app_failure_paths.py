@@ -10,10 +10,10 @@
 
 import pytest
 
-from tiny_gui import App, Text
-from tiny_gui.core import get_current_app
-from tiny_gui.platform.headless import HeadlessMessageLoop, HeadlessRenderer, HeadlessRunner
-from tiny_gui.theme import theme_manager
+from lyncui import App, Text
+from lyncui.core import get_current_app
+from lyncui.platform.headless import HeadlessMessageLoop, HeadlessRenderer, HeadlessRunner
+from lyncui.theme import theme_manager
 
 
 class _FakePlatformWindow:
@@ -74,7 +74,7 @@ class _CountingRenderer:
 
 
 def _patch_window_factories(monkeypatch, platform_window_cls, platform_windows, renderers):
-    import tiny_gui.ui.window.window as window_mod
+    import lyncui.ui.window.window as window_mod
 
     def make_platform_window(*args, **kwargs):
         window = platform_window_cls()
@@ -211,7 +211,7 @@ def test_platform_destroy_before_close_is_not_repeated(monkeypatch):
 
 
 def test_quit_from_event_callback_shuts_down_once(monkeypatch):
-    import tiny_gui.platform as platform_mod
+    import lyncui.platform as platform_mod
 
     shutdown_calls = []
     monkeypatch.setattr(platform_mod, "shutdown_system", lambda: shutdown_calls.append(1))

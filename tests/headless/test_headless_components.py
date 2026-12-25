@@ -16,7 +16,7 @@
 """
 
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     Button,
     Checkbox,
     CheckboxGroup,
@@ -562,7 +562,7 @@ class TestRowLayout:
 
 class TestContainerComposing:
     def test_container_renders_child_text(self, headless_runner):
-        from tiny_gui.core import Color
+        from lyncui.core import Color
 
         container = Container(
             width=200,

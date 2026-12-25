@@ -18,8 +18,8 @@ import time
 
 import pytest
 
-import tiny_gui.core.timer_manager as timer_module
-from tiny_gui.core.timer_manager import TimerManager
+import lyncui.core.timer_manager as timer_module
+from lyncui.core.timer_manager import TimerManager
 
 
 @pytest.fixture
@@ -430,7 +430,7 @@ class TestSingleSchedulerThread:
                 tm.set_timer(lambda: None, 60_000)
             assert threading.active_count() == base + 1, "200 个定时器只应创建 1 个线程"
             thread = tm._thread
-            assert thread is not None and thread.name == "tiny-gui-timer"
+            assert thread is not None and thread.name == "lyncui-timer"
             assert thread.daemon is True
         finally:
             tm.shutdown(wait=True)

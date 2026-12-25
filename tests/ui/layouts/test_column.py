@@ -15,7 +15,7 @@ Column 垂直布局组件独立测试
 11. child 关键字参数传入
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     BoxConstraints,
     Column,
     Component,

@@ -16,10 +16,9 @@ from types import SimpleNamespace
 from typing import Any, Dict, Iterator, List, Optional
 from unittest.mock import MagicMock
 
-from tests.ui.display._spy_context import SpyContext
-from tiny_gui.core import Color
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Chart,
     PreviewGroup,
@@ -32,8 +31,9 @@ from tiny_gui.ui import (
     UploadFile,
     Window,
 )
-from tiny_gui.ui._metrics import transfer_metrics, upload_metrics
-from tiny_gui.ui.display.image import _show_image_preview
+from lyncui.ui._metrics import transfer_metrics, upload_metrics
+from lyncui.ui.display.image import _show_image_preview
+from tests.ui.display._spy_context import SpyContext
 
 _THEME_SEQ = itertools.count()
 
@@ -174,7 +174,7 @@ class TestTreeThemeTokens:
         assert theme.border_radius_sm == 12
 
         rects = _rect_calls(context)
-        from tiny_gui.ui._metrics import tree_metrics
+        from lyncui.ui._metrics import tree_metrics
 
         checkbox_size = tree_metrics()["checkbox_size"]
         boxes = [
@@ -196,7 +196,7 @@ class TestTreeThemeTokens:
 class TestTransferThemeTokens:
     def test_checkbox_button_and_scrollbar_radii(self, monkeypatch):
         """P1-14/15 勾选框与穿梭按钮走 border_radius_sm；P1-16 滚动条尺寸派生。"""
-        import tiny_gui.ui.form.transfer as transfer_module
+        import lyncui.ui.form.transfer as transfer_module
 
         # 中间按钮图标用字形缓存绘制，与圆角无关：桩掉避免依赖渲染后端
         monkeypatch.setattr(transfer_module, "paint_glyph_cached", lambda *args, **kwargs: None)

@@ -6,8 +6,8 @@ Notification 通知提醒框组件完整功能演示
 window.notification.open/success/info/warning/error 服务式创建等效果
 """
 
-from tiny_gui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
-from tiny_gui.ui.feedback import NotificationItem
+from lyncui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
+from lyncui.ui.feedback import NotificationItem
 
 
 def create_demo_window():

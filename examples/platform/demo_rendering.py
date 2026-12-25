@@ -1,14 +1,14 @@
 """
 完整渲染功能演示
-展示 tiny_gui 渲染系统支持的所有绘图功能
+展示 lyncui 渲染系统支持的所有绘图功能
 """
 
 import platform as _platform
 import struct
 
-from tiny_gui import Component, Window
-from tiny_gui.core import Color, Font, Rect
-from tiny_gui.ui import ListView
+from lyncui import Component, Window
+from lyncui.core import Color, Font, Rect
+from lyncui.ui import ListView
 
 
 class CompleteRenderingDemo(Component):
@@ -36,7 +36,7 @@ class CompleteRenderingDemo(Component):
         )
 
         context.draw_text(
-            text="tiny_gui Rendering System - All Features Showcase",
+            text="lyncui Rendering System - All Features Showcase",
             rect=Rect(x=50, y=60, width=1100, height=30),
             font=Font(size=14),
             color=Color.from_rgb(100, 100, 100),
@@ -789,7 +789,7 @@ class CompleteRenderingDemo(Component):
         self._draw_section_title(context, "9. Text Measurement (文本测量)", section_y)
         section_y += 40
 
-        sample_text = "Hello tiny_gui!"
+        sample_text = "Hello lyncui!"
         sample_font = Font(family="Microsoft YaHei", size=18, weight=700)
 
         tw, th = context.measure_text(sample_text, sample_font)

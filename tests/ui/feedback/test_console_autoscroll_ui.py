@@ -11,12 +11,12 @@
 
 import pytest
 
+from lyncui.core.events import EventType
+from lyncui.theme import theme_manager
+from lyncui.ui import Window
+from lyncui.ui._hit_area import HIT_MIN_SIZE
+from lyncui.ui.feedback.console import Console
 from tests.ui._focus_ring_helpers import ring_calls
-from tiny_gui.core.events import EventType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Window
-from tiny_gui.ui._hit_area import HIT_MIN_SIZE
-from tiny_gui.ui.feedback.console import Console
 
 #: 「跳到最新」按钮文案（与 Console 内部常量一致）
 JUMP_LABEL = "跳到最新"

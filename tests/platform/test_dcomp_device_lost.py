@@ -21,12 +21,12 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture
 def dcomp():
-    return pytest.importorskip("tiny_gui.platform.windows.dcomp_renderer")
+    return pytest.importorskip("lyncui.platform.windows.dcomp_renderer")
 
 
 @pytest.fixture
 def d2d():
-    return pytest.importorskip("tiny_gui.platform.windows.d2d_renderer")
+    return pytest.importorskip("lyncui.platform.windows.d2d_renderer")
 
 
 def _make_renderer_stub(dcomp):

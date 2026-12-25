@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 from typing import List
 
-UI_ROOT = Path(__file__).resolve().parents[1] / "src" / "tiny_gui" / "ui"
+UI_ROOT = Path(__file__).resolve().parents[1] / "src" / "lyncui" / "ui"
 
 #: 允许出现 ``weight=700`` 的文件（仅用户显式粗体出口）
 WEIGHT_700_WHITELIST = {

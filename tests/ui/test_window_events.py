@@ -9,9 +9,9 @@
 - 以上事件均停止传播
 """
 
-from tiny_gui.core.animation import Animatable
-from tiny_gui.core.events import EventType, WindowEvent, WindowInputEvent
-from tiny_gui.ui import Text, Window
+from lyncui.core.animation import Animatable
+from lyncui.core.events import EventType, WindowEvent, WindowInputEvent
+from lyncui.ui import Text, Window
 
 
 class _ActiveAnim(Animatable):

@@ -5,7 +5,7 @@ Result 结果页组件完整功能演示
 展示成功 / 失败 / 警告 / 信息 / 403 / 404 / 500 与操作区
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     Button,
     Column,
     Container,

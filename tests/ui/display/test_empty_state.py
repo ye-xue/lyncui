@@ -1,6 +1,6 @@
 """Empty 组件与 ListView / Tree 空状态接入测试。"""
 
-from tiny_gui.ui import Button, Empty, ListView, Text, Tree, TreeNode, Window
+from lyncui.ui import Button, Empty, ListView, Text, Tree, TreeNode, Window
 
 
 def _mount(headless_runner, child, width=400, height=300):

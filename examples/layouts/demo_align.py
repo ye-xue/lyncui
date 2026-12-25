@@ -11,8 +11,8 @@ Align / Center 对齐布局组件完整演示
 5. Center - Align 的居中便捷子类
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.ui import (
     Align,
     Button,
     Center,
@@ -25,7 +25,7 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.enums import ContainerAlignment
+from lyncui.ui.enums import ContainerAlignment
 
 
 def _make_align_demo(alignment: str, label: str):

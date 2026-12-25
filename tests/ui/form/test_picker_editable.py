@@ -2,8 +2,8 @@
 
 from datetime import date
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Column, DatePicker, Input, TimePicker, Window
+from lyncui.core.events import EventType
+from lyncui.ui import Column, DatePicker, Input, TimePicker, Window
 
 
 def _make_window(headless_runner, *children):
@@ -165,7 +165,7 @@ class TestPickerEditableTrigger:
         assert window.focus_manager.get_focused() is None
 
     def test_outside_click_clears_focus_when_panel_closed(self, headless_runner):
-        from tiny_gui.ui import Text
+        from lyncui.ui import Text
 
         picker = TimePicker(value="08:00:30")
         hint = Text(text="其它区域", selectable=False)  # 非可聚焦组件

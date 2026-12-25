@@ -5,8 +5,8 @@ Cascader 级联选择组件完整功能演示
 展示省市区三级、多选分类、搜索、懒加载与任意层级选择
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui import (
+from lyncui import create_signal
+from lyncui.ui import (
     Cascader,
     Column,
     ListView,

@@ -1,7 +1,7 @@
 """InputNumber 测试。"""
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import InputNumber, Text, Window
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import InputNumber, Text, Window
 
 
 def _mount(child, width=400, height=120):

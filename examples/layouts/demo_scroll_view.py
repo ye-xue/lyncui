@@ -12,8 +12,8 @@ ScrollView 单子滚动视口演示
 6. Window 保持不变 - 滚动完全由 ScrollView 负责
 """
 
-from tiny_gui.core import Color, create_signal
-from tiny_gui.ui import (
+from lyncui.core import Color, create_signal
+from lyncui.ui import (
     Button,
     Center,
     Column,

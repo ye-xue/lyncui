@@ -5,8 +5,8 @@ TreeSelect 树选择组件完整功能演示
 展示组织单选、权限多选、复选框级联、搜索、懒加载与清除
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui import (
+from lyncui import create_signal
+from lyncui.ui import (
     Column,
     ListView,
     SizedBox,
@@ -14,7 +14,7 @@ from tiny_gui.ui import (
     TreeSelect,
     Window,
 )
-from tiny_gui.ui.display.tree import TreeNode
+from lyncui.ui.display.tree import TreeNode
 
 ORG = [
     TreeNode(

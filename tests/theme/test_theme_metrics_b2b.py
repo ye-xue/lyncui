@@ -21,10 +21,10 @@ from typing import Any, Dict, Iterator
 
 import pytest
 
-import tiny_gui.ui.navigation.steps as steps_module
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+import lyncui.ui.navigation.steps as steps_module
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Component,
@@ -45,7 +45,7 @@ from tiny_gui.ui import (
     Tooltip,
     Window,
 )
-from tiny_gui.ui._metrics import (
+from lyncui.ui._metrics import (
     context_menu_metrics,
     drawer_metrics,
     loading_metrics,
@@ -59,9 +59,9 @@ from tiny_gui.ui._metrics import (
     tabs_metrics,
     tooltip_metrics,
 )
-from tiny_gui.ui.feedback.notification import NotificationItem
-from tiny_gui.ui.navigation.menu import MenuItem
-from tiny_gui.ui.navigation.steps import StepItem
+from lyncui.ui.feedback.notification import NotificationItem
+from lyncui.ui.navigation.menu import MenuItem
+from lyncui.ui.navigation.steps import StepItem
 
 _THEME_SEQ = itertools.count()
 _DEFAULT_CONSTRAINTS = BoxConstraints(0, 800, 0, 600)
@@ -240,7 +240,7 @@ class TestMetricsDefaults:
 
 
 def _medium_size():
-    from tiny_gui.ui.enums import ComponentSize
+    from lyncui.ui.enums import ComponentSize
 
     return ComponentSize.MEDIUM
 

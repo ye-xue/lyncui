@@ -6,7 +6,7 @@ Color.from_hex 的 LRU 缓存共享同一不可变实例。
 
 import pytest
 
-from tiny_gui.core import Color, Font, Rect
+from lyncui.core import Color, Font, Rect
 
 
 class TestValueObjectsImmutable:

@@ -5,8 +5,8 @@ Segmented 分段控制器组件完整演示
 展示基础切换、block 撑满、带图标、禁用项与受控用法
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui import (
+from lyncui import create_signal
+from lyncui.ui import (
     Column,
     ListView,
     Row,
@@ -16,7 +16,7 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.display.icons import Appstore, Bars, UnorderedList
+from lyncui.ui.display.icons import Appstore, Bars, UnorderedList
 
 
 def create_demo_window():

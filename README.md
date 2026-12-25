@@ -1,8 +1,8 @@
-# Tiny GUI
+# LyncUI
 
 > 基于 Ant Design v6 风格的现代化 Python GUI 框架
 
-![Tiny GUI 综合演示效果：能力全景首页](https://raw.githubusercontent.com/ye-xue/tiny_gui/main/docs/images/demo_complete.png)
+![LyncUI 综合演示效果：能力全景首页](https://raw.githubusercontent.com/ye-xue/LyncUI/main/docs/images/demo_complete.png)
 
 > 上图来自 `examples/demo_complete.py` 的真实运行截图：自绘标题栏、能力地图、左侧导航、主题切换与实时日志浮层均可在同一窗口中交互体验。运行命令：`python examples/demo_complete.py`。
 
@@ -57,8 +57,8 @@
 > 前置要求：**Windows 7+**，Python 3.8+。无需第三方依赖（纯 ctypes 实现）。
 
 ```bash
-git clone https://github.com/ye-xue/tiny_gui.git
-cd tiny_gui
+git clone https://github.com/ye-xue/LyncUI.git
+cd LyncUI
 pip install -e .
 ```
 
@@ -141,7 +141,7 @@ python examples/feedback/demo_overlay_host.py
 ### Hello World
 
 ```python
-from tiny_gui.ui import Window, Text, Button, Column
+from lyncui.ui import Window, Text, Button, Column
 
 def on_click(event=None):
     print("按钮被点击！")
@@ -152,7 +152,7 @@ window = Window(
     height=300,
     child=Column(
         children=[
-            Text(text="欢迎使用 Tiny GUI！", font_size=18),
+            Text(text="欢迎使用 LyncUI！", font_size=18),
             Button(text="点击我", on_click=on_click, type="primary")
         ],
         spacing=20,
@@ -168,7 +168,7 @@ window.run()
 多窗口使用 `App`：App 持有唯一的 `EventLoop` 与平台消息循环，窗口只是注册项。组件归属由组件树解析，关闭一个窗口不影响其他窗口。
 
 ```python
-from tiny_gui import App, Button, Column, Text, create_memo, create_signal
+from lyncui import App, Button, Column, Text, create_memo, create_signal
 
 
 def main():
@@ -203,15 +203,15 @@ if __name__ == "__main__":
 - 最后一个窗口关闭时默认退出；托盘/后台驻留应用设置 `App(quit_on_last_window_closed=False)`。运行中调用 `app.close_all()` 等同关闭所有窗口（同样遵循该策略）。
 - 单窗口仍可用 `render()` / `Window.run()`（内部创建隐式 App，行为与 0.9 一致）。
 - 应用级托盘：`app.bind_tray()` 管理单图标与多窗口菜单；`Window.bind_tray()` 在 App 内复用同一图标；`bind_tray(show=False)` 后用 `app.show_tray()` / `app.hide_tray()` 控制图标显示。
-- 完整示例：[examples/platform/demo_multi_window.py](https://github.com/ye-xue/tiny_gui/blob/main/examples/platform/demo_multi_window.py)
+- 完整示例：[examples/platform/demo_multi_window.py](https://github.com/ye-xue/LyncUI/blob/main/examples/platform/demo_multi_window.py)
 
 ### Solid 风格入口（推荐）
 
-顶层 `tiny_gui` 导出常用且核心的 API：响应式原语 / store /
-控制流组件 + 常用组件，以及 `render()` 一行启动；具体组件按层级从 `tiny_gui.ui` 导入。
+顶层 `lyncui` 导出常用且核心的 API：响应式原语 / store /
+控制流组件 + 常用组件，以及 `render()` 一行启动；具体组件按层级从 `lyncui.ui` 导入。
 
 ```python
-from tiny_gui import Button, Row, Text, create_memo, create_signal, render
+from lyncui import Button, Row, Text, create_memo, create_signal, render
 
 
 class Counter(Row):
@@ -232,21 +232,21 @@ if __name__ == "__main__":
     render(lambda: Counter(label="计数", initial=5), title="Counter", width=480, height=200)
 ```
 
-- 教程：[docs/GUIDE_solid_style.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_solid_style.md)
-- 速查：[docs/CHEATSHEET_solid.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/CHEATSHEET_solid.md)
-- Showcase：[examples/core/demo_store.py](https://github.com/ye-xue/tiny_gui/blob/main/examples/core/demo_store.py) / [demo_context.py](https://github.com/ye-xue/tiny_gui/blob/main/examples/core/demo_context.py)
+- 教程：[docs/GUIDE_solid_style.md](https://github.com/ye-xue/LyncUI/blob/main/docs/GUIDE_solid_style.md)
+- 速查：[docs/CHEATSHEET_solid.md](https://github.com/ye-xue/LyncUI/blob/main/docs/CHEATSHEET_solid.md)
+- Showcase：[examples/core/demo_store.py](https://github.com/ye-xue/LyncUI/blob/main/examples/core/demo_store.py) / [demo_context.py](https://github.com/ye-xue/LyncUI/blob/main/examples/core/demo_context.py)
 
 ### 导入约定
 
-顶层 `tiny_gui` 导出**常用且核心的 API**（Solid 风格原语 / store / 控制流 + 常用组件 + `render()`），完整组件库与其余功能请从对应子模块按层级导入：
+顶层 `lyncui` 导出**常用且核心的 API**（Solid 风格原语 / store / 控制流 + 常用组件 + `render()`），完整组件库与其余功能请从对应子模块按层级导入：
 
 | 入口 | 内容 | 示例 |
 |------|------|------|
-| `from tiny_gui import ...` | 常用且核心 API：响应式原语 / `create_store` / `create_selector` / `create_context`、控制流（`Show` / `For` / `Index` / `Provider` / `ErrorBoundary` / `ThemeScope`；`Switch` / `Match` 成对从 `tiny_gui.ui.control_flow` 导入）、`run_in_background` / `BackgroundTask` / `TaskPriority`、`Router`、`theme_manager` / `Theme` / `SeedTokens`，以及常用组件（`Window` / `Component` / `Row` / `Column` / `Container` / `Stack` / `Center` / `Padding` / `SizedBox` / `Expanded` / `ListView` / `ScrollView` / `Text` / `Button` / `Input` / `Checkbox` / `Switch`（表单） / `Modal` / `Message` / `Overlay` / `RouterView`）+ `render()` | `from tiny_gui import create_store, render` |
-| `from tiny_gui.ui import ...` | **完整组件库与枚举**（Tag、Badge、Slider、Select、Tabs、Table、Tree 等；`ClipPath` / `Shadow` / `Border` / `Background` 从 `tiny_gui.ui.effects` 导入） | `from tiny_gui.ui import Select, ComponentSize` |
-| `from tiny_gui.core import ...` | 核心功能（事件、动画、定时器、焦点管理、响应式等） | `from tiny_gui.core import Router, create_signal` |
-| `from tiny_gui.theme import ...` | 主题令牌与主题管理 | `from tiny_gui.theme import Theme, SeedTokens, theme_manager` |
-| `from tiny_gui.platform import ...` | 平台抽象接口（`ISystem` / `IWindow` / `IRenderer`） | `from tiny_gui.platform import ISystem` |
+| `from lyncui import ...` | 常用且核心 API：响应式原语 / `create_store` / `create_selector` / `create_context`、控制流（`Show` / `For` / `Index` / `Provider` / `ErrorBoundary` / `ThemeScope`；`Switch` / `Match` 成对从 `lyncui.ui.control_flow` 导入）、`run_in_background` / `BackgroundTask` / `TaskPriority`、`Router`、`theme_manager` / `Theme` / `SeedTokens`，以及常用组件（`Window` / `Component` / `Row` / `Column` / `Container` / `Stack` / `Center` / `Padding` / `SizedBox` / `Expanded` / `ListView` / `ScrollView` / `Text` / `Button` / `Input` / `Checkbox` / `Switch`（表单） / `Modal` / `Message` / `Overlay` / `RouterView`）+ `render()` | `from lyncui import create_store, render` |
+| `from lyncui.ui import ...` | **完整组件库与枚举**（Tag、Badge、Slider、Select、Tabs、Table、Tree 等；`ClipPath` / `Shadow` / `Border` / `Background` 从 `lyncui.ui.effects` 导入） | `from lyncui.ui import Select, ComponentSize` |
+| `from lyncui.core import ...` | 核心功能（事件、动画、定时器、焦点管理、响应式等） | `from lyncui.core import Router, create_signal` |
+| `from lyncui.theme import ...` | 主题令牌与主题管理 | `from lyncui.theme import Theme, SeedTokens, theme_manager` |
+| `from lyncui.platform import ...` | 平台抽象接口（`ISystem` / `IWindow` / `IRenderer`） | `from lyncui.platform import ISystem` |
 
 > 💡 组件内部的定时器/动画资源统一通过所属窗口访问：`window.timer_manager.set_timer(...)`，顶层不提供全局单例。
 
@@ -297,7 +297,7 @@ if __name__ == "__main__":
 | CheckboxGroup | 复选框组 | `CheckboxGroup(value=["a"], children=[...], show_select_all=True)` |
 | Radio | 单选框（Group options / 按钮式） | `Radio(text="选项", value="a")`；`RadioGroup(options=["A", "B"])`；`RadioButton(text="按钮", value="b")` |
 | Slider | 滑块（区间双滑块 / 刻度） | `Slider(value=50, min=0, max=100, on_change=func)`；`Slider(range=True, value=(20, 80), marks={0: "0", 100: "100"})` |
-| Switch | 开关（loading） | `Switch(checked=True)`；`Switch(checked=True, loading=True)`（表单开关；顶层 `tiny_gui.Switch` 与 `tiny_gui.ui.Switch` 一致） |
+| Switch | 开关（loading） | `Switch(checked=True)`；`Switch(checked=True, loading=True)`（表单开关；顶层 `lyncui.Switch` 与 `lyncui.ui.Switch` 一致） |
 | Select | 下拉选择（单选 / multiple / tags / 分组 / 远程搜索 / 自定义选项 / 受控 open） | `Select(options=[{"label": "苹果", "value": "apple"}], on_change=func)`；`Select(mode="multiple", value=["a"], max_tag_count=3, allow_clear=True)`；`Select(show_search=True, on_search=func)`；`Select(open=signal, on_open_change=setter)` |
 | Rate | 评分（半星 / 自定义图标字符或组件模板） | `Rate(value=3, count=5)`；`Rate(value=3, character=Icon(text="♥"))` |
 | DatePicker | 日期 / 日期时间选择（show_time / date-month-year 视图 / disabled_date / allow_clear） | `DatePicker(value="2024-06-15", on_change=func)`；`DatePicker(show_time=True, value="2024-06-15 13:45:30")`；`DatePicker(disabled_date=lambda d: d.weekday() >= 5)` |
@@ -388,7 +388,7 @@ if __name__ == "__main__":
 | Visible | 显隐（等价 `Show(keep_alive=True)`，隐藏保留状态） | `Visible(when=flag, child=...)` |
 | Disabled | 禁用 | `Disabled(disabled=True, child=...)` |
 
-> 💡 `ClipPath` / `Shadow` / `Border` / `Background` 不在 `tiny_gui.ui` 顶层导出，需从 `tiny_gui.ui.effects` 导入。
+> 💡 `ClipPath` / `Shadow` / `Border` / `Background` 不在 `lyncui.ui` 顶层导出，需从 `lyncui.ui.effects` 导入。
 
 ### 控制流组件
 
@@ -400,8 +400,8 @@ if __name__ == "__main__":
 | ThemeScope | 子树主题（对标 antd `ConfigProvider` / Flutter `Theme`） | `ThemeScope(theme=my_theme, child=lambda: Page())` |
 
 > 💡 配合 `create_signal(list)` 使用：`set_todos(todos() + [item])` 构造新列表触发更新。For 自动响应信号变化。
-> 控制流 `Switch` 与 `Match` 从 `tiny_gui.ui.control_flow` 导入；顶层 `tiny_gui.Switch`
-> 与 `tiny_gui.ui.Switch` 都是表单开关。
+> 控制流 `Switch` 与 `Match` 从 `lyncui.ui.control_flow` 导入；顶层 `lyncui.Switch`
+> 与 `lyncui.ui.Switch` 都是表单开关。
 
 ### 浮层 / 系统组件
 
@@ -417,7 +417,7 @@ if __name__ == "__main__":
 
 ### 设计令牌系统
 
-Tiny GUI 采用**四层 token 模型**（[ADR 0006](https://github.com/ye-xue/tiny_gui/blob/main/docs/adr/0006-theme-token-layers.md)）：
+LyncUI 采用**四层 token 模型**（[ADR 0006](https://github.com/ye-xue/LyncUI/blob/main/docs/adr/0006-theme-token-layers.md)）：
 
 ```text
 SeedTokens → Map（AntD map token）→ Alias（Theme 公开集合）→ Component（组件 schema）
@@ -430,7 +430,7 @@ SeedTokens → Map（AntD map token）→ Alias（Theme 公开集合）→ Compo
 > 应用代码可直接读取 Map token；**自定义组件实现**请只读 Alias + Component token（Map 只用于覆盖，不在组件内拼 token 名）。
 
 ```python
-from tiny_gui.theme import theme_manager
+from lyncui.theme import theme_manager
 
 theme = theme_manager.current_theme
 
@@ -470,7 +470,7 @@ theme.bg_code
 ### 主题切换与组件级覆盖
 
 ```python
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
+from lyncui.theme import SeedTokens, Theme, theme_manager
 
 # 切换主题（按注册名切换，不做暗色智能切换）
 theme_manager.set_theme('light')    # 浅色主题
@@ -513,7 +513,7 @@ SeedTokens(components={
 ```
 
 逐组件 key 表与 antd（6.6.8）对照见
-[GUIDE_implementation_patterns.md §6.4.3 / §6.4.4](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_implementation_patterns.md#643-phase-3剩余组件-token-与公开子集)。
+[GUIDE_implementation_patterns.md §6.4.3 / §6.4.4](https://github.com/ye-xue/LyncUI/blob/main/docs/GUIDE_implementation_patterns.md#643-phase-3剩余组件-token-与公开子集)。
 
 > raw style 入口（`TableColumn.cell_style` / `Table.row_classes` /
 > `RowSeriesNumber.style` / Descriptions 的 `label_style`）同样接受语义色名：
@@ -545,8 +545,8 @@ Rate(color="#fa8c16")                     # P0 起同样可用
 主题沿 `logical_parent` 继承，浮层子树同样生效。
 
 ```python
-from tiny_gui.theme import SeedTokens, Theme
-from tiny_gui.ui import ThemeScope
+from lyncui.theme import SeedTokens, Theme
+from lyncui.ui import ThemeScope
 
 brand = Theme(SeedTokens(name="brand", color_primary="#722ed1"))
 ThemeScope(theme=brand, child=lambda: Page())     # 只影响 Page 子树
@@ -564,7 +564,7 @@ ThemeScope(theme=brand, child=lambda: Page())     # 只影响 Page 子树
 组件按语义使用领域枚举：
 
 ```python
-from tiny_gui.ui import Button, Tag, Text, ButtonType, ButtonColor, TextType
+from lyncui.ui import Button, Tag, Text, ButtonType, ButtonColor, TextType
 
 Button(text="确认", type=ButtonType.PRIMARY)
 Button(text="删除", color=ButtonColor.DANGER)
@@ -581,7 +581,7 @@ Text(text="注意", type=TextType.WARNING)
 ### 组件尺寸枚举 (ComponentSize) ⭐
 
 ```python
-from tiny_gui.ui import Button, ComponentSize
+from lyncui.ui import Button, ComponentSize
 
 Button(text="小按钮", size=ComponentSize.SMALL)
 Button(text="默认按钮", size=ComponentSize.MEDIUM)
@@ -646,7 +646,7 @@ window.loading.show("加载中"); window.loading.hide()
 
 > 高级：需要作用域隔离（嵌套宿主）或自定义层集合时，可直接使用 `OverlayHost`
 > 组件；普通应用无需关心——`Window` 已自带默认根宿主。详见
-> [GUIDE_overlay.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_overlay.md)。
+> [GUIDE_overlay.md](https://github.com/ye-xue/LyncUI/blob/main/docs/GUIDE_overlay.md)。
 
 ### 实时性能浮层
 
@@ -687,20 +687,20 @@ window.enable_frame_metrics(True)          # 不显示浮层时手动开启轻�
   浮层可见或 `enable_perf_stats=True` 时开启；全部关闭时每帧零额外采样，
   不产生额外渲染、事件计时或日志。
 - 关闭按钮、四角停靠与 `on_close` 回调见
-  [GUIDE_perf_overlay.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_perf_overlay.md)。
+  [GUIDE_perf_overlay.md](https://github.com/ye-xue/LyncUI/blob/main/docs/GUIDE_perf_overlay.md)。
 
 ---
 
 ## ⚡ 响应式系统
 
-Tiny GUI 采用 **SolidJS 风格的响应式系统**，提供函数式 API、细粒度更新和自动依赖追踪。
+LyncUI 采用 **SolidJS 风格的响应式系统**，提供函数式 API、细粒度更新和自动依赖追踪。
 
 ### SolidJS 风格 API
 
 #### create_signal - 创建响应式信号
 
 ```python
-from tiny_gui import create_signal
+from lyncui import create_signal
 
 # 创建信号（返回 getter, setter）
 count, set_count = create_signal(0)
@@ -721,7 +721,7 @@ set_count.update(lambda c: c + 5)  # count() => 15
 #### create_memo - 计算属性
 
 ```python
-from tiny_gui import create_signal, create_memo
+from lyncui import create_signal, create_memo
 
 count, set_count = create_signal(5)
 
@@ -741,7 +741,7 @@ print(message())   # "Count is 7"
 #### create_effect - 副作用管理
 
 ```python
-from tiny_gui import create_signal, create_effect
+from lyncui import create_signal, create_effect
 
 count, set_count = create_signal(0)
 
@@ -761,8 +761,8 @@ set_count(3)  # 不会输出
 #### create_signal - 响应式列表
 
 ```python
-from tiny_gui import create_signal, For
-from tiny_gui.ui import Text
+from lyncui import create_signal, For
+from lyncui.ui import Text
 
 todos, set_todos = create_signal([
     {"id": 1, "text": "学习", "done": False},
@@ -781,7 +781,7 @@ For(each=todos, builder=lambda item: Text(text=item["text"]))
 #### 链式计算属性
 
 ```python
-from tiny_gui import create_signal, create_memo
+from lyncui import create_signal, create_memo
 
 count, set_count = create_signal(2)
 
@@ -797,11 +797,11 @@ print(quadruple())  # 12 (3 * 2 * 2)
 
 ### 响应式 UI
 
-Tiny GUI 的组件**直接支持响应式属性**，只需将 Signal getter 传给组件即可：
+LyncUI 的组件**直接支持响应式属性**，只需将 Signal getter 传给组件即可：
 
 ```python
-from tiny_gui import create_signal
-from tiny_gui.ui import Window, Column, Text, Button
+from lyncui import create_signal
+from lyncui.ui import Window, Column, Text, Button
 
 count, set_count = create_signal(0)
 
@@ -837,18 +837,18 @@ window.run()
 4. **运行时切换**：同一属性可在静态值与响应式值之间随时切换，旧绑定自动清理
 
 **详细文档：**
-- [响应式系统完整指南](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_reactive.md)
-- [响应式系统速查表](https://github.com/ye-xue/tiny_gui/blob/main/docs/CHEATSHEET_reactive.md)
-- [响应式系统完整示例](https://github.com/ye-xue/tiny_gui/blob/main/examples/core/demo_reactive.py) ⭐
+- [响应式系统完整指南](https://github.com/ye-xue/LyncUI/blob/main/docs/GUIDE_reactive.md)
+- [响应式系统速查表](https://github.com/ye-xue/LyncUI/blob/main/docs/CHEATSHEET_reactive.md)
+- [响应式系统完整示例](https://github.com/ye-xue/LyncUI/blob/main/examples/core/demo_reactive.py) ⭐
 
 ---
 
 ## 🌱 生命周期
 
-Tiny GUI 提供三阶段生命周期管理：
+LyncUI 提供三阶段生命周期管理：
 
 ```python
-from tiny_gui.ui import Window, Column, Text
+from lyncui.ui import Window, Column, Text
 
 class TimerComponent(Text):
     def __init__(self, **kwargs):
@@ -903,20 +903,20 @@ on_unmount() - 清理资源
 ```
 
 **详细文档：**
-- [生命周期管理完整指南](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_lifecycle.md)
-- [完整示例代码](https://github.com/ye-xue/tiny_gui/blob/main/examples/core/demo_lifecycle.py) ⭐
+- [生命周期管理完整指南](https://github.com/ye-xue/LyncUI/blob/main/docs/GUIDE_lifecycle.md)
+- [完整示例代码](https://github.com/ye-xue/LyncUI/blob/main/examples/core/demo_lifecycle.py) ⭐
 
 ---
 
 ## 🧭 路由系统
 
-Tiny GUI 提供完整的路由系统，支持多页面应用的导航管理。
+LyncUI 提供完整的路由系统，支持多页面应用的导航管理。
 
 ### 基础用法
 
 ```python
-from tiny_gui.core import Router
-from tiny_gui.ui import RouterView, Window, Column, Text, Button
+from lyncui.core import Router
+from lyncui.ui import RouterView, Window, Column, Text, Button
 
 # 1. 创建路由器
 router = Router()
@@ -1047,9 +1047,9 @@ if router.can_go_back():
 ```
 
 **详细文档：**
-- [路由系统完整指南](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_router.md)
-- [路由系统速查表](https://github.com/ye-xue/tiny_gui/blob/main/docs/CHEATSHEET_router.md)
-- [完整示例代码（声明式路由表 + 命令式 API）](https://github.com/ye-xue/tiny_gui/blob/main/examples/core/demo_router.py) ⭐
+- [路由系统完整指南](https://github.com/ye-xue/LyncUI/blob/main/docs/GUIDE_router.md)
+- [路由系统速查表](https://github.com/ye-xue/LyncUI/blob/main/docs/CHEATSHEET_router.md)
+- [完整示例代码（声明式路由表 + 命令式 API）](https://github.com/ye-xue/LyncUI/blob/main/examples/core/demo_router.py) ⭐
 
 ---
 
@@ -1124,7 +1124,7 @@ BoxConstraints.expand()          # 无限扩展
 ### 主题 API
 
 ```python
-from tiny_gui import theme_manager, Theme, SeedTokens
+from lyncui import theme_manager, Theme, SeedTokens
 
 # 读取当前主题 token（Color / int / float）
 theme = theme_manager.current_theme
@@ -1140,7 +1140,7 @@ theme_manager.set_theme('dark')
 ### 响应式 API
 
 ```python
-from tiny_gui import create_signal, create_memo, create_effect
+from lyncui import create_signal, create_memo, create_effect
 
 # 创建信号（返回 getter, setter）
 count, set_count = create_signal(0)
@@ -1170,7 +1170,7 @@ window = Window(
 ### 后台任务 API
 
 ```python
-from tiny_gui import run_in_background, BackgroundTask, TaskPriority
+from lyncui import run_in_background, BackgroundTask, TaskPriority
 
 # 基本用法：后台执行耗时操作，结果回主线程
 run_in_background(
@@ -1221,8 +1221,8 @@ run_in_background(
 ## 📂 项目结构
 
 ```
-tiny_gui/
-├── src/tiny_gui/
+lyncui/
+├── src/lyncui/
 │   ├── core/              # 核心模块
 │   │   ├── reactive.py           # SolidJS 风格响应式系统 ⭐
 │   │   ├── background.py          # 后台任务管理 ⭐
@@ -1276,38 +1276,38 @@ tiny_gui/
 
 ### 📚 文档导航
 
-- 完整教程：`docs/GUIDE_*.md`（实时性能浮层见 [GUIDE_perf_overlay.md](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_perf_overlay.md)）
-- 设计规范：[视觉设计规范](https://github.com/ye-xue/tiny_gui/blob/main/docs/GUIDE_design.md)（所有组件：全局规则 + 自研组件逐项规范，antd 对应组件按 antd 官方组件级细节）
+- 完整教程：`docs/GUIDE_*.md`（实时性能浮层见 [GUIDE_perf_overlay.md](https://github.com/ye-xue/LyncUI/blob/main/docs/GUIDE_perf_overlay.md)）
+- 设计规范：[视觉设计规范](https://github.com/ye-xue/LyncUI/blob/main/docs/GUIDE_design.md)（所有组件：全局规则 + 自研组件逐项规范，antd 对应组件按 antd 官方组件级细节）
 - 速查表：`docs/CHEATSHEET_*.md`
-- 架构决策：[docs/adr/](https://github.com/ye-xue/tiny_gui/blob/main/docs/adr/README.md)
+- 架构决策：[docs/adr/](https://github.com/ye-xue/LyncUI/blob/main/docs/adr/README.md)
 
 ---
 
 ## 🪟 平台支持现状
 
-Tiny GUI 的平台层通过抽象接口解耦。生产后端当前仅有 Windows；同时提供**完整的 Headless 后端**（纯 Python 桩，测试/CI 可运行，不产生像素输出）：
+LyncUI 的平台层通过抽象接口解耦。生产后端当前仅有 Windows；同时提供**完整的 Headless 后端**（纯 Python 桩，测试/CI 可运行，不产生像素输出）：
 
 | 平台 | 状态 | 渲染后端 | 说明 |
 |------|------|----------|------|
 | **Windows 7+** | ✅ 完整支持 | DComp 分层合成（Win8.1+，默认）/ D2D（Win7 回退） | 主开发与测试平台，所有功能可用 |
-| **Headless（任意平台）** | ✅ 测试/CI 后端 | 纯 Python 桩（记录绘制调用） | `TINY_GUI_BACKEND=headless` 显式启用，配合 `HeadlessRunner` 驱动帧与事件 |
+| **Headless（任意平台）** | ✅ 测试/CI 后端 | 纯 Python 桩（记录绘制调用） | `LYNCUI_BACKEND=headless` 显式启用，配合 `HeadlessRunner` 驱动帧与事件 |
 | **macOS** | ❌ 未实现 | — | 抽象层 `IRenderer` / `ISystem` / `IWindow` 已就绪，待实现 Core Graphics 后端 |
 | **Linux** | ❌ 未实现 | — | 抽象层已就绪，待实现 Cairo / X11 后端 |
 
 ### 后端选择
 
-后端解析是**惰性**的：`import tiny_gui` 不触发后端选择（纯逻辑模块始终可用），首次平台使用（访问三个别名 / `get_platform_backend()` / `get_system()` / `get_message_loop()` / 创建 `Window`）才按候选链解析：
+后端解析是**惰性**的：`import lyncui` 不触发后端选择（纯逻辑模块始终可用），首次平台使用（访问三个别名 / `get_platform_backend()` / `get_system()` / `get_message_loop()` / 创建 `Window`）才按候选链解析：
 
 ```bash
 # 默认：Windows 用 DComp（Win8.1+），失败或旧系统回退 D2D；非 Windows 平台首次平台使用抛 NotImplementedError（提示 headless）
 python app.py
 
 # Headless：测试/CI 环境驱动完整框架生命周期（无窗口、无像素输出）
-TINY_GUI_BACKEND=headless python -m pytest
+LYNCUI_BACKEND=headless python -m pytest
 ```
 
 ```python
-from tiny_gui.platform import get_platform_backend, list_platform_backends
+from lyncui.platform import get_platform_backend, list_platform_backends
 
 print(get_platform_backend())      # "windows" 或 "headless"
 print(list_platform_backends())    # 当前平台可用后端，如 ["windows", "headless"]
@@ -1315,10 +1315,10 @@ print(list_platform_backends())    # 当前平台可用后端，如 ["windows", 
 
 选择规则：
 
-- `TINY_GUI_BACKEND` 未设置或 `auto`：win32 默认候选 `windows`；其他平台无默认候选（首次解析报错并提示 headless）
+- `LYNCUI_BACKEND` 未设置或 `auto`：win32 默认候选 `windows`；其他平台无默认候选（首次解析报错并提示 headless）
 - 显式值支持**逗号分隔候选链**（如 `windows,headless`），从左到右尝试直到成功（平台不匹配的候选跳过）
 - 未知后端名立即 `ValueError`；环境变量应在首次平台使用前设置
-- 也可在代码中程序化设置（优先于环境变量）：`tiny_gui.platform.hints.set_hint(hints.BACKEND, "headless")`
+- 也可在代码中程序化设置（优先于环境变量）：`lyncui.platform.hints.set_hint(hints.BACKEND, "headless")`
 
 `get_capabilities()` 返回当前后端的能力声明（`BackendCapabilities`，见 `platform/capabilities.py`）：查询类/操作类 API 在能力为 `False` 时遵循降级契约（安全默认值 / 返回 False / no-op + 日志）。
 
@@ -1326,11 +1326,11 @@ Headless 后端下 `Window` 可正常构造，推荐用 `HeadlessRunner` 手动�
 
 ### 渲染器选择（Windows）
 
-Windows 后端提供 `DCompRenderer`（DirectComposition 分层合成，Win8.1+，默认）与 `D2DRenderer`（Direct2D DC 单层，Win7 兼容）。`TINY_GUI_RENDERER=auto|dcomp|d2d` 控制选择，默认 `auto`：探测 DComp 成功后使用分层合成，否则回退 D2D；须在创建 `Window` 前设置。分层模式按脏层局部重绘，D2D 模式整窗重绘，组件代码无差异。
+Windows 后端提供 `DCompRenderer`（DirectComposition 分层合成，Win8.1+，默认）与 `D2DRenderer`（Direct2D DC 单层，Win7 兼容）。`LYNCUI_RENDERER=auto|dcomp|d2d` 控制选择，默认 `auto`：探测 DComp 成功后使用分层合成，否则回退 D2D；须在创建 `Window` 前设置。分层模式按脏层局部重绘，D2D 模式整窗重绘，组件代码无差异。
 
 ```bash
 # 强制使用 D2D 单层渲染（例如排查分层合成问题）
-TINY_GUI_RENDERER=d2d python app.py
+LYNCUI_RENDERER=d2d python app.py
 ```
 
 ### 多窗口运行时
@@ -1343,12 +1343,12 @@ TINY_GUI_RENDERER=d2d python app.py
 
 平台无关代码位于 `core/`、`theme/`、`ui/`，通过以下接口与平台层交互：
 
-- [`IRenderer`](https://github.com/ye-xue/tiny_gui/blob/main/src/tiny_gui/platform/rendering.py) - 渲染抽象（绘制矩形/文本/路径/图片等）
-- [`ISystem`](https://github.com/ye-xue/tiny_gui/blob/main/src/tiny_gui/platform/system.py) - 进程级系统服务抽象（托盘/剪贴板/对话框/自启动/热键/主题）
-- [`IWindow`](https://github.com/ye-xue/tiny_gui/blob/main/src/tiny_gui/platform/window.py) - 每窗口抽象（创建/输入/窗口状态）
-- [`IMessageLoop`](https://github.com/ye-xue/tiny_gui/blob/main/src/tiny_gui/platform/message_loop.py) - 进程/主线程级消息循环（阻塞获取/唤醒/非阻塞排空）
+- [`IRenderer`](https://github.com/ye-xue/LyncUI/blob/main/src/lyncui/platform/rendering.py) - 渲染抽象（绘制矩形/文本/路径/图片等）
+- [`ISystem`](https://github.com/ye-xue/LyncUI/blob/main/src/lyncui/platform/system.py) - 进程级系统服务抽象（托盘/剪贴板/对话框/自启动/热键/主题）
+- [`IWindow`](https://github.com/ye-xue/LyncUI/blob/main/src/lyncui/platform/window.py) - 每窗口抽象（创建/输入/窗口状态）
+- [`IMessageLoop`](https://github.com/ye-xue/LyncUI/blob/main/src/lyncui/platform/message_loop.py) - 进程/主线程级消息循环（阻塞获取/唤醒/非阻塞排空）
 
-新增平台后端只需实现这四个接口、提供能力声明（`get_backend_capabilities()`）并在 `platform/__init__.py` 的后端注册表（`_BACKEND_SPECS`）中登记（按需声明支持平台），无需改动 `ui/` 层组件代码。非 Windows 平台在**首次平台使用**时抛出 `NotImplementedError`（可用 `TINY_GUI_BACKEND=headless` 切换到 Headless 后端；`import tiny_gui` 本身不受平台限制）。
+新增平台后端只需实现这四个接口、提供能力声明（`get_backend_capabilities()`）并在 `platform/__init__.py` 的后端注册表（`_BACKEND_SPECS`）中登记（按需声明支持平台），无需改动 `ui/` 层组件代码。非 Windows 平台在**首次平台使用**时抛出 `NotImplementedError`（可用 `LYNCUI_BACKEND=headless` 切换到 Headless 后端；`import lyncui` 本身不受平台限制）。
 
 ### 扩展路线
 
@@ -1366,7 +1366,7 @@ TINY_GUI_RENDERER=d2d python app.py
 
 ## 🎯 总结
 
-Tiny GUI 采用现代化的架构设计：
+LyncUI 采用现代化的架构设计：
 
 1. **主题系统** - Ant Design v6 风格，四层设计令牌 + 组件级覆盖
 2. **布局系统** - Flutter 风格约束布局，逻辑像素
@@ -1388,4 +1388,4 @@ Tiny GUI 采用现代化的架构设计：
 
 ---
 
-> 💡 **开发者？** 查看 [AGENTS.md](https://github.com/ye-xue/tiny_gui/blob/main/AGENTS.md) 了解架构原则、开发规范和贡献指南。
+> 💡 **开发者？** 查看 [AGENTS.md](https://github.com/ye-xue/LyncUI/blob/main/AGENTS.md) 了解架构原则、开发规范和贡献指南。

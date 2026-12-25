@@ -73,4 +73,4 @@ ADR 0004 的模型是「宿主层顺序 = z 序 band，层内子节点顺序 = �
 - 测试：`tests/ui/overlay/test_z_order_insertion.py`、
   `tests/ui/overlay/test_entry_visual_tokens.py`、`tests/ui/test_window_layers.py`。
 - 门禁：`uv run ruff check src tests examples` / `uv run mypy src` / `uv run pytest` 全绿；
-  Windows 手测 DComp 与 `TINY_GUI_RENDERER=d2d` 回退路径。
+  Windows 手测 DComp 与 `LYNCUI_RENDERER=d2d` 回退路径。

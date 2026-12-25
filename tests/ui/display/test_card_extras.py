@@ -1,7 +1,7 @@
 """Card P1：extra / actions / cover / hoverable / loading 测试。"""
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button, Card, Text, Window
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Button, Card, Text, Window
 
 
 def _mount(card, width=600, height=420):
@@ -72,7 +72,7 @@ class TestCardExtras:
 
     def test_loading_skeleton_placeholder(self):
         # F-DA-20：loading 改为 Skeleton 占位（尺寸不变、真实内容不可命中）
-        from tiny_gui.ui.feedback.skeleton import Skeleton
+        from lyncui.ui.feedback.skeleton import Skeleton
 
         content = Text("内容")
         card = Card(title="标题", child=content)

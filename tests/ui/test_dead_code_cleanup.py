@@ -9,13 +9,13 @@
 
 from pathlib import Path
 
-import tiny_gui
+import lyncui
 
 _FORBIDDEN = ("_reactive_props", "children_list", "handle_timer_event", "_SIZE_CONFIG", "_TYPE_PREFIX")
 
 
 def test_no_dead_state_names_in_src():
-    src_dir = Path(tiny_gui.__file__).parent
+    src_dir = Path(lyncui.__file__).parent
     offenders = []
     for path in src_dir.rglob("*.py"):
         source = path.read_text(encoding="utf-8")
@@ -27,7 +27,7 @@ def test_no_dead_state_names_in_src():
 
 def test_component_key_is_documented_metadata():
     """key 作为用户侧标识元数据保留（由 For 自身的 key= 驱动复用）"""
-    from tiny_gui.ui import Component
+    from lyncui.ui import Component
 
     comp = Component(key="my_key")
     assert comp.key is not None

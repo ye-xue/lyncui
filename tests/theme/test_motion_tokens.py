@@ -2,8 +2,8 @@
 
 import pytest
 
-from tiny_gui.core import Curve, Curves
-from tiny_gui.theme import SeedTokens, Theme
+from lyncui.core import Curve, Curves
+from lyncui.theme import SeedTokens, Theme
 
 
 class TestSeedMotion:

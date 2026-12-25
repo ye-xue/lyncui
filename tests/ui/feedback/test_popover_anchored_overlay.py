@@ -1,7 +1,7 @@
 """Popover 锚定浮层回归（T2.4）：定位 / 翻转 / 外点关闭 / 尺寸更新。"""
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Container, Padding, Popover, Window
+from lyncui.core.events import EventType
+from lyncui.ui import Container, Padding, Popover, Window
 
 
 def _make(headless_runner, popover, *, width=400, height=300, x=0, y=0):

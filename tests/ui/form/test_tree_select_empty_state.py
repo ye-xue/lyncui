@@ -7,9 +7,9 @@
 
 import time
 
-from tiny_gui.ui import Empty, Padding, TreeSelect, Window
-from tiny_gui.ui._metrics import tree_select_metrics
-from tiny_gui.ui.display.tree import TreeNode
+from lyncui.ui import Empty, Padding, TreeSelect, Window
+from lyncui.ui._metrics import tree_select_metrics
+from lyncui.ui.display.tree import TreeNode
 
 EMPTY_TEXT = "暂无数据"
 

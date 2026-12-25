@@ -12,8 +12,8 @@ Flexible + Expanded + Spacer 弹性布局示例
 6. Spacer 的 Column 用法与最小尺寸（min_size）
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.ui import (
     Button,
     Column,
     Container,

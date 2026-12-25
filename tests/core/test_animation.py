@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.core.animation import (
+from lyncui.core import Color
+from lyncui.core.animation import (
     Animatable,
     Animation,
     AnimationController,
@@ -395,7 +395,7 @@ class TestAnimationPauseProtocol:
 
     def test_transient_tick_keeps_ticker_registered_while_paused(self):
         """全部暂停时仍保留 transient 挂接：下一帧（如 show() 触发布局）可续播。"""
-        from tiny_gui.core.scheduler import SchedulerBinding
+        from lyncui.core.scheduler import SchedulerBinding
 
         scheduler = SchedulerBinding()
         am = AnimationManager()
@@ -537,7 +537,7 @@ class TestTween:
 
     def test_color_tween_matches_component_lerp_color(self):
         """``ColorTween`` 与 ``ui.motion.lerp_color`` 必须同源（不得各写一套）。"""
-        from tiny_gui.ui.motion import lerp_color
+        from lyncui.ui.motion import lerp_color
 
         begin = Color(30, 144, 255, 255)
         end = Color(255, 255, 255, 40)

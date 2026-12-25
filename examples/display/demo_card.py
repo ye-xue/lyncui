@@ -5,8 +5,8 @@ Card 卡片组件完整功能演示
 展示标题、副标题、外观变体、自定义内容等效果
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import Button, Card, Column, Container, ListView, Row, SizedBox, Text, Window
+from lyncui.core import Color
+from lyncui.ui import Button, Card, Column, Container, ListView, Row, SizedBox, Text, Window
 
 
 def create_demo_window():

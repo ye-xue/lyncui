@@ -65,7 +65,7 @@ user32.DrawTextW(hdc, text, utf16_length, rect, flags)
 
 #### 字体回退模块 (`font_fallback.py`)
 
-在 [`font_fallback.py`](../src/tiny_gui/platform/windows/font_fallback.py) 中修改关键方法：
+在 [`font_fallback.py`](../src/lyncui/platform/windows/font_fallback.py) 中修改关键方法：
 
 ##### 1. `draw_text` 方法
 
@@ -287,4 +287,4 @@ print(f"[MEASURE] text='{text_str[:30]}...', text_only=({measured_width:.2f}, {m
 
 **相关文档：**
 - [架构原则 - 平台无关性](../README.md#1-平台无关性-)
-- [字体回退模块](../src/tiny_gui/platform/windows/font_fallback.py)
+- [字体回退模块](../src/lyncui/platform/windows/font_fallback.py)

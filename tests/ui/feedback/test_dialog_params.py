@@ -6,8 +6,8 @@
 
 import pytest
 
-from tiny_gui.ui import Modal
-from tiny_gui.ui._metrics import modal_metrics
+from lyncui.ui import Modal
+from lyncui.ui._metrics import modal_metrics
 
 
 def test_panel_width_used_by_effective_width():

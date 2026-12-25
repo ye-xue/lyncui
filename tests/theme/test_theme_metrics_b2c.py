@@ -21,9 +21,8 @@ from contextlib import contextmanager
 from types import SimpleNamespace
 from typing import Any, Dict, Iterator, List, Optional
 
-from tests.ui.display._spy_context import SpyContext
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Card,
     Cascader,
@@ -56,7 +55,7 @@ from tiny_gui.ui import (
     UploadFile,
     Window,
 )
-from tiny_gui.ui._metrics import (
+from lyncui.ui._metrics import (
     card_metrics,
     cascader_metrics,
     checkbox_metrics,
@@ -77,10 +76,11 @@ from tiny_gui.ui._metrics import (
     tree_select_metrics,
     upload_metrics,
 )
-from tiny_gui.ui.display.image import _show_image_preview
-from tiny_gui.ui.form._calendar_panel import Calendar as CalendarPanel
-from tiny_gui.ui.form._picker_panel import PickerFooter
-from tiny_gui.ui.layouts import Column, Container, Row
+from lyncui.ui.display.image import _show_image_preview
+from lyncui.ui.form._calendar_panel import Calendar as CalendarPanel
+from lyncui.ui.form._picker_panel import PickerFooter
+from lyncui.ui.layouts import Column, Container, Row
+from tests.ui.display._spy_context import SpyContext
 
 _THEME_SEQ = itertools.count()
 
@@ -296,7 +296,7 @@ def _tree_nodes() -> List[TreeNode]:
 
 class TestTreeSearchAndIndentMetrics:
     def test_defaults_lock_search_bar_and_gaps(self, monkeypatch):
-        import tiny_gui.ui.display.tree as tree_module
+        import lyncui.ui.display.tree as tree_module
 
         monkeypatch.setattr(tree_module, "paint_glyph_cached", lambda *args, **kwargs: None)
         metrics = tree_metrics()
@@ -320,7 +320,7 @@ class TestTreeSearchAndIndentMetrics:
     def test_component_overrides_drive_search_and_indent(self, monkeypatch):
         captured: List[float] = []
 
-        import tiny_gui.ui.display.tree as tree_module
+        import lyncui.ui.display.tree as tree_module
 
         def fake_paint_glyph_cached(context, owner, key, factory, x, y, size, *, color=None):
             captured.append(size)
@@ -868,7 +868,7 @@ def _make_transfer() -> Transfer:
 
 class TestTransferMetrics:
     def test_defaults_lock_inline_geometry(self, monkeypatch):
-        import tiny_gui.ui.form.transfer as transfer_module
+        import lyncui.ui.form.transfer as transfer_module
 
         monkeypatch.setattr(transfer_module, "paint_glyph_cached", lambda *args, **kwargs: None)
 
@@ -920,7 +920,7 @@ class TestTransferMetrics:
         )
 
     def test_component_overrides_drive_inline_geometry(self, monkeypatch):
-        import tiny_gui.ui.form.transfer as transfer_module
+        import lyncui.ui.form.transfer as transfer_module
 
         monkeypatch.setattr(transfer_module, "paint_glyph_cached", lambda *args, **kwargs: None)
 

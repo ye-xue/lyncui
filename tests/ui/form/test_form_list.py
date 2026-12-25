@@ -2,9 +2,9 @@
 
 import pytest
 
-from tiny_gui.core import create_context, use_context
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import (
+from lyncui.core import create_context, use_context
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import (
     Button,
     Column,
     Form,
@@ -17,7 +17,7 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.form._name_path import (
+from lyncui.ui.form._name_path import (
     delete_in,
     format_name_path,
     get_in,

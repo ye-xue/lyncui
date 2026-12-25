@@ -11,11 +11,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Card, Text
-from tiny_gui.ui._component_tokens import surface_colors
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.core.animation import AnimationFrame
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Card, Text
+from lyncui.ui._component_tokens import surface_colors
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 from ._spy_context import SpyContext
 

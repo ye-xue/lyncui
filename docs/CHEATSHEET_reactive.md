@@ -7,7 +7,7 @@
 ### 三个核心原语
 
 ```python
-from tiny_gui.core import create_signal, create_memo, create_effect
+from lyncui.core import create_signal, create_memo, create_effect
 
 # 1. signal — 独立状态（SolidJS 风格，返回 getter/setter 元组）
 count, set_count = create_signal(0)
@@ -23,7 +23,7 @@ cleanup()  # 停止监听
 ### on — 指定依赖的监听（watch 语义）
 
 ```python
-from tiny_gui.core import create_effect, on
+from lyncui.core import create_effect, on
 
 count, set_count = create_signal(0)
 
@@ -43,7 +43,7 @@ create_effect(on([a, b], lambda vals, prevs, pv: print(vals)))
 ### 响应式列表
 
 ```python
-from tiny_gui.core import create_signal
+from lyncui.core import create_signal
 
 todos, set_todos = create_signal([{"id": 1, "text": "学习", "done": False}])
 
@@ -73,8 +73,8 @@ For(each=todos, builder=lambda item: Text(text=item["text"]))
 **核心原则：把 signal/memo 的 getter 直接赋给组件 property，框架自动创建订阅。** 组件内部零感知（AGENTS.md §4）。
 
 ```python
-from tiny_gui.core import create_memo, create_signal
-from tiny_gui.ui import Button, Column, Text
+from lyncui.core import create_memo, create_signal
+from lyncui.ui import Button, Column, Text
 
 count, set_count = create_signal(0)
 label = create_memo(lambda: f"计数：{count()}")   # 派生展示用 memo

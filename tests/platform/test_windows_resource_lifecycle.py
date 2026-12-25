@@ -21,7 +21,7 @@ pytestmark = pytest.mark.skipif(
 
 def _make_window_stub():
     """不创建真实窗口的 WindowsWindow 实例（仅初始化资源相关字段）"""
-    from tiny_gui.platform.windows.window import WindowsWindow
+    from lyncui.platform.windows.window import WindowsWindow
 
     win = object.__new__(WindowsWindow)
     win._hwnd = 0
@@ -32,7 +32,7 @@ def _make_window_stub():
 
 class TestNativeResourceRelease:
     def test_track_owned_icon_releases_previous(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         destroyed = []
         monkeypatch.setattr(win_mod.user32, "DestroyIcon", lambda h: destroyed.append(h))
@@ -48,7 +48,7 @@ class TestNativeResourceRelease:
         assert stub._owned_icon is None
 
     def test_external_handle_is_not_owned(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         destroyed = []
         monkeypatch.setattr(win_mod.user32, "DestroyIcon", lambda h: destroyed.append(h))
@@ -61,7 +61,7 @@ class TestNativeResourceRelease:
         assert stub._owned_icon is None
 
     def test_release_window_resources_idempotent(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         caret_calls = []
         destroyed = []
@@ -83,7 +83,7 @@ class TestNativeResourceRelease:
 
 class TestWindowManagerComCleanup:
     def test_cleanup_releases_taskbar_com_and_uninitializes(self, monkeypatch):
-        from tiny_gui.platform.windows import window_manager as wm_mod
+        from lyncui.platform.windows import window_manager as wm_mod
 
         mgr = object.__new__(wm_mod.WindowsWindowManager)
         mgr._taskbar_list = 123
@@ -107,7 +107,7 @@ class TestWindowManagerComCleanup:
 
     def test_cleanup_on_non_com_thread_skips_com_operations(self, monkeypatch):
         """错误线程不直接调用 COM Release / CoUninitialize（未定义行为）"""
-        from tiny_gui.platform.windows import window_manager as wm_mod
+        from lyncui.platform.windows import window_manager as wm_mod
 
         mgr = object.__new__(wm_mod.WindowsWindowManager)
         mgr._taskbar_list = 123
@@ -129,7 +129,7 @@ class TestWindowManagerComCleanup:
         assert mgr._com_initialized is False
 
     def test_shutdown_window_manager_resets_singleton(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         cleaned = []
         fake = SimpleNamespace(cleanup=lambda: cleaned.append(1))

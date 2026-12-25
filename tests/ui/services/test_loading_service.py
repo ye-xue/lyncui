@@ -12,9 +12,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Column, Component, Window
-from tiny_gui.ui.services.loading import LoadingService
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Column, Component, Window
+from lyncui.ui.services.loading import LoadingService
 
 
 class _Focusable(Component):
@@ -308,7 +308,7 @@ class TestHiddenAnimationPause:
 
     def test_paused_loading_survives_other_animation_frames(self, headless_runner):
         """隐藏期间由其他动画推进若干帧（可能触发剪枝路径）后仍能续播。"""
-        from tiny_gui.core.animation import AnimationController
+        from lyncui.core.animation import AnimationController
 
         win, runner = _make_window(headless_runner)
         win.loading.show("加载中")
@@ -340,7 +340,7 @@ class TestHiddenAnimationPause:
 
     def test_hidden_modal_spin_pauses_and_exit_animation_completes(self, headless_runner):
         """隐藏 Modal 内的 Spin 不维持帧循环；Modal 退出动画仍能完成并移除。"""
-        from tiny_gui.ui import Modal, Spin, Text
+        from lyncui.ui import Modal, Spin, Text
 
         modal = Modal(child=Spin())
         win, runner = _make_window(headless_runner, Text("base"))
@@ -368,7 +368,7 @@ class TestHiddenAnimationPause:
 
     def test_minimize_restore_with_hidden_loading_stays_idle(self, headless_runner):
         """只有隐藏 loading 时，最小化 → 恢复不重新调度帧循环。"""
-        from tiny_gui.core.events import EventType, WindowEvent, WindowInputEvent
+        from lyncui.core.events import EventType, WindowEvent, WindowInputEvent
 
         win, runner = _make_window(headless_runner)
         win.loading.show("加载中")
@@ -386,7 +386,7 @@ class TestHiddenAnimationPause:
 
     def test_restore_reschedules_visible_loading_animation(self, headless_runner):
         """恢复时仍有可见 loading → 重新调度帧循环。"""
-        from tiny_gui.core.events import EventType, WindowEvent, WindowInputEvent
+        from lyncui.core.events import EventType, WindowEvent, WindowInputEvent
 
         win, runner = _make_window(headless_runner)
         win.loading.show("加载中")

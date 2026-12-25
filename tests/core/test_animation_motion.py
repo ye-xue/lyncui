@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import (
+from lyncui.core.animation import (
     Animatable,
     AnimationController,
     AnimationManager,

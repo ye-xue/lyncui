@@ -9,7 +9,7 @@ import sys
 
 import pytest
 
-from tiny_gui.platform.windows import window_manager
+from lyncui.platform.windows import window_manager
 
 
 def test_default_id_is_stable_and_path_specific():
@@ -19,7 +19,7 @@ def test_default_id_is_stable_and_path_specific():
 
     assert first == again
     assert first != other
-    assert first.startswith("tiny_gui.demo.")
+    assert first.startswith("lyncui.demo.")
     assert 0 < len(first) <= window_manager.APP_USER_MODEL_ID_MAX_LENGTH
 
 
@@ -29,7 +29,7 @@ def test_default_id_truncates_long_paths():
     app_id = window_manager.default_app_user_model_id(long_path)
 
     assert len(app_id) <= window_manager.APP_USER_MODEL_ID_MAX_LENGTH
-    assert app_id.startswith("tiny_gui.")
+    assert app_id.startswith("lyncui.")
 
 
 def test_default_id_falls_back_to_interpreter_without_script_path(monkeypatch):
@@ -64,19 +64,19 @@ def test_ensure_applies_derived_id_when_unset(monkeypatch):
     applied = []
     monkeypatch.setattr(window_manager, "get_app_user_model_id", lambda: None)
     monkeypatch.setattr(
-        window_manager, "default_app_user_model_id", lambda: "tiny_gui.Demo.0123456789abcdef"
+        window_manager, "default_app_user_model_id", lambda: "lyncui.Demo.0123456789abcdef"
     )
     monkeypatch.setattr(
         window_manager, "set_app_user_model_id", lambda app_id: applied.append(app_id) or True
     )
 
-    assert window_manager.ensure_app_user_model_id() == "tiny_gui.Demo.0123456789abcdef"
-    assert applied == ["tiny_gui.Demo.0123456789abcdef"]
+    assert window_manager.ensure_app_user_model_id() == "lyncui.Demo.0123456789abcdef"
+    assert applied == ["lyncui.Demo.0123456789abcdef"]
 
 
 def test_ensure_returns_none_when_apply_fails(monkeypatch):
     monkeypatch.setattr(window_manager, "get_app_user_model_id", lambda: None)
-    monkeypatch.setattr(window_manager, "default_app_user_model_id", lambda: "tiny_gui.Demo.abc")
+    monkeypatch.setattr(window_manager, "default_app_user_model_id", lambda: "lyncui.Demo.abc")
     monkeypatch.setattr(window_manager, "set_app_user_model_id", lambda app_id: False)
 
     assert window_manager.ensure_app_user_model_id() is None
@@ -85,7 +85,7 @@ def test_ensure_returns_none_when_apply_fails(monkeypatch):
 @pytest.mark.skipif(sys.platform != "win32", reason="AppUserModelID 仅 Windows 平台")
 def test_app_user_model_id_roundtrip():
     original = window_manager.get_app_user_model_id()
-    target = "tiny_gui.tests.taskbar-identity"
+    target = "lyncui.tests.taskbar-identity"
     try:
         assert window_manager.set_app_user_model_id(target) is True
         assert window_manager.get_app_user_model_id() == target

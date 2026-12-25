@@ -2,7 +2,7 @@
 
 import pytest
 
-from tiny_gui.core.perf_stats import PerfStats
+from lyncui.core.perf_stats import PerfStats
 
 
 class TestPerfStats:

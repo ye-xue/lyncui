@@ -1,13 +1,13 @@
-from tiny_gui.core.events import (
+from lyncui.core.events import (
     EventType,
     KeyEvent,
     MouseEvent,
     MouseInputEvent,
 )
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints
-from tiny_gui.ui.display.virtual_table import Table, TableColumn
-from tiny_gui.ui.enums import (
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints
+from lyncui.ui.display.virtual_table import Table, TableColumn
+from lyncui.ui.enums import (
     TableCellType,
     TableColumnAlign,
     TableWidthMode,
@@ -234,7 +234,7 @@ class TestTable:
 
     def test_signal_constructor(self):
         """构造器接受 create_signal 作为数据源"""
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         source, set_source = create_signal(
             [{"id": "1", "name": "张三", "score": "85"}, {"id": "2", "name": "李四", "score": "92"}]
@@ -252,7 +252,7 @@ class TestTable:
 
     def test_signal_append_syncs(self):
         """数据源 append 后表格自动同步"""
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         source, set_source = create_signal(
             [{"id": "1", "name": "张三", "score": "85"}, {"id": "2", "name": "李四", "score": "92"}]
@@ -267,7 +267,7 @@ class TestTable:
 
     def test_signal_remove_syncs(self):
         """数据源 remove 后表格自动同步"""
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         source, set_source = create_signal(
             [
@@ -286,7 +286,7 @@ class TestTable:
 
     def test_signal_setitem_syncs(self):
         """数据源下标赋值（整行替换）后表格自动同步"""
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         source, set_source = create_signal(
             [{"id": "1", "name": "张三", "score": "85"}, {"id": "2", "name": "李四", "score": "92"}]
@@ -299,7 +299,7 @@ class TestTable:
 
     def test_signal_insert_syncs(self):
         """数据源 insert 后表格自动同步"""
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         source, set_source = create_signal(
             [{"id": "1", "name": "张三", "score": "85"}, {"id": "2", "name": "李四", "score": "92"}]
@@ -313,7 +313,7 @@ class TestTable:
 
     def test_signal_clear_syncs(self):
         """数据源 clear 后表格自动清空"""
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         source, set_source = create_signal(
             [{"id": "1", "name": "张三", "score": "85"}, {"id": "2", "name": "李四", "score": "92"}]
@@ -327,7 +327,7 @@ class TestTable:
 
     def test_signal_slice_replace_syncs(self):
         """数据源切片赋值（整表替换）后表格自动同步，且订阅保持存活"""
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         source, set_source = create_signal(
             [{"id": "1", "name": "张三", "score": "85"}, {"id": "2", "name": "李四", "score": "92"}]
@@ -346,7 +346,7 @@ class TestTable:
 
     def test_signal_scroll_preserved(self):
         """数据源增量变更不应重置滚动位置"""
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         source, set_source = create_signal([{"id": str(i), "name": f"n{i}", "score": str(i)} for i in range(50)])
         t = Table(
@@ -367,7 +367,7 @@ class TestTable:
 
     def test_signal_runtime_switch_to_plain(self):
         """运行时从数据源切换回普通 list 应注销订阅"""
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         source, set_source = create_signal(
             [{"id": "1", "name": "张三", "score": "85"}, {"id": "2", "name": "李四", "score": "92"}]
@@ -384,7 +384,7 @@ class TestTable:
 
     def test_signal_unmount_unsubscribes(self):
         """卸载后数据源变更不应再同步表格"""
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         source, set_source = create_signal(
             [{"id": "1", "name": "张三", "score": "85"}, {"id": "2", "name": "李四", "score": "92"}]
@@ -400,7 +400,7 @@ class TestTable:
 
     def test_signal_prunes_selection(self):
         """数据源删除行后，选中状态应自动修剪"""
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         source, set_source = create_signal(
             [{"id": "1", "name": "张三", "score": "85"}, {"id": "2", "name": "李四", "score": "92"}]
@@ -486,7 +486,7 @@ class TestTable:
 
     def test_delete_updates_selection(self):
         """数据源删除行后更新选中状态"""
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         source, set_source = create_signal(
             [
@@ -1058,7 +1058,7 @@ class TestTableExtras:
 
     def test_right_click_opens_unified_context_menu(self, headless_runner):
         """右键通过 window.context_menu 打开统一菜单（点锚定到请求位置）"""
-        from tiny_gui.ui import ContextMenu, Window
+        from lyncui.ui import ContextMenu, Window
 
         t = self._make_table()
         window = Window(title="T", width=500, height=300, child=t)
@@ -1076,7 +1076,7 @@ class TestTableExtras:
 
     def test_context_menu_select_dispatches_by_key(self, headless_runner, monkeypatch):
         """ContextMenu 回调载荷是 info 字典，菜单命令必须按其中的 key 派发。"""
-        from tiny_gui.ui import Window
+        from lyncui.ui import Window
 
         t = self._make_table()
         window = Window(title="T", width=500, height=300, child=t)
@@ -1311,7 +1311,7 @@ class TestTablePerformance:
         """批量删除 100 行应快速完成（数据源 remove + 同步）"""
         import time
 
-        from tiny_gui.core import create_signal
+        from lyncui.core import create_signal
 
         cols = [TableColumn(data_index="id", title="ID", width=80)]
         records = [{"id": f"r{j}"} for j in range(10000)]

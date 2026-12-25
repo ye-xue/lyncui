@@ -1,8 +1,8 @@
 """E10c：demo_lifecycle 的 create_root / on_cleanup 清理顺序与幂等。"""
 
 from examples.core import demo_lifecycle
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Button
 
 
 def _click(window, runner, text):

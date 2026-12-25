@@ -15,11 +15,11 @@ headless 测试：绘制记录用 ``HeadlessGraphicsContext``，焦点环检测�
 
 import pytest
 
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import Cascader, Window
+from lyncui.ui._focus_ring import FOCUS_RING_ALPHA, FOCUS_RING_SPREAD
 from tests.ui._focus_ring_helpers import assert_ring_rect, ring_calls
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Cascader, Window
-from tiny_gui.ui._focus_ring import FOCUS_RING_ALPHA, FOCUS_RING_SPREAD
 
 _OPTIONS = [
     {

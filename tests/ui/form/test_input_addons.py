@@ -1,9 +1,9 @@
 """Input addonBefore / addonAfter 测试。"""
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Input, Text, Window
-from tiny_gui.ui._metrics import input_tokens
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Input, Text, Window
+from lyncui.ui._metrics import input_tokens
 
 
 def _mount(child, width=500, height=140):

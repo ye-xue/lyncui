@@ -4,14 +4,14 @@ import itertools
 
 import pytest
 
-import tiny_gui.platform as platform_module
-from tiny_gui.core import Color
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import BoxConstraints, Button, ComponentSize, Icon, Window
-from tiny_gui.ui._metrics import icon_metrics
-from tiny_gui.ui.display.icons import Search
-from tiny_gui.ui.enums import ButtonVariant
+import lyncui.platform as platform_module
+from lyncui.core import Color
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import BoxConstraints, Button, ComponentSize, Icon, Window
+from lyncui.ui._metrics import icon_metrics
+from lyncui.ui.display.icons import Search
+from lyncui.ui.enums import ButtonVariant
 
 _theme_seq = itertools.count()
 
@@ -67,7 +67,7 @@ class TestButtonIcon:
         """antd icon-only：无文字 + icon → controlHeight 方形，padding-inline=0。"""
         from unittest.mock import MagicMock
 
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         icon = Search(size=14)
         button = Button(text="", icon=icon, variant="text")
@@ -89,7 +89,7 @@ class TestButtonIcon:
 
     def test_icon_only_sizes_follow_button_size(self):
         """icon-only 三档都是有效高度方形（24 / 32 / 40），与 text 变体无关。"""
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         theme = theme_manager.current_theme
         expected = {
@@ -120,7 +120,7 @@ class TestButtonIcon:
         assert button.get_preferred_size() == (32, 32)
 
     def test_text_variant_icon_with_text_keeps_gap(self):
-        from tiny_gui.ui._metrics import button_metrics
+        from lyncui.ui._metrics import button_metrics
 
         button = Button(text="搜索", icon=Search(size=14), variant="text")
         gap = int(button_metrics(button.size)["icon_gap"])
@@ -419,7 +419,7 @@ class TestButtonPaletteOverrides:
         assert first != second
 
     def test_solid_text_colors_are_role_scoped_and_reset_by_none(self):
-        from tiny_gui.ui._component_tokens import button_colors
+        from lyncui.ui._component_tokens import button_colors
 
         from ._spy_context import SpyContext
 
@@ -479,7 +479,7 @@ class TestButtonPaletteOverrides:
         assert button_colors(theme, "primary", "link", state="hover").bg is None
 
     def test_link_and_text_hover_tokens_reach_paint_and_optional_none_resets(self):
-        from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+        from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
         from ._spy_context import SpyContext
 
@@ -544,7 +544,7 @@ class TestButtonPaletteOverrides:
         assert pref[1] == 32
 
     def test_button_weight_override_reaches_measure_and_draw(self):
-        from tiny_gui.ui._metrics import button_tokens
+        from lyncui.ui._metrics import button_tokens
 
         from ._spy_context import SpyContext
 

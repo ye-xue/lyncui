@@ -6,12 +6,12 @@
 表现是按钮底框正常绘制但中间的箭头图标消失（Transfer 第 3/4 节滚动后选中项）。
 """
 
-from tiny_gui.core import Color
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.ui import Column, Container, SizedBox, Transfer, Window
-from tiny_gui.ui._glyph_cache import paint_glyph_cached
-from tiny_gui.ui.display.icons import Right
-from tiny_gui.ui.form.transfer import TransferItem
+from lyncui.core import Color
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.ui import Column, Container, SizedBox, Transfer, Window
+from lyncui.ui._glyph_cache import paint_glyph_cached
+from lyncui.ui.display.icons import Right
+from lyncui.ui.form.transfer import TransferItem
 
 _WHITE = Color(255, 255, 255)
 

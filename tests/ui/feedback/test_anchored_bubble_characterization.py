@@ -10,9 +10,9 @@
 
 import pytest
 
-from tiny_gui.core import create_signal
-from tiny_gui.ui import Container, Popover, Positioned, Stack, Tooltip, Window
-from tiny_gui.ui.overlay.placement import OverlaySide
+from lyncui.core import create_signal
+from lyncui.ui import Container, Popover, Positioned, Stack, Tooltip, Window
+from lyncui.ui.overlay.placement import OverlaySide
 
 pytestmark = pytest.mark.characterization
 
@@ -198,7 +198,7 @@ class TestPopoverPlacement:
         assert top <= tip_y <= top + h
 
     def test_outside_press_closes(self, headless_runner):
-        from tiny_gui.core.events import EventType
+        from lyncui.core.events import EventType
 
         popover = Popover(
             title="标题", content="内容", child=Container(width=60, height=20)

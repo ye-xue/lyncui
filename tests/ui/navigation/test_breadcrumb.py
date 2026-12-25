@@ -1,7 +1,7 @@
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Breadcrumb
-from tiny_gui.ui.display import Text
-from tiny_gui.ui.navigation.breadcrumb import BreadcrumbItem
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Breadcrumb
+from lyncui.ui.display import Text
+from lyncui.ui.navigation.breadcrumb import BreadcrumbItem
 
 
 class TestBreadcrumbItem:

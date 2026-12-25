@@ -3,11 +3,11 @@
 
 import pytest
 
-from tiny_gui.core.events import EventType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Button, Container, Padding, Popconfirm, Text, Window
-from tiny_gui.ui._metrics import popconfirm_metrics
-from tiny_gui.ui.enums import ButtonColor
+from lyncui.core.events import EventType
+from lyncui.theme import theme_manager
+from lyncui.ui import Button, Container, Padding, Popconfirm, Text, Window
+from lyncui.ui._metrics import popconfirm_metrics
+from lyncui.ui.enums import ButtonColor
 
 
 def _make(headless_runner, popconfirm, *, width=400, height=300, x=0, y=0):
@@ -59,7 +59,7 @@ class TestPopconfirmDefaults:
     def test_layout_wraps_child(self):
         child = Button(text="触发")
         pc = Popconfirm(title="确认", child=child)
-        w, h = pc.layout(__import__("tiny_gui.ui", fromlist=["BoxConstraints"]).BoxConstraints(0, 300, 0, 300))
+        w, h = pc.layout(__import__("lyncui.ui", fromlist=["BoxConstraints"]).BoxConstraints(0, 300, 0, 300))
         assert child.offset_x == 0 and child.offset_y == 0
         assert w == child.width and h == child.height
 

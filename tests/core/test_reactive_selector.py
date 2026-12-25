@@ -2,8 +2,8 @@
 
 import pytest
 
-from tiny_gui import create_effect, create_signal
-from tiny_gui.core import batch, create_root, create_selector
+from lyncui import create_effect, create_signal
+from lyncui.core import batch, create_root, create_selector
 
 
 def _subscribe(selector, key, runs):

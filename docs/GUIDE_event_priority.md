@@ -1,10 +1,10 @@
 # 事件循环与帧调度指南
 
-> 最后校验：2026-10-25（tiny_gui 0.7.0）
+> 最后校验：2026-10-25（lyncui 0.7.0）
 
 ## 概述
 
-tiny_gui 采用双层优先级机制确保用户交互的响应性：
+lyncui 采用双层优先级机制确保用户交互的响应性：
 
 1. **Windows 消息层**：利用 Windows 消息循环天然的消息优先级，确保用户输入先于动画帧处理
 2. **任务队列层**：`event_loop` 的优先级队列，用于应用内部任务的调度
@@ -50,9 +50,9 @@ Windows 消息循环天然保证了消息的处理顺序：
 └──────────────────────────────────────────────────────────────┘
 ```
 
-### tiny_gui 的实现
+### lyncui 的实现
 
-| Flutter 概念 | tiny_gui 实现 | 作用 |
+| Flutter 概念 | lyncui 实现 | 作用 |
 |---|---|---|
 | `SchedulerBinding.scheduleFrame()` | `IWindow.schedule_repaint()`（Windows 实现：`WindowsWindow.schedule_repaint()`） | 请求下一帧 |
 | `_hasScheduledFrame` | `Window._frame_scheduled` | 防止重复调度 |
@@ -138,7 +138,7 @@ AnimationManager._ensure_running() → Window.request_repaint()
 #### 1. 提交带优先级的任务
 
 ```python
-from tiny_gui.core import event_loop, TaskPriority
+from lyncui.core import event_loop, TaskPriority
 
 # 高优先级任务 - 用户点击
 event_loop.post_event(
@@ -161,7 +161,7 @@ event_loop.post_event(
 #### 2. 定时器中使用优先级
 
 ```python
-from tiny_gui.core import TaskPriority
+from lyncui.core import TaskPriority
 
 # 在窗口/组件上下文中通过 window.timer_manager 访问定时器管理器
 def setup_timers(window):
@@ -327,7 +327,7 @@ print(f"优先级分布: {stats['priority_distribution']}")
 
 ## 与 Flutter 的完整对比
 
-| 特性 | Flutter | tiny_gui |
+| 特性 | Flutter | lyncui |
 |------|---------|----------|
 | 帧调度 | `SchedulerBinding.scheduleFrame()` | `schedule_repaint()` + `SetTimer` |
 | VSync 信号 | 操作系统提供 | `WM_TIMER` 模拟 |

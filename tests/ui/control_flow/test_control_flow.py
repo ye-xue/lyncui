@@ -4,9 +4,9 @@ import logging
 
 import pytest
 
-from tiny_gui import create_memo, create_signal
-from tiny_gui.ui import Column, Text
-from tiny_gui.ui.control_flow import For, Match, Show, Switch
+from lyncui import create_memo, create_signal
+from lyncui.ui import Column, Text
+from lyncui.ui.control_flow import For, Match, Show, Switch
 
 
 def test_show_with_boolean():
@@ -403,14 +403,14 @@ def test_for_builder_dual_arg_signature_renders_index():
 
 def test_for_builder_signature_detection_failure_warns_and_uses_single_arg(monkeypatch, caplog):
     """签名探测失败时按单参处理并 warning（不静默失败）"""
-    from tiny_gui.ui.control_flow import for_each as for_mod
+    from lyncui.ui.control_flow import for_each as for_mod
 
     def broken_signature(fn):
         raise TypeError("no signature")
 
     monkeypatch.setattr(for_mod.inspect, "signature", broken_signature)
 
-    with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+    with caplog.at_level(logging.WARNING, logger="lyncui"):
         f = For(each=["A"], builder=lambda item: Text(text=item))
         f.mount()
 
@@ -822,7 +822,7 @@ def test_switch_callable_condition_warns(caplog):
     def not_a_getter():
         return True
 
-    with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+    with caplog.at_level(logging.WARNING, logger="lyncui"):
         s = Switch(cases=[Match(when=not_a_getter, builder=lambda: Text(text="x"))])
         s.mount()
 
@@ -886,7 +886,7 @@ def test_for_unhashable_key_clear_error():
 
 def test_for_accepts_index_cached(monkeypatch):
     """builder 是否接收 index 的检测结果应缓存，builder 变化时才重新检测"""
-    import tiny_gui.ui.control_flow.for_each as fe_mod
+    import lyncui.ui.control_flow.for_each as fe_mod
 
     calls = []
     real_signature = fe_mod.inspect.signature
@@ -915,7 +915,7 @@ def test_for_each_callable_warns(caplog):
     def fake_setter(value):
         pass
 
-    with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+    with caplog.at_level(logging.WARNING, logger="lyncui"):
         For(each=fake_setter, builder=lambda item: Text(text="x"))
 
     assert any("For" in r.message and "callable" in r.message for r in caplog.records), (
@@ -928,7 +928,7 @@ def test_show_when_callable_warns(caplog):
     def fake_setter(value):
         pass
 
-    with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+    with caplog.at_level(logging.WARNING, logger="lyncui"):
         s = Show(when=fake_setter, builder=lambda: Text(text="x"))
         s.mount()
 

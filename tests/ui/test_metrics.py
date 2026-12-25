@@ -3,9 +3,9 @@
 锁定三档契约，并验证主题切换后缓存自动失效（§6：禁止导入时冻结）。
 """
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import Button, Splitter, Switch, Tag
-from tiny_gui.ui._metrics import (
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import Button, Splitter, Switch, Tag
+from lyncui.ui._metrics import (
     COMPONENT_METRICS_SCHEMA,
     METRICS_SCHEMAS,
     avatar_metrics,
@@ -39,7 +39,7 @@ from tiny_gui.ui._metrics import (
     transfer_metrics,
     tree_metrics,
 )
-from tiny_gui.ui.enums import ComponentSize
+from lyncui.ui.enums import ComponentSize
 
 SMALL = ComponentSize.SMALL
 DEFAULT = ComponentSize.MEDIUM
@@ -813,7 +813,7 @@ class TestMetricsSchemas:
 
     def test_build_tables_match_declared_schema(self):
         """每个 schema 在 light / compact 下都必须完整产出声明的 key（无死 key / 无漏 key）。"""
-        from tiny_gui.ui._metrics import _SCHEMA_KEYS, _build
+        from lyncui.ui._metrics import _SCHEMA_KEYS, _build
 
         for compact in (False, True):
             theme = Theme(SeedTokens(name=f"_schema_keys_{compact}", compact=compact))

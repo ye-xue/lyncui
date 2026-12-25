@@ -5,10 +5,10 @@
 unmount 清理订阅。
 """
 
-from tiny_gui import create_memo, create_signal
-from tiny_gui.core import create_store, is_store, reconcile, unwrap
-from tiny_gui.ui.control_flow import For
-from tiny_gui.ui.display.text import Text
+from lyncui import create_memo, create_signal
+from lyncui.core import create_store, is_store, reconcile, unwrap
+from lyncui.ui.control_flow import For
+from lyncui.ui.display.text import Text
 
 
 def _make_todos():

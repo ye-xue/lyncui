@@ -4,8 +4,8 @@
 以及"无状态/幂等"语义（不触碰注册表写入、托盘显示等有副作用操作）。
 """
 
-from tiny_gui.core import Color
-from tiny_gui.platform.system import (
+from lyncui.core import Color
+from lyncui.platform.system import (
     IAutostart,
     IClipboard,
     IHotkeys,
@@ -15,7 +15,7 @@ from tiny_gui.platform.system import (
     ISystemTray,
     SystemThemeInfo,
 )
-from tiny_gui.platform.window import MonitorInfo
+from lyncui.platform.window import MonitorInfo
 
 
 class TestSystemContract:
@@ -119,7 +119,7 @@ class TestSystemContract:
             assert "owner" in sig.parameters
 
     def test_autostart_unknown_name(self, system):
-        name = "TinyGUI_Conformance_NoSuchEntry"
+        name = "LyncUI_Conformance_NoSuchEntry"
         assert system.autostart.is_enabled(name) is False
         assert system.autostart.get_exec_path(name) == ""
 

@@ -15,10 +15,10 @@ from typing import Set
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.platform.headless import HeadlessGraphicsContext, HeadlessRunner
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.platform.headless import HeadlessGraphicsContext, HeadlessRunner
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Card,
@@ -35,7 +35,7 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui._metrics import progress_metrics, table_metrics, transfer_metrics
+from lyncui.ui._metrics import progress_metrics, table_metrics, transfer_metrics
 
 _seq = itertools.count()
 

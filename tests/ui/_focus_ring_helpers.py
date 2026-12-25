@@ -7,8 +7,8 @@
 
 from typing import Any, Dict, List
 
-from tiny_gui.core.graphics import Rect
-from tiny_gui.ui._focus_ring import FOCUS_RING_ALPHA
+from lyncui.core.graphics import Rect
+from lyncui.ui._focus_ring import FOCUS_RING_ALPHA
 
 __all__ = [
     "ring_calls",

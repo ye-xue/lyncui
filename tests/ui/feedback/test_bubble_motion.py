@@ -15,12 +15,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from lyncui.core.animation import AnimationFrame
+from lyncui.theme import theme_manager
+from lyncui.ui import Container, Popconfirm, Popover, Tooltip, Window
+from lyncui.ui.motion import motion_duration, reset_motion_state, set_motion_tier
+from lyncui.ui.overlay._motion import VISIBLE_POSE
 from tests.ui._layered import BASE_LAYER, make_layered_window
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Container, Popconfirm, Popover, Tooltip, Window
-from tiny_gui.ui.motion import motion_duration, reset_motion_state, set_motion_tier
-from tiny_gui.ui.overlay._motion import VISIBLE_POSE
 
 
 @pytest.fixture(autouse=True)
@@ -482,7 +482,7 @@ class TestNoWindowFallback:
 
     def test_direct_bubble_motion_without_manager_snaps(self):
         """无 animation_manager（未挂载 owner）时 OverlayMotion 直接跳终值。"""
-        from tiny_gui.ui.feedback._anchored_bubble import _AnchoredBubbleBase
+        from lyncui.ui.feedback._anchored_bubble import _AnchoredBubbleBase
 
         owner = MagicMock()
         owner.placement = "top"

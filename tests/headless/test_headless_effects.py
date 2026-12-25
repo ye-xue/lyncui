@@ -9,9 +9,9 @@
 class TestDrawEffectsEndToEnd:
     def test_background_border_shadow_combo(self, headless_runner):
         """Background + Border + Shadow 组合渲染：三种绘制原语都被调用"""
-        from tiny_gui.core import Color
-        from tiny_gui.ui import Text, Window
-        from tiny_gui.ui.effects import Background, Border, Shadow
+        from lyncui.core import Color
+        from lyncui.ui import Text, Window
+        from lyncui.ui.effects import Background, Border, Shadow
 
         card = Shadow(
             color=Color(0, 0, 0, 80),
@@ -38,9 +38,9 @@ class TestDrawEffectsEndToEnd:
 
     def test_clip_path_renders(self, headless_runner):
         """ClipPath 任意形状裁剪：clip_path 被调用且子组件正常渲染"""
-        from tiny_gui.core import Rect
-        from tiny_gui.ui import Text, Window
-        from tiny_gui.ui.effects import ClipPath
+        from lyncui.core import Rect
+        from lyncui.ui import Text, Window
+        from lyncui.ui.effects import ClipPath
 
         def ellipse_clip(ctx, path):
             path.add_ellipse(Rect(0, 0, 120, 60))
@@ -59,8 +59,8 @@ class TestDrawEffectsEndToEnd:
 
     def test_clip_path_without_builder_skips(self, headless_runner):
         """ClipPath 未提供 builder 时不裁剪，子组件照常渲染"""
-        from tiny_gui.ui import Text, Window
-        from tiny_gui.ui.effects import ClipPath
+        from lyncui.ui import Text, Window
+        from lyncui.ui.effects import ClipPath
 
         win = Window(
             title="T",
@@ -76,9 +76,9 @@ class TestDrawEffectsEndToEnd:
 
     def test_border_only_stroke(self, headless_runner):
         """Border 只描边不填充：draw_rectangle 的 fill 为空"""
-        from tiny_gui.core import Color
-        from tiny_gui.ui import Text, Window
-        from tiny_gui.ui.effects import Border
+        from lyncui.core import Color
+        from lyncui.ui import Text, Window
+        from lyncui.ui.effects import Border
 
         win = Window(
             title="T",

@@ -7,7 +7,7 @@
 import importlib
 import logging
 
-from tiny_gui.core.events import EventType
+from lyncui.core.events import EventType
 
 
 def _walk(component):

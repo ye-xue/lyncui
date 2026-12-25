@@ -9,8 +9,8 @@
 尺寸（contains_point）限制，子组件变换后溢出 Transform 边界的部分不可命中。
 """
 
-from tiny_gui.ui.core import BoxConstraints, Component
-from tiny_gui.ui.effects import ClipRect, Opacity, Transform
+from lyncui.ui.core import BoxConstraints, Component
+from lyncui.ui.effects import ClipRect, Opacity, Transform
 
 
 class _HitTarget(Component):

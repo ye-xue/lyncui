@@ -1,6 +1,6 @@
 """测试事件循环的优先级功能"""
 
-from tiny_gui.core.event_loop import EventLoop, TaskPriority
+from lyncui.core.event_loop import EventLoop, TaskPriority
 
 
 def test_priority_ordering():

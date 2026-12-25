@@ -12,6 +12,9 @@
 
 import pytest
 
+from lyncui import create_memo, create_signal
+from lyncui.ui import For, Show, Window
+from lyncui.ui.control_flow import Match, Switch
 from tests.ui.lifecycle.lifecycle_asserts import (
     LifecycleProbe,
     assert_no_orphan_subscriptions,
@@ -19,9 +22,6 @@ from tests.ui.lifecycle.lifecycle_asserts import (
     assert_subtree_unmounted,
     count_lifecycle,
 )
-from tiny_gui import create_memo, create_signal
-from tiny_gui.ui import For, Show, Window
-from tiny_gui.ui.control_flow import Match, Switch
 
 
 def test_mount_unmount_remount_rebuilds_bindings():

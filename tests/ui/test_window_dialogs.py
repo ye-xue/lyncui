@@ -2,13 +2,13 @@
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessSystem, HeadlessWindow
-from tiny_gui.ui import Window
+from lyncui.platform.headless import HeadlessSystem, HeadlessWindow
+from lyncui.ui import Window
 
 
 @pytest.fixture
 def headless_system():
-    from tiny_gui.platform import shutdown_system
+    from lyncui.platform import shutdown_system
 
     shutdown_system()
     system = HeadlessSystem()

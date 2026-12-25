@@ -14,8 +14,8 @@ Align 对齐布局组件独立测试
 8. 约束边界条件
 """
 
-from tiny_gui.ui import Align, Alignment, BoxConstraints, Component
-from tiny_gui.ui.enums import ContainerAlignment
+from lyncui.ui import Align, Alignment, BoxConstraints, Component
+from lyncui.ui.enums import ContainerAlignment
 
 
 class _FixedChild(Component):

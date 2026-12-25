@@ -4,8 +4,8 @@
 写入日志后让位给行文本，``clear()`` 清空后重新出现。
 """
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Console, Window
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Console, Window
 
 
 def _mount(width=320, height=160):

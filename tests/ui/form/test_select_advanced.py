@@ -1,7 +1,7 @@
 """Select 分组 / 远程搜索 / 自定义渲染 / 受控 open 测试。"""
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Select, SelectOption, SelectOptionGroup, Text, Window
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Select, SelectOption, SelectOptionGroup, Text, Window
 
 
 def _mount(select, width=420, height=320):
@@ -48,7 +48,7 @@ class TestSelectGrouping:
             runner.teardown()
 
     def test_group_header_uses_small_muted_text(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         select = Select(options=_grouped())
         _, runner = _mount(select)

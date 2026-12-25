@@ -6,10 +6,10 @@
 
 import logging
 
-from tiny_gui import create_effect, create_signal
-from tiny_gui.ui import Column
-from tiny_gui.ui.control_flow import ErrorBoundary
-from tiny_gui.ui.display.text import Text
+from lyncui import create_effect, create_signal
+from lyncui.ui import Column
+from lyncui.ui.control_flow import ErrorBoundary
+from lyncui.ui.display.text import Text
 
 
 def _child_text(boundary):
@@ -147,7 +147,7 @@ def test_without_boundary_logs_and_continues(caplog):
     create_effect(bad_effect)
     create_effect(lambda: good_runs.append(count()))
 
-    with caplog.at_level(logging.ERROR, logger="tiny_gui"):
+    with caplog.at_level(logging.ERROR, logger="lyncui"):
         set_bad(True)
     set_count(1)
 

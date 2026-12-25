@@ -4,13 +4,13 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.core.events import EventType, KeyEvent, KeyInputEvent, MouseEvent, MouseInputEvent
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Segmented, SegmentedOption, Text
-from tiny_gui.ui._metrics import segmented_metrics
-from tiny_gui.ui.enums import ComponentSize
+from lyncui.core.animation import AnimationFrame
+from lyncui.core.events import EventType, KeyEvent, KeyInputEvent, MouseEvent, MouseInputEvent
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Segmented, SegmentedOption, Text
+from lyncui.ui._metrics import segmented_metrics
+from lyncui.ui.enums import ComponentSize
 
 
 class _MockRoot:
@@ -339,7 +339,7 @@ class TestSegmentedLabelColorTransition:
 
     def test_motion_off_snaps(self, monkeypatch):
         t = theme_manager.current_theme
-        monkeypatch.setattr("tiny_gui.ui.form.segmented.motion_duration", lambda spec: 0.0)
+        monkeypatch.setattr("lyncui.ui.form.segmented.motion_duration", lambda spec: 0.0)
         seg = Segmented(options=["a", "b"], value="a")
         seg.parent = _MockRoot()
         seg.layout(BoxConstraints(0, 300, 0, 40))

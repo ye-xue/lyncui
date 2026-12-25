@@ -4,7 +4,7 @@
 DEFAULT 档取值必须与组件历史默认视觉一致（无回归）。
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     Avatar,
     BoxConstraints,
     Button,

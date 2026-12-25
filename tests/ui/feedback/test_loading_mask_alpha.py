@@ -11,11 +11,11 @@ from typing import List
 
 import pytest
 
-from tiny_gui import create_signal
-from tiny_gui.core import Color
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui.core import BoxConstraints, Component
-from tiny_gui.ui.feedback.loading import Spin
+from lyncui import create_signal
+from lyncui.core import Color
+from lyncui.theme import theme_manager
+from lyncui.ui.core import BoxConstraints, Component
+from lyncui.ui.feedback.loading import Spin
 
 
 class _MockChild(Component):

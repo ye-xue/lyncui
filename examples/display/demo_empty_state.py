@@ -8,7 +8,7 @@
   Transfer / Select / TreeSelect 的空态，全部走 ``ui/_empty_state`` 共享实现。
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     Button,
     Chart,
     Column,
@@ -26,7 +26,7 @@ from tiny_gui.ui import (
     TreeSelect,
     Window,
 )
-from tiny_gui.ui.display.virtual_table import TableColumn
+from lyncui.ui.display.virtual_table import TableColumn
 
 
 def create_demo_window():

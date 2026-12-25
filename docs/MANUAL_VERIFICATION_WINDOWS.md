@@ -12,7 +12,7 @@
 
 ```powershell
 # 真实窗口生命周期 / DComp 分层 / 设备丢失注入 / DPI 事件 / 资源释放
-$env:TINY_GUI_REAL_WINDOW_TESTS = "1"
+$env:LYNCUI_REAL_WINDOW_TESTS = "1"
 .venv\Scripts\python -m pytest tests/platform/test_real_backend.py -q
 
 # 既有真实窗口冒烟（IWindow 契约 + DComp 合成提交）
@@ -37,7 +37,7 @@ $env:TINY_GUI_REAL_WINDOW_TESTS = "1"
 
 ### M1. DComp 分层隔离（浮层动画不重绘 base 层）
 
-1. 以 DComp 后端启动示例：`$env:TINY_GUI_RENDERER="dcomp"; .venv\Scripts\python examples\demo_complete.py`；
+1. 以 DComp 后端启动示例：`$env:LYNCUI_RENDERER="dcomp"; .venv\Scripts\python examples\demo_complete.py`；
 2. 打开任意浮层（Select / Menu / Dialog / Tooltip），让浮层内动画或输入光标持续闪烁；
 3. 使用 GPUView / PresentMon 或渲染器调试日志确认：只有浮层视觉组产生表面更新，base 组提交次数不随浮层动画增长；
 4. 关闭浮层：浮层表面释放，base 层内容完整、无残影。
@@ -86,7 +86,7 @@ $env:TINY_GUI_REAL_WINDOW_TESTS = "1"
 
 ### M6. D2D 回退路径视觉一致性
 
-1. `$env:TINY_GUI_RENDERER="d2d"; .venv\Scripts\python examples\demo_complete.py`；
+1. `$env:LYNCUI_RENDERER="d2d"; .venv\Scripts\python examples\demo_complete.py`；
 2. 对照 DComp 截图检查：文字、圆角、渐变、阴影、浮层层级一致；
 3. 检查 resize 时无整窗闪白（D2D 单层整窗重绘属预期）。
 
@@ -128,13 +128,13 @@ SeedTokens(components={
 
 ## 3. 判定与记录
 
-- 任一场景失败：记录 Windows 版本、显卡型号/驱动、DPI 布局、后端（`TINY_GUI_RENDERER`）、日志片段，并在「0.8 浮层发布验证记录」补链接；
+- 任一场景失败：记录 Windows 版本、显卡型号/驱动、DPI 布局、后端（`LYNCUI_RENDERER`）、日志片段，并在「0.8 浮层发布验证记录」补链接；
 - 通过后在提交信息中注明“手动验证清单已执行（日期 / 环境）”；
 - 本清单中的命令/类名可用 `grep` 在仓库中定位，文档更新时同步修改“最后校验”。
 
 ## 4. 0.8 浮层发布验证记录（2026-10-25）
 
-**环境**：Windows 10 19045 · DComp（`TINY_GUI_RENDERER=dcomp`）· CPython 3.8.10 ·
+**环境**：Windows 10 19045 · DComp（`LYNCUI_RENDERER=dcomp`）· CPython 3.8.10 ·
 双显示器（DISPLAY2 主屏 1920×1080 + DISPLAY1 副屏 1920×1080）· 桌面截图可用。
 
 ### 4.1 自动等价验证（已执行）
@@ -210,7 +210,7 @@ pytest 默认启用 `faulthandler`，它以 VEH 方式打印**所有首机会异
 
 确认方法（三者任一即可）：
 
-- 不经过 tiny_gui 的最小 Win32 窗口 `ShowWindow` 同样复现（与本框架无关）；
+- 不经过 lyncui 的最小 Win32 窗口 `ShowWindow` 同样复现（与本框架无关）；
 - 创建窗口前 `ImmDisableIME(-1)`，异常消失；
 - `uv run pytest ... --windows-gui -q -p no:faulthandler`：噪声消失、结果不变。
 

@@ -10,8 +10,8 @@ Modal 对话框组件完整功能演示
 import asyncio
 from typing import Optional
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Button, Column, Container, ListView, Modal, ModalMask, Row, SizedBox, Text, Window
+from lyncui.theme import theme_manager
+from lyncui.ui import Button, Column, Container, ListView, Modal, ModalMask, Row, SizedBox, Text, Window
 
 
 def open_custom_modal(win: Window):

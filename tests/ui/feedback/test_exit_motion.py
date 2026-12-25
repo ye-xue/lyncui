@@ -12,11 +12,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from lyncui.core.animation import AnimationFrame
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.ui import Alert, BoxConstraints, Fullscreen, Text
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 from tests.ui._layered import BASE_LAYER, make_layered_window
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.ui import Alert, BoxConstraints, Fullscreen, Text
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
 
 
 class _MockRoot:

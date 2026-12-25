@@ -4,8 +4,8 @@
 不向调用方传播；绑定 / lifecycle owner / effect / 动画停止一定执行。
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui import Text
+from lyncui import create_signal
+from lyncui.ui import Text
 
 
 class _UnmountBoom(Text):

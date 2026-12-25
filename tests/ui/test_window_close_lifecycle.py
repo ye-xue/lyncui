@@ -8,8 +8,8 @@
 - _on_destroy 幂等、不释放进程级资源、不销毁全局 system 单例
 """
 
-from tiny_gui.core.events import EventType, WindowEvent, WindowInputEvent
-from tiny_gui.ui import Window
+from lyncui.core.events import EventType, WindowEvent, WindowInputEvent
+from lyncui.ui import Window
 
 
 class _FakePlatformWindow:
@@ -174,8 +174,8 @@ class TestCloseHandler:
 
 class TestRunShutdownPath:
     def test_run_shutdowns_renderer_once_and_closes(self, monkeypatch):
-        import tiny_gui.platform as platform_mod
-        import tiny_gui.ui.window.window as window_mod
+        import lyncui.platform as platform_mod
+        import lyncui.ui.window.window as window_mod
 
         system_shutdown_calls = []
         monkeypatch.setattr(platform_mod, "shutdown_system", lambda: system_shutdown_calls.append(1))
@@ -216,7 +216,7 @@ class TestOnDestroyPath:
         assert fake_pw.destroy_calls == 0  # _on_destroy 不做窗口销毁（平台已销毁）
 
     def test_on_destroy_does_not_shutdown_global_system(self, monkeypatch):
-        import tiny_gui.platform as platform_mod
+        import lyncui.platform as platform_mod
 
         calls = []
         monkeypatch.setattr(platform_mod, "shutdown_system", lambda: calls.append(1))

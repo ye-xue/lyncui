@@ -17,14 +17,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core import Rect
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui.display.virtual_table import Table, TableColumn
-from tiny_gui.ui.display.virtual_table.render import (
+from lyncui.core import Rect
+from lyncui.theme import theme_manager
+from lyncui.ui.display.virtual_table import Table, TableColumn
+from lyncui.ui.display.virtual_table.render import (
     VirtualTableCellsMixin,
     VirtualTableRenderMixin,
 )
-from tiny_gui.ui.enums import (
+from lyncui.ui.enums import (
     TableColumnAlign,
 )
 

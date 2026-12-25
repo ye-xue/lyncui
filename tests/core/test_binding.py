@@ -1,8 +1,8 @@
 """测试独立的 bind() 函数和组件响应式绑定"""
 
-from tiny_gui import Component, create_signal
-from tiny_gui.core.binding import bind
-from tiny_gui.ui.display.text import Text
+from lyncui import Component, create_signal
+from lyncui.core.binding import bind
+from lyncui.ui.display.text import Text
 
 
 def test_bind_basic():

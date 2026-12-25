@@ -4,20 +4,20 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core import create_signal
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.window import CursorType
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import Button, Column, FloatingWindow, Input, OverlayPlacement, Row, Text, Window
-from tiny_gui.ui.feedback._floating_geometry import (
+from lyncui.core import create_signal
+from lyncui.core.events import EventType
+from lyncui.platform.window import CursorType
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import Button, Column, FloatingWindow, Input, OverlayPlacement, Row, Text, Window
+from lyncui.ui.feedback._floating_geometry import (
     RESIZE_EDGES,
     FloatingRect,
     fit_bounds,
     maximized_rect,
     resize_rect,
 )
-from tiny_gui.ui.feedback._shadow import shadow_group_bounds
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.ui.feedback._shadow import shadow_group_bounds
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 
 @pytest.fixture(autouse=True)
@@ -341,8 +341,8 @@ class TestLayoutPaintingAndTheme:
 
 
     def test_close_button_matches_modal_geometry_and_theme_sizes(self, headless_runner, restore_theme):
-        from tiny_gui.ui import Modal
-        from tiny_gui.ui._metrics import floating_window_metrics, modal_metrics
+        from lyncui.ui import Modal
+        from lyncui.ui._metrics import floating_window_metrics, modal_metrics
 
         floating = FloatingWindow(title="T", open=True, bounds=(60, 60, 320, 200))
         modal = Modal(title="M", content="C")
@@ -759,7 +759,7 @@ class TestMaximizeAndRestore:
         assert (body.offset_x, body.offset_y) == (16.0, 44.0)
 
     def test_button_clicks_toggle_and_update_icon(self, headless_runner):
-        from tiny_gui.ui.display.icons import Block, Border
+        from lyncui.ui.display.icons import Block, Border
         f = FloatingWindow(title="T", open=True, bounds=(50, 60, 300, 180))
         win, runner = _window(headless_runner, f)
         button = self._button(f, maximum=True)
@@ -1255,8 +1255,8 @@ class TestMaximizeAndRestore:
         assert "maximize" not in [c.get("method") for c in runner.headless_window.calls]
 
     def test_theme_override_colors_and_geometry_of_controls_live(self, headless_runner, restore_theme):
-        from tiny_gui.core import Color
-        from tiny_gui.ui._component_tokens import COLOR_SCHEMAS
+        from lyncui.core import Color
+        from lyncui.ui._component_tokens import COLOR_SCHEMAS
         name = "_test_floating_control_theme"
         colors = {}
         for key in COLOR_SCHEMAS["FloatingWindow"]:

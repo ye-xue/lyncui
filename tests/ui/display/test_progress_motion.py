@@ -11,9 +11,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.ui import BoxConstraints, Progress
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.core.animation import AnimationFrame
+from lyncui.ui import BoxConstraints, Progress
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 from ._spy_context import SpyContext
 

@@ -1,7 +1,7 @@
 """E6：demo_responsive 的 MediaQueryPanel 通过 MediaQuery.of() 同步尺寸与断点标签。"""
 
 from examples.layouts import demo_responsive
-from tiny_gui.platform.headless import HeadlessRunner
+from lyncui.platform.headless import HeadlessRunner
 
 
 def _texts(root):

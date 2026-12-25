@@ -1,4 +1,4 @@
-from tiny_gui.ui import Avatar, BoxConstraints, SizedBox
+from lyncui.ui import Avatar, BoxConstraints, SizedBox
 
 
 class TestAvatar:
@@ -16,8 +16,8 @@ class TestAvatar:
         assert a.size == 48
 
     def test_default_size_value(self):
-        from tiny_gui.ui._metrics import avatar_metrics
-        from tiny_gui.ui.enums import ComponentSize
+        from lyncui.ui._metrics import avatar_metrics
+        from lyncui.ui.enums import ComponentSize
 
         a = Avatar(text="U")
         assert a.size is None  # size is None by default, effective_avatar_size uses metrics

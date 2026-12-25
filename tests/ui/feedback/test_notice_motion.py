@@ -14,9 +14,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame, Curves
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui.feedback._notice_motion import (
+from lyncui.core.animation import AnimationFrame, Curves
+from lyncui.theme import theme_manager
+from lyncui.ui.feedback._notice_motion import (
     NOTICE_MOTION_OFFSET,
     STACK_VISIBLE_COUNT,
     NoticeListHeight,
@@ -25,7 +25,7 @@ from tiny_gui.ui.feedback._notice_motion import (
     StackFoldPose,
     stack_fold_pose,
 )
-from tiny_gui.ui.motion import motion_duration, reset_motion_state, set_motion_tier
+from lyncui.ui.motion import motion_duration, reset_motion_state, set_motion_tier
 
 
 class _Root:

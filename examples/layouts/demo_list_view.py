@@ -16,8 +16,8 @@ ListView / Scrollbar 列表与滚动条组件完整功能演示
 10. 独立 Scrollbar - scrollbar_mode="never" + 手动同步滚动状态
 """
 
-from tiny_gui.core import Color, EventType, create_signal
-from tiny_gui.ui import (
+from lyncui.core import Color, EventType, create_signal
+from lyncui.ui import (
     Button,
     Column,
     Container,
@@ -30,11 +30,11 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.enums import ScrollbarMode, ScrollDirection, ScrollPhysics
+from lyncui.ui.enums import ScrollbarMode, ScrollDirection, ScrollPhysics
 
 
 def CenterText(text):
-    from tiny_gui.ui import Center
+    from lyncui.ui import Center
 
     return Center(child=Text(text=text, color="info", font_size=12))
 

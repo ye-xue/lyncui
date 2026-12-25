@@ -2,8 +2,8 @@ import itertools
 
 import pytest
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import Badge, BoxConstraints, Text
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import Badge, BoxConstraints, Text
 
 _seq = itertools.count()
 
@@ -30,7 +30,7 @@ class _BadgeAnimationRoot:
 
 
 def _frame(now, delta):
-    from tiny_gui.core.animation import AnimationFrame
+    from lyncui.core.animation import AnimationFrame
 
     return AnimationFrame(now, delta)
 

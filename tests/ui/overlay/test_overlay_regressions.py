@@ -8,7 +8,7 @@
 - 浮层打开时父组件卸载 → owner 级别联销毁（Select / Picker / Tooltip / Popover）。
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     BoxConstraints,
     Component,
     Container,
@@ -20,7 +20,7 @@ from tiny_gui.ui import (
     Tooltip,
     Window,
 )
-from tiny_gui.ui.overlay import OverlayPlacement, OverlaySide
+from lyncui.ui.overlay import OverlayPlacement, OverlaySide
 
 
 class _Probe(Component):

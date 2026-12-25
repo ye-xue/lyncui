@@ -2,9 +2,9 @@
 
 import pytest
 
+from lyncui.core import Font, Rect
+from lyncui.platform.rendering import BASE_LAYER, IRenderer
 from tests._image_data import make_bmp, make_png
-from tiny_gui.core import Font, Rect
-from tiny_gui.platform.rendering import BASE_LAYER, IRenderer
 
 
 class TestRendererContract:
@@ -45,7 +45,7 @@ class TestRendererContract:
     def test_performance_stats_reflect_frame(self, renderer, backend):
         if backend != "headless":
             pytest.skip("仅 headless 记录后端可断言帧统计（D2D 需真实窗口）")
-        from tiny_gui.core import Color
+        from lyncui.core import Color
 
         context = renderer.begin_paint(0)
         context.draw_rectangle(Rect(0, 0, 10, 5), fill_color=Color(0, 0, 0))

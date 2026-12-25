@@ -20,13 +20,13 @@
 新的响应式系统已经集成到框架中，直接使用即可：
 
 ```python
-from tiny_gui.core import create_signal, create_memo, create_effect
+from lyncui.core import create_signal, create_memo, create_effect
 ```
 
 ### 基础示例
 
 ```python
-from tiny_gui.core import create_signal, create_memo
+from lyncui.core import create_signal, create_memo
 
 # 创建响应式状态
 count, set_count = create_signal(0)
@@ -45,7 +45,7 @@ print(double_count())  # 输出: 20
 ### 基本用法
 
 ```python
-from tiny_gui.core import create_signal
+from lyncui.core import create_signal
 
 # ✅ 创建信号，返回 (getter, setter) 元组
 count, set_count = create_signal(0)
@@ -65,8 +65,8 @@ set_count.update(lambda c: c + 1)
 ### 在组件中使用
 
 ```python
-from tiny_gui.ui import Component
-from tiny_gui.core import create_signal
+from lyncui.ui import Component
+from lyncui.core import create_signal
 
 class CounterComponent(Component):
     def __init__(self):
@@ -89,7 +89,7 @@ class CounterComponent(Component):
 ### 基本用法
 
 ```python
-from tiny_gui.core import create_signal, create_memo
+from lyncui.core import create_signal, create_memo
 
 # 基础信号
 first_name, set_first_name = create_signal("John")
@@ -138,7 +138,7 @@ print(expensive_computation())  # 使用缓存，不重复计算
 ### 基本用法
 
 ```python
-from tiny_gui.core import create_signal, create_effect
+from lyncui.core import create_signal, create_effect
 
 count, set_count = create_signal(0)
 
@@ -179,7 +179,7 @@ create_effect(lambda: fetch_results(search_query()) if search_query() else None)
 
 ### 与 Vue 的对照
 
-| Vue 3 | tiny_gui |
+| Vue 3 | lyncui |
 |-------|----------|
 | `watchEffect(fn)` | `create_effect(fn)` |
 | `watch(dep, cb)` | `create_effect(on(dep, cb, defer=True))` |
@@ -189,7 +189,7 @@ create_effect(lambda: fetch_results(search_query()) if search_query() else None)
 ### 基本用法
 
 ```python
-from tiny_gui.core import create_signal, create_effect, on
+from lyncui.core import create_signal, create_effect, on
 
 count, set_count = create_signal(0)
 
@@ -270,7 +270,7 @@ class CounterComponent(Component):
 ### 基本用法
 
 ```python
-from tiny_gui.core import create_selector, create_signal
+from lyncui.core import create_selector, create_signal
 
 selected_id, set_selected_id = create_signal(1)
 
@@ -390,7 +390,7 @@ def on_mount(self):
 #### 旧代码
 
 ```python
-from tiny_gui.core import Signal
+from lyncui.core import Signal
 
 count = Signal[int](0)  # Any类型
 
@@ -405,7 +405,7 @@ unsubscribe()
 #### 新代码
 
 ```python
-from tiny_gui.core import create_signal
+from lyncui.core import create_signal
 
 count, set_count = create_signal(0)  # ✅ 函数式 API
 
@@ -420,10 +420,10 @@ cleanup()
 1. **替换导入**
    ```python
    # 旧
-   from tiny_gui.core import Signal
+   from lyncui.core import Signal
    
    # 新
-   from tiny_gui.core import create_signal, create_memo, create_effect
+   from lyncui.core import create_signal, create_memo, create_effect
    ```
 
 2. **改用函数式 API**
@@ -477,8 +477,8 @@ cleanup()
 列表型数据使用 `create_signal` 管理，通过 setter 构造新列表触发更新：
 
 ```python
-from tiny_gui.core import create_signal
-from tiny_gui.ui import For, Text
+from lyncui.core import create_signal
+from lyncui.ui import For, Text
 
 todos, set_todos = create_signal([{"id": 1, "text": "学习", "done": False}])
 
@@ -503,8 +503,8 @@ For(each=todos, builder=lambda item: Text(text=item["text"]))
 ### 待办事项应用
 
 ```python
-from tiny_gui.core import create_signal, create_memo, create_effect
-from tiny_gui.ui import Window, Column, Row, Button, Text
+from lyncui.core import create_signal, create_memo, create_effect
+from lyncui.ui import Window, Column, Row, Button, Text
 
 class TodoItem:
     def __init__(self, text: str):

@@ -6,9 +6,9 @@
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import PerformanceOverlay, PerfOverlayCorner, Window
+from lyncui.core.animation import AnimationFrame
+from lyncui.core.events import EventType
+from lyncui.ui import PerformanceOverlay, PerfOverlayCorner, Window
 
 
 def _make_window(headless_runner, width=400, height=300):

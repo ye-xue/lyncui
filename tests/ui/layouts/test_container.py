@@ -13,8 +13,8 @@ Container 通用容器布局组件独立测试
 9. tuple 形式的 padding 和 margin
 """
 
-from tiny_gui.ui import BoxConstraints, Column, Component, Container
-from tiny_gui.ui.enums import ContainerAlignment
+from lyncui.ui import BoxConstraints, Column, Component, Container
+from lyncui.ui.enums import ContainerAlignment
 
 
 class _FixedChild(Component):
@@ -469,8 +469,8 @@ class TestContainerBorder:
         assert (child.width, child.height) == (120, 80)
 
     def test_border_drawn_after_child(self):
-        from tiny_gui.core import Color, Rect
-        from tiny_gui.platform.headless import HeadlessGraphicsContext
+        from lyncui.core import Color, Rect
+        from lyncui.platform.headless import HeadlessGraphicsContext
 
         class _PaintingChild(Component):
             def layout(self, constraints):

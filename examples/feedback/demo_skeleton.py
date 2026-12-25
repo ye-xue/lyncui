@@ -5,8 +5,8 @@ Skeleton 骨架屏组件完整功能演示
 展示基础骨架、头像组合、脉冲动画、子组件与加载切换
 """
 
-from tiny_gui import create_signal
-from tiny_gui.ui import (
+from lyncui import create_signal
+from lyncui.ui import (
     Button,
     Column,
     ListView,

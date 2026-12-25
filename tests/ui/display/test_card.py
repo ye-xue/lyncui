@@ -1,4 +1,4 @@
-from tiny_gui.ui import BoxConstraints, Card, CardVariant, Text
+from lyncui.ui import BoxConstraints, Card, CardVariant, Text
 
 
 class TestCardHeaderGeometry:
@@ -8,8 +8,8 @@ class TestCardHeaderGeometry:
         `padding` 是 seed padding(16)，不是横向 `headerPadding`(24)；早期实现用
         「字号 + 上下 header_padding」把头部高度算成 64（正确 56）。
         """
-        from tiny_gui.theme import theme_manager
-        from tiny_gui.ui._metrics import card_metrics
+        from lyncui.theme import theme_manager
+        from lyncui.ui._metrics import card_metrics
 
         theme = theme_manager.current_theme
         card = Card(title="标题")
@@ -21,7 +21,7 @@ class TestCardHeaderGeometry:
         assert expected == 56
 
     def test_subtitle_adds_one_line_and_gap(self):
-        from tiny_gui.ui._metrics import card_metrics
+        from lyncui.ui._metrics import card_metrics
 
         title_only = Card(title="标题")
         with_sub = Card(title="标题", subtitle="副标题")
@@ -33,8 +33,8 @@ class TestCardHeaderGeometry:
         )
 
     def test_compact_header_tightens_with_padding(self):
-        from tiny_gui.theme import SeedTokens, Theme, theme_manager
-        from tiny_gui.ui._metrics import card_metrics
+        from lyncui.theme import SeedTokens, Theme, theme_manager
+        from lyncui.ui._metrics import card_metrics
 
         original = theme_manager.current_theme.name
         theme_manager.register(Theme(SeedTokens(name="_card_compact_header", compact=True)))
@@ -119,7 +119,7 @@ class TestCardThemeSnapshot:
 
     @staticmethod
     def _register_theme():
-        from tiny_gui.theme import SeedTokens, Theme, theme_manager
+        from lyncui.theme import SeedTokens, Theme, theme_manager
 
         name = "_card_theme_test"
         theme_manager.register(
@@ -128,7 +128,7 @@ class TestCardThemeSnapshot:
         return name
 
     def test_mount_after_theme_switch_uses_new_theme(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         c = Card(title="标题")
         name = self._register_theme()
@@ -142,7 +142,7 @@ class TestCardThemeSnapshot:
             theme_manager.set_theme(original)
 
     def test_mounted_theme_switch_rebuilds_colors(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         c = Card(title="标题")
         c.mount()
@@ -158,7 +158,7 @@ class TestCardThemeSnapshot:
             theme_manager.set_theme(original)
 
     def test_remount_after_unmounted_theme_switch_uses_new_theme(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         c = Card(title="标题")
         c.mount()
@@ -190,7 +190,7 @@ class TestCardVariantRendering:
         assert borderless._root.border_width == 0
 
     def test_hoverable_hover_draws_shadow(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         from ._spy_context import SpyContext
 

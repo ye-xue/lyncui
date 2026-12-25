@@ -5,7 +5,7 @@ Checkbox 复选框组件完整功能演示
 展示选中/未选中、半选状态、禁用、自定义标签、CheckboxGroup 组管理与全选联动等效果
 """
 
-from tiny_gui.ui import Checkbox, CheckboxGroup, Column, ComponentSize, ListView, SizedBox, Text, Window
+from lyncui.ui import Checkbox, CheckboxGroup, Column, ComponentSize, ListView, SizedBox, Text, Window
 
 
 def create_demo_window():

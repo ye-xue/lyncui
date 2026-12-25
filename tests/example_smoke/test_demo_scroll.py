@@ -3,9 +3,9 @@
 import pytest
 
 from examples.layouts import demo_list_view
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Button, Text
+from lyncui.core.events import EventType
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Button, Text
 
 
 def _find_by_key(root, value):

@@ -2,9 +2,9 @@
 
 import time
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import InputVariant, Tree, TreeNode, Window
-from tiny_gui.ui._metrics import tree_metrics
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import InputVariant, Tree, TreeNode, Window
+from lyncui.ui._metrics import tree_metrics
 
 
 def _nodes():
@@ -159,7 +159,7 @@ class TestTreeSearch:
 
     def test_tree_select_panel_uses_block_node(self):
         """antd TreeSelect 下拉内 content wrapper 为 flex:auto（铺满剩余行宽）。"""
-        from tiny_gui.ui import TreeSelect
+        from lyncui.ui import TreeSelect
 
         select = TreeSelect(tree_data=_nodes())
         assert select._tree.block_node is True

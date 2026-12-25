@@ -15,9 +15,9 @@ Switch 组件配合 Match 描述符，类似 Vue 的 v-if/v-elif/v-else，
 import random
 import time
 
-from tiny_gui.core import create_memo, create_signal, run_in_background
-from tiny_gui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
-from tiny_gui.ui.control_flow import Match, Switch
+from lyncui.core import create_memo, create_signal, run_in_background
+from lyncui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
+from lyncui.ui.control_flow import Match, Switch
 
 
 def create_demo_window():

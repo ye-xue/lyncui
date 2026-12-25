@@ -6,19 +6,19 @@
 
 import pytest
 
-from tiny_gui import App, Text
+from lyncui import App, Text
 
 pytestmark = pytest.mark.windows_gui
 
 
 def test_two_hwnd_close_one_keeps_other_then_last_quits():
-    from tiny_gui.platform.windows import window as win_mod
+    from lyncui.platform.windows import window as win_mod
 
     app = App()
     win_a = app.create_window(
-        title="tiny_gui multi A", width=260, height=180, x=120, y=80, child=Text("A")
+        title="lyncui multi A", width=260, height=180, x=120, y=80, child=Text("A")
     )
-    win_b = app.create_window(title="tiny_gui multi B", width=260, height=180, child=Text("B"))
+    win_b = app.create_window(title="lyncui multi B", width=260, height=180, child=Text("B"))
 
     try:
         assert win_a.hwnd and win_b.hwnd

@@ -1,6 +1,6 @@
 import pytest
 
-from tiny_gui.ui import BoxConstraints, Progress
+from lyncui.ui import BoxConstraints, Progress
 
 
 class TestProgress:
@@ -38,8 +38,8 @@ class TestProgress:
         assert p.show_info is True
 
     def test_default_bar_height(self):
-        from tiny_gui.ui._metrics import progress_metrics
-        from tiny_gui.ui.enums import ComponentSize
+        from lyncui.ui._metrics import progress_metrics
+        from lyncui.ui.enums import ComponentSize
 
         p = Progress()
         assert p.bar_height is None
@@ -51,8 +51,8 @@ class TestProgress:
         assert p.effective_bar_height == 20
 
     def test_default_circle_size(self):
-        from tiny_gui.ui._metrics import progress_metrics
-        from tiny_gui.ui.enums import ComponentSize
+        from lyncui.ui._metrics import progress_metrics
+        from lyncui.ui.enums import ComponentSize
 
         p = Progress(type="circle")
         assert p.circle_size is None
@@ -104,7 +104,7 @@ class TestProgressDashboardAndFormat:
 
     @pytest.mark.parametrize("progress_type", ["line", "circle", "dashboard"])
     def test_format_text_rendered(self, headless_runner, progress_type):
-        from tiny_gui.ui import Window
+        from lyncui.ui import Window
 
         p = Progress(percent=37.5, type=progress_type, format=lambda v: f"{v:.1f} 分")
         win = Window(title="progress", width=400, height=300, child=p)
@@ -116,7 +116,7 @@ class TestProgressDashboardAndFormat:
             runner.teardown()
 
     def test_default_text_without_format(self, headless_runner):
-        from tiny_gui.ui import Window
+        from lyncui.ui import Window
 
         p = Progress(percent=75)
         win = Window(title="progress", width=400, height=300, child=p)
@@ -128,7 +128,7 @@ class TestProgressDashboardAndFormat:
             runner.teardown()
 
     def test_format_runtime_update(self, headless_runner):
-        from tiny_gui.ui import Window
+        from lyncui.ui import Window
 
         p = Progress(percent=20)
         win = Window(title="progress", width=400, height=300, child=p)

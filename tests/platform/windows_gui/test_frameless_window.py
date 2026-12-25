@@ -7,7 +7,7 @@
   （窗口拖拽走事件期 ``start_drag()``，不在命中测试里声明 HTCAPTION 区域）
 - SetWindowRgn 圆角：普通状态裁切，最大化/最小化/恢复标题栏时取消
 
-需交互式桌面：``--windows-gui`` 或 ``TINY_GUI_REAL_WINDOW_TESTS=1`` 启用。
+需交互式桌面：``--windows-gui`` 或 ``LYNCUI_REAL_WINDOW_TESTS=1`` 启用。
 """
 
 import ctypes
@@ -33,13 +33,13 @@ WS_EX_APPWINDOW = 0x00040000
 
 
 def _new_windows_window(title: str, width: int, height: int):
-    from tiny_gui.platform.windows import WindowsWindow
+    from lyncui.platform.windows import WindowsWindow
 
     return WindowsWindow(title, width, height)
 
 
 def _user32():
-    from tiny_gui.platform.windows.window_manager import user32
+    from lyncui.platform.windows.window_manager import user32
 
     return user32
 
@@ -87,9 +87,9 @@ def _ex_style(window) -> int:
 
 @pytest.fixture
 def frameless_window():
-    from tiny_gui.platform.windows import WindowsWindow
+    from lyncui.platform.windows import WindowsWindow
 
-    window = WindowsWindow("tiny_gui frameless", 360, 240)
+    window = WindowsWindow("lyncui frameless", 360, 240)
     try:
         window.show()
         window.set_title_bar_visible(False)
@@ -146,7 +146,7 @@ def test_title_bar_area_never_returns_caption(frameless_window):
 
 def test_titled_window_keeps_system_hit_test():
     """有系统标题栏时 WM_NCHITTEST 交回默认处理（拖拽 / 缩放仍由系统提供）"""
-    from tiny_gui.platform.windows import WindowsWindow
+    from lyncui.platform.windows import WindowsWindow
 
     window = WindowsWindow("titled-hit-test", 360, 240)
     try:
@@ -224,7 +224,7 @@ def test_application_appwindow_not_revoked_when_title_bar_restored():
 
 def test_window_creation_ensures_taskbar_identity(monkeypatch):
     """创建窗口前补 AppUserModelID：任务栏按钮用程序图标而不是解释器图标"""
-    import tiny_gui.platform.windows.window as window_module
+    import lyncui.platform.windows.window as window_module
 
     calls = []
     monkeypatch.setattr(window_module, "ensure_app_user_model_id", lambda: calls.append(1))

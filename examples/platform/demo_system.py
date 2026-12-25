@@ -17,8 +17,8 @@
 
 import sys
 
-from tiny_gui import Button, Column, Row, Text, Window, create_signal
-from tiny_gui.platform.system import NotificationIcon, TrayMenuItem
+from lyncui import Button, Column, Row, Text, Window, create_signal
+from lyncui.platform.system import NotificationIcon, TrayMenuItem
 
 # ---- 状态信号 ----
 autostart_text, set_autostart_text = create_signal("开机自启: 检查中...")

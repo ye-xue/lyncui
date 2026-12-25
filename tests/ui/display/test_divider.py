@@ -1,9 +1,9 @@
 from unittest.mock import MagicMock
 
-from tiny_gui.core import Color
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Divider, Row, Text
-from tiny_gui.ui.enums import (
+from lyncui.core import Color
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Divider, Row, Text
+from lyncui.ui.enums import (
     ComponentSize,
     DividerOrientation,
     DividerTitlePlacement,

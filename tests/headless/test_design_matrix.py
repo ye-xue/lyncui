@@ -14,8 +14,8 @@ from typing import Callable, Dict, List
 
 import pytest
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     Alert,
     Avatar,
     Badge,

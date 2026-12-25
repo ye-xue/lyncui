@@ -2,7 +2,7 @@
 
 import pytest
 
-from tiny_gui.libs.lru_cache import LruCache
+from lyncui.libs.lru_cache import LruCache
 
 
 class TestLruCache:

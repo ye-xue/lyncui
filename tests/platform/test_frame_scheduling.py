@@ -19,7 +19,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def _make_window_stub():
-    from tiny_gui.platform.windows.window import WindowsWindow
+    from lyncui.platform.windows.window import WindowsWindow
 
     win = object.__new__(WindowsWindow)
     win._hwnd = 123
@@ -31,7 +31,7 @@ def _make_window_stub():
 
 class TestScheduleRepaintGuard:
     def test_consecutive_calls_create_single_timer(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         timers = []
         monkeypatch.setattr(
@@ -47,7 +47,7 @@ class TestScheduleRepaintGuard:
         assert timers[0][0] == 1
 
     def test_timer_fire_resets_guard_and_allows_reschedule(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         timers = []
         killed = []
@@ -75,7 +75,7 @@ class TestScheduleRepaintGuard:
         assert len(timers) == 2
 
     def test_stop_animation_timer_resets_guard(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         killed = []
         monkeypatch.setattr(win_mod.user32, "SetTimer", lambda hwnd, tid, ms, cb: 1)
@@ -110,7 +110,7 @@ class TestFrameClockPath:
             self.calls.append("stop")
 
     def test_schedule_repaint_uses_clock_and_coalesces(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         timers = []
         monkeypatch.setattr(win_mod.user32, "SetTimer", lambda *a: timers.append(a) or 1)
@@ -128,7 +128,7 @@ class TestFrameClockPath:
         assert timers == []  # 不再走 SetTimer
 
     def test_stop_animation_timer_cancels_pending_request(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         killed = []
         monkeypatch.setattr(win_mod.user32, "KillTimer", lambda hwnd, tid: killed.append(tid) or 1)
@@ -144,7 +144,7 @@ class TestFrameClockPath:
         assert win._frame_timer_active is False
 
     def test_deliver_frame_resets_guard_and_forces_sync_paint(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         invalidated = []
         updated = []
@@ -163,7 +163,7 @@ class TestFrameClockPath:
 
     def test_deliver_frame_after_stop_is_dropped(self, monkeypatch):
         """stop 之后残留的帧交付（事件已入队）必须丢弃：不再回调根组件。"""
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         updated = []
 
@@ -186,7 +186,7 @@ class TestFrameClockPath:
         assert updated == []
 
     def test_schedule_repaint_without_root_falls_back_to_timer(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         timers = []
         monkeypatch.setattr(
@@ -203,25 +203,25 @@ class TestFrameClockPath:
 
 
 class TestFrameClockHint:
-    """TINY_GUI_FRAME_CLOCK：auto/vsync 用合成时钟，timer 强制 SetTimer 回退。"""
+    """LYNCUI_FRAME_CLOCK：auto/vsync 用合成时钟，timer 强制 SetTimer 回退。"""
 
     @pytest.fixture(autouse=True)
     def _clean_hints(self):
-        from tiny_gui.platform import hints
+        from lyncui.platform import hints
 
         hints.reset_hints()
         yield
         hints.reset_hints()
 
     def test_timer_mode_disables_clock(self):
-        from tiny_gui.platform import hints
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform import hints
+        from lyncui.platform.windows import window as win_mod
 
         hints.set_hint(hints.FRAME_CLOCK, "timer")
         assert win_mod.frame_clock_enabled() is False
 
     def test_auto_mode_follows_vsync_availability(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         monkeypatch.setattr(win_mod, "vsync_available", lambda: True)
         assert win_mod.frame_clock_enabled() is True
@@ -229,17 +229,17 @@ class TestFrameClockHint:
         assert win_mod.frame_clock_enabled() is False
 
     def test_invalid_mode_raises(self):
-        from tiny_gui.platform import hints
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform import hints
+        from lyncui.platform.windows import window as win_mod
 
         hints.set_hint(hints.FRAME_CLOCK, "bogus")
-        with pytest.raises(ValueError, match="Unknown TINY_GUI_FRAME_CLOCK"):
+        with pytest.raises(ValueError, match="Unknown LYNCUI_FRAME_CLOCK"):
             win_mod.frame_clock_enabled()
 
 
 class TestAsyncFrameRequests:
     def test_show_does_not_bypass_frame_scheduling(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         calls = []
         monkeypatch.setattr(win_mod.user32, "ShowWindow", lambda hwnd, cmd: calls.append("show") or 1)
@@ -251,7 +251,7 @@ class TestAsyncFrameRequests:
         assert calls == ["show"]
 
     def test_invalidate_rect_is_async(self, monkeypatch):
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         calls = []
         monkeypatch.setattr(win_mod.user32, "InvalidateRect", lambda hwnd, rect, erase: calls.append("invalidate") or 1)
@@ -263,7 +263,7 @@ class TestAsyncFrameRequests:
         assert calls == ["invalidate"]
 
     def test_d2d_renderer_invalidate_is_async(self, monkeypatch):
-        from tiny_gui.platform.windows import d2d_renderer as renderer_mod
+        from lyncui.platform.windows import d2d_renderer as renderer_mod
 
         calls = []
         monkeypatch.setattr(
@@ -278,7 +278,7 @@ class TestAsyncFrameRequests:
 
     def test_update_method_keeps_explicit_sync_semantics(self, monkeypatch):
         """update() 保留为显式同步调试接口（调用 UpdateWindow）"""
-        from tiny_gui.platform.windows import window as win_mod
+        from lyncui.platform.windows import window as win_mod
 
         calls = []
         monkeypatch.setattr(win_mod.user32, "UpdateWindow", lambda hwnd: calls.append(hwnd) or 1)

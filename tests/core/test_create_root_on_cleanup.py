@@ -8,8 +8,8 @@ import logging
 
 import pytest
 
-from tiny_gui import Component, create_effect, create_memo, create_signal
-from tiny_gui.core import create_root, on_cleanup
+from lyncui import Component, create_effect, create_memo, create_signal
+from lyncui.core import create_root, on_cleanup
 
 
 def test_create_root_returns_disposer_and_isolates():
@@ -151,7 +151,7 @@ def test_on_cleanup_error_does_not_block_others(caplog):
         on_cleanup(lambda: cleanups.append("second"))
 
     dispose = create_root(setup)
-    with caplog.at_level(logging.ERROR, logger="tiny_gui"):
+    with caplog.at_level(logging.ERROR, logger="lyncui"):
         dispose()
 
     assert cleanups == ["second"], "失败 cleanup 不应阻断后续清理"

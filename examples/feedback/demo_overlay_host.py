@@ -18,9 +18,9 @@ OverlayHost / show_overlay 高级示例
     python examples/feedback/demo_overlay_host.py
 """
 
-from tiny_gui.core import Color, Rect, create_signal
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Color, Rect, create_signal
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Column,

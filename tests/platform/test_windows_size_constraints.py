@@ -13,7 +13,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def _make_window(monkeypatch, *, dpi_scale=1.0, scale_factor=1.0, frameless=False):
-    from tiny_gui.platform.windows import window as win_mod
+    from lyncui.platform.windows import window as win_mod
 
     win = object.__new__(win_mod.WindowsWindow)
     win._hwnd = 123

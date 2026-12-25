@@ -14,8 +14,8 @@ Tab 焦点作用域协议：
 
 import time
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Column, DatePicker, Input, Select, TimePicker, Window
+from lyncui.core.events import EventType
+from lyncui.ui import Column, DatePicker, Input, Select, TimePicker, Window
 
 _TAB = 9
 _ENTER = 13

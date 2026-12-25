@@ -3,9 +3,9 @@
 import time
 from datetime import date
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Form, FormItem, RangePicker, Window
-from tiny_gui.ui.form._calendar_panel import Calendar
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Form, FormItem, RangePicker, Window
+from lyncui.ui.form._calendar_panel import Calendar
 
 
 def _mount(child, width=900, height=620):
@@ -137,7 +137,7 @@ class TestRangeDisabledDate:
             runner.teardown()
 
     def test_datepicker_disabled_date(self):
-        from tiny_gui.ui import DatePicker
+        from lyncui.ui import DatePicker
 
         picker = DatePicker(disabled_date=_weekday_only)
         assert picker.disabled_date is _weekday_only
@@ -223,7 +223,7 @@ class TestRangeInteraction:
 
 class TestRangeCalendarHighlight:
     def test_range_style(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         calendar = Calendar(value=date(2024, 6, 1), year=2024, month=6)
         calendar.set_range(date(2024, 6, 5), date(2024, 6, 20))
@@ -233,7 +233,7 @@ class TestRangeCalendarHighlight:
         assert calendar._cells[start].bg_color == theme_manager.current_theme.primary
 
     def test_adjacent_spill_cells_do_not_show_range_styles(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         calendar = Calendar(year=2026, month=12)
         calendar.set_range(date(2026, 12, 9), date(2027, 1, 6))
@@ -346,7 +346,7 @@ class TestRangePanelViews:
 
 class TestRangeHoverPreview:
     def test_hover_previews_pending_range(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         picker = RangePicker()
         _, runner = _mount(picker)
@@ -366,7 +366,7 @@ class TestRangeHoverPreview:
             runner.teardown()
 
     def test_hover_without_start_only_highlights_cell(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         picker = RangePicker()
         _, runner = _mount(picker)
@@ -381,7 +381,7 @@ class TestRangeHoverPreview:
             runner.teardown()
 
     def test_hover_today_keeps_today_border_and_shows_hover_bg(self):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         picker = RangePicker()
         _, runner = _mount(picker)

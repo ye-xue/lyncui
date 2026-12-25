@@ -1,7 +1,7 @@
 """测试 RouterView 组件"""
 
-from tiny_gui import Router
-from tiny_gui.ui import BoxConstraints, Column, Component, Padding, RouterView, Text, Window
+from lyncui import Router
+from lyncui.ui import BoxConstraints, Column, Component, Padding, RouterView, Text, Window
 
 # ==================== 测试用辅助组件 ====================
 
@@ -313,7 +313,7 @@ def test_get_router_window_takes_priority_over_none():
 
 def test_is_same_route_identical():
     """相同路径、参数、查询、组件类 → 判定为相同路由"""
-    from tiny_gui.core import RouteConfig, RouteRecord
+    from lyncui.core import RouteConfig, RouteRecord
 
     config = RouteConfig(path="/home", component=HomePage)
     r1 = RouteRecord(path="/home", params={}, query={}, config=config)
@@ -323,7 +323,7 @@ def test_is_same_route_identical():
 
 def test_is_same_route_different_path():
     """不同路径 → 不相同"""
-    from tiny_gui.core import RouteConfig, RouteRecord
+    from lyncui.core import RouteConfig, RouteRecord
 
     config = RouteConfig(path="/home", component=HomePage)
     r1 = RouteRecord(path="/home", params={}, query={}, config=config)
@@ -333,7 +333,7 @@ def test_is_same_route_different_path():
 
 def test_is_same_route_different_params():
     """不同参数 → 不相同"""
-    from tiny_gui.core import RouteConfig, RouteRecord
+    from lyncui.core import RouteConfig, RouteRecord
 
     config = RouteConfig(path="/user/:id", component=HomePage)
     r1 = RouteRecord(path="/user/1", params={"id": "1"}, query={}, config=config)
@@ -343,7 +343,7 @@ def test_is_same_route_different_params():
 
 def test_is_same_route_different_query():
     """不同查询参数 → 不相同"""
-    from tiny_gui.core import RouteConfig, RouteRecord
+    from lyncui.core import RouteConfig, RouteRecord
 
     config = RouteConfig(path="/search", component=HomePage)
     r1 = RouteRecord(path="/search", params={}, query={"q": "a"}, config=config)
@@ -353,7 +353,7 @@ def test_is_same_route_different_query():
 
 def test_is_same_route_different_component():
     """不同组件类 → 不相同"""
-    from tiny_gui.core import RouteConfig, RouteRecord
+    from lyncui.core import RouteConfig, RouteRecord
 
     c1 = RouteConfig(path="/page", component=HomePage)
     c2 = RouteConfig(path="/page", component=AboutPage)

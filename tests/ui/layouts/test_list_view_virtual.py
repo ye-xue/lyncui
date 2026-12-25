@@ -8,8 +8,8 @@
 - 未设置 item_extent 时保持全量布局（向后兼容）
 """
 
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.ui import BoxConstraints, Component, ListView
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.ui import BoxConstraints, Component, ListView
 
 
 class _FixedChild(Component):

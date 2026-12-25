@@ -12,10 +12,10 @@
 
 import pytest
 
+from lyncui.core.events import EventType
+from lyncui.ui import Drawer, Modal, PerformanceOverlay, Window
+from lyncui.ui._focus_ring import FOCUS_RING_SPREAD
 from tests.ui._focus_ring_helpers import ring_calls, ring_visual_rect
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Drawer, Modal, PerformanceOverlay, Window
-from tiny_gui.ui._focus_ring import FOCUS_RING_SPREAD
 
 _ENTER = 13
 _SPACE = 32

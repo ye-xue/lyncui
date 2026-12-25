@@ -26,7 +26,7 @@ CHECKLIST_LIMIT = 24000
 
 #: 目录级契约：路径 → 该文件必须承接的关键词（防止下沉丢失、被删空或改写成空壳）
 NESTED_CONTRACTS = {
-    "src/tiny_gui/ui/AGENTS.md": (
+    "src/lyncui/ui/AGENTS.md": (
         "set_bounds_internal",
         "paint_bounds",
         "effective_xxx",
@@ -39,22 +39,22 @@ NESTED_CONTRACTS = {
         "ComponentType",
         "update_absolute_position(force=True)",
     ),
-    "src/tiny_gui/ui/form/AGENTS.md": ("value", "IME", "_hit_rect"),
-    "src/tiny_gui/ui/overlay/AGENTS.md": (
+    "src/lyncui/ui/form/AGENTS.md": ("value", "IME", "_hit_rect"),
+    "src/lyncui/ui/overlay/AGENTS.md": (
         "to_front",
         "sync_focus_trap",
         "dispose",
         "dismiss_on_outside_click",
         "event.target is not self",
     ),
-    "src/tiny_gui/ui/window/AGENTS.md": (
+    "src/lyncui/ui/window/AGENTS.md": (
         "logical_parent",
         "bubble=False",
         "event.local_x",
         "off(type, callback)",
         "App.create_window()",
     ),
-    "src/tiny_gui/core/AGENTS.md": (
+    "src/lyncui/core/AGENTS.md": (
         "is_reactive",
         "on_animation_frame",
         "request_repaint",
@@ -66,22 +66,22 @@ NESTED_CONTRACTS = {
         "callable()",
         "不可哈希抛",
     ),
-    "src/tiny_gui/theme/AGENTS.md": (
+    "src/lyncui/theme/AGENTS.md": (
         "resolve_component_tokens",
         "effective_xxx",
         "ThemeScope",
     ),
-    "src/tiny_gui/platform/AGENTS.md": (
+    "src/lyncui/platform/AGENTS.md": (
         "TYPE_CHECKING",
         "window_handle",
         "get_backend_capabilities",
     ),
-    "src/tiny_gui/ui/layouts/AGENTS.md": (
+    "src/lyncui/ui/layouts/AGENTS.md": (
         "set_bounds_internal",
         "constraints.constrain",
         "get_preferred_size",
     ),
-    "src/tiny_gui/ui/effects/AGENTS.md": (
+    "src/lyncui/ui/effects/AGENTS.md": (
         "_SingleChildEffectBase",
         "paint_bounds",
         "_allows_subtree_culling",

@@ -18,9 +18,9 @@ import re
 
 import pytest
 
-from tiny_gui import create_signal
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.ui import (
+from lyncui import create_signal
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.ui import (
     BoxConstraints,
     Button,
     Carousel,
@@ -38,9 +38,9 @@ from tiny_gui.ui import (
     Upload,
     Wrap,
 )
-from tiny_gui.ui.control_flow import Match, Switch
-from tiny_gui.ui.core import Component
-from tiny_gui.ui.effects import Border
+from lyncui.ui.control_flow import Match, Switch
+from lyncui.ui.core import Component
+from lyncui.ui.effects import Border
 
 # ==================== R1/R2：Disabled ====================
 

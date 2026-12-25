@@ -18,15 +18,15 @@ createStore 细粒度响应式 store 完整演示
   4. unwrap - 原始数据引用（序列化/调试），过滤列表用 memo 派生
 """
 
-from tiny_gui.core import create_memo, create_signal, create_store, produce, reconcile, unwrap
-from tiny_gui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
-from tiny_gui.ui.control_flow import For, Show
+from lyncui.core import create_memo, create_signal, create_store, produce, reconcile, unwrap
+from lyncui.ui import Button, Column, ListView, Row, SizedBox, Text, Window
+from lyncui.ui.control_flow import For, Show
 
 
 def create_demo_window():
     todos, set_todos = create_store(
         [
-            {"id": 1, "text": "学习 Tiny GUI", "done": False},
+            {"id": 1, "text": "学习 LyncUI", "done": False},
             {"id": 2, "text": "写文档", "done": True},
             {"id": 3, "text": "发布 v1.0", "done": False},
         ]
@@ -89,7 +89,7 @@ def create_demo_window():
         set_todos(
             reconcile(
                 [
-                    {"id": 1, "text": "学习 Tiny GUI", "done": False},
+                    {"id": 1, "text": "学习 LyncUI", "done": False},
                     {"id": 2, "text": "写文档", "done": True},
                     {"id": 3, "text": "发布 v1.0", "done": False},
                 ]

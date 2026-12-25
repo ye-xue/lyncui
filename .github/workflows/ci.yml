@@ -14,7 +14,7 @@ jobs:
     # 匹配唯一生产后端所在的 OS；测试统一以 headless 运行（见 tests/conftest.py）。
     runs-on: windows-latest
     env:
-      TINY_GUI_BACKEND: headless
+      LYNCUI_BACKEND: headless
       UV_LINK_MODE: copy
     steps:
       - uses: actions/checkout@v4

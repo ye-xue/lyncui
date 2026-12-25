@@ -2,8 +2,8 @@
 
 import pytest
 
-from tiny_gui.ui import BoxConstraints, Table, TableColumn
-from tiny_gui.ui.display.virtual_table import TableRowSeriesNumber
+from lyncui.ui import BoxConstraints, Table, TableColumn
+from lyncui.ui.display.virtual_table import TableRowSeriesNumber
 
 
 def _rows(count=5):
@@ -186,8 +186,8 @@ class TestDoubleClickEvents:
 
 class TestRenderSmoke:
     def test_row_series_checkbox_click_selects(self):
-        from tiny_gui.platform.headless import HeadlessRunner
-        from tiny_gui.ui import Window
+        from lyncui.platform.headless import HeadlessRunner
+        from lyncui.ui import Window
 
         table = Table(
             columns=_columns(width=80),
@@ -208,8 +208,8 @@ class TestRenderSmoke:
             runner.teardown()
 
     def test_row_series_text_renders_number(self):
-        from tiny_gui.platform.headless import HeadlessRunner
-        from tiny_gui.ui import Window
+        from lyncui.platform.headless import HeadlessRunner
+        from lyncui.ui import Window
 
         table = Table(columns=_columns(), data_source=_rows(), row_series_number=True)
         win = Window(title="t", width=400, height=300, children=[table])

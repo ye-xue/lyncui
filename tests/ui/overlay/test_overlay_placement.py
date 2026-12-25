@@ -10,9 +10,9 @@
 
 import pytest
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import BoxConstraints, Component, Container, Padding, Window
-from tiny_gui.ui.overlay import (
+from lyncui.core.events import EventType
+from lyncui.ui import BoxConstraints, Component, Container, Padding, Window
+from lyncui.ui.overlay import (
     OverlayPlacement,
     OverlaySide,
     resolve_overlay_position,
@@ -617,7 +617,7 @@ class TestResolvedSideNotification:
 
 def test_tooltip_and_popover_position_aliases_are_overlay_side():
     """A4：方向枚举只保留 OverlaySide，旧名是类型别名。"""
-    from tiny_gui.ui import PopoverPosition, TooltipPosition
+    from lyncui.ui import PopoverPosition, TooltipPosition
 
     assert TooltipPosition is OverlaySide
     assert PopoverPosition is OverlaySide

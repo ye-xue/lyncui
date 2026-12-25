@@ -11,10 +11,10 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Table, TableColumn
-from tiny_gui.ui.enums import TableCellType, TableColumnAlign
+from lyncui.core import Color
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Table, TableColumn
+from lyncui.ui.enums import TableCellType, TableColumnAlign
 
 from ._spy_context import SpyContext
 
@@ -277,7 +277,7 @@ def test_cell_style_invalid_values_warn_and_fallback(caplog):
         "unknown_key": "ignored",
     }
     table = _make_table(lambda v, r, i: style)
-    with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+    with caplog.at_level(logging.WARNING, logger="lyncui"):
         table, ctx = _render(table)
     call = _text_call(ctx, "row0")
     assert call["font"] is table._get_body_font()

@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from tiny_gui import App, Column, Text, Window
-from tiny_gui.platform.headless import HeadlessMessageLoop, HeadlessRunner
+from lyncui import App, Column, Text, Window
+from lyncui.platform.headless import HeadlessMessageLoop, HeadlessRunner
 
 
 class _FakeTray:
@@ -43,9 +43,9 @@ class _FakeSystem:
 @pytest.fixture
 def fake_platform(monkeypatch):
     system = _FakeSystem()
-    monkeypatch.setattr("tiny_gui.platform.get_system", lambda: system)
-    monkeypatch.setattr("tiny_gui.platform.get_capabilities", lambda: SimpleNamespace(tray=True))
-    monkeypatch.setattr("tiny_gui.platform.shutdown_system", lambda: None)
+    monkeypatch.setattr("lyncui.platform.get_system", lambda: system)
+    monkeypatch.setattr("lyncui.platform.get_capabilities", lambda: SimpleNamespace(tray=True))
+    monkeypatch.setattr("lyncui.platform.shutdown_system", lambda: None)
     return system
 
 

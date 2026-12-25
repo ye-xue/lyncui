@@ -1,7 +1,7 @@
 """Table P1：size / expandable / 右冻结 / rowClassName / onRow 测试。"""
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Table, TableColumn, Text, Window
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Table, TableColumn, Text, Window
 
 
 def _rows(count=12):
@@ -102,7 +102,7 @@ class TestTableExpandable:
     def test_collapsed_caret_points_right(self):
         from unittest.mock import MagicMock
 
-        from tiny_gui.ui import BoxConstraints
+        from lyncui.ui import BoxConstraints
 
         table = Table(
             columns=_columns(),
@@ -120,7 +120,7 @@ class TestTableExpandable:
         assert max(xs) > min(xs)
 
     def test_carets_clipped_to_body_viewport(self):
-        from tiny_gui.ui import BoxConstraints
+        from lyncui.ui import BoxConstraints
 
         from ._spy_context import SpyContext
 
@@ -147,7 +147,7 @@ class TestTableExpandable:
         assert methods.index("clip_rect") < methods.index("draw_polygon") < methods.index("restore_clip")
 
     def test_caret_geometry_follows_first_column_scroll(self):
-        from tiny_gui.ui import BoxConstraints
+        from lyncui.ui import BoxConstraints
 
         from ._spy_context import SpyContext
 
@@ -172,7 +172,7 @@ class TestTableExpandable:
         assert min(p[0] for p in points) == -2  # 三角随首列左移
 
     def test_carets_hidden_when_first_column_scrolled_out(self):
-        from tiny_gui.ui import BoxConstraints
+        from lyncui.ui import BoxConstraints
 
         from ._spy_context import SpyContext
 
@@ -213,7 +213,7 @@ class TestTableExpandable:
             runner.teardown()
 
     def test_expand_detail_follows_wheel_scroll(self):
-        from tiny_gui.core.events import EventType
+        from lyncui.core.events import EventType
 
         table = Table(
             columns=_columns(),

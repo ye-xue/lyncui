@@ -1,8 +1,8 @@
 """Upload 文件上传组件测试。"""
 
-from tiny_gui.core.events import DropFilesEvent, DropFilesInputEvent, EventType
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Upload, Window
+from lyncui.core.events import DropFilesEvent, DropFilesInputEvent, EventType
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Upload, Window
 
 
 def _mount(upload, width=600, height=420):
@@ -252,7 +252,7 @@ class TestUploadAcceptAndHooks:
             runner.teardown()
 
     def test_file_list_initial_and_replacement(self, tmp_path):
-        from tiny_gui.ui import UploadFile
+        from lyncui.ui import UploadFile
 
         initial = [UploadFile(name="a.txt", path=_make_file(tmp_path, "a.txt"))]
         upload = Upload(file_list=initial)

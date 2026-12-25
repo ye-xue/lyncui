@@ -10,9 +10,9 @@
 用户级嵌套 ``create_effect`` 仍保持级联语义（见最后一个测试）。
 """
 
-from tiny_gui import Component, create_effect, create_memo, create_signal
-from tiny_gui.ui.control_flow import For, Match, Switch
-from tiny_gui.ui.display.text import Text
+from lyncui import Component, create_effect, create_memo, create_signal
+from lyncui.ui.control_flow import For, Match, Switch
+from lyncui.ui.display.text import Text
 
 
 def test_for_reused_child_binding_survives_second_update():

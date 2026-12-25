@@ -1,8 +1,8 @@
 """App 级前后台生命周期事件归属与多窗口去重测试。"""
 
-from tiny_gui import App, Text
-from tiny_gui.core.events import EventType, WindowEvent, WindowInputEvent
-from tiny_gui.platform.headless import HeadlessMessageLoop, HeadlessRunner
+from lyncui import App, Text
+from lyncui.core.events import EventType, WindowEvent, WindowInputEvent
+from lyncui.platform.headless import HeadlessMessageLoop, HeadlessRunner
 
 
 def _app_event(event_type):
@@ -102,7 +102,7 @@ def test_initial_background_is_not_a_transition():
 
 
 def test_app_lifecycle_callback_exception_does_not_block_windows(monkeypatch):
-    import tiny_gui.ui.application as app_mod
+    import lyncui.ui.application as app_mod
 
     monkeypatch.setattr(app_mod.logger, "exception", lambda *args, **kwargs: None)
     calls = []

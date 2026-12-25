@@ -19,7 +19,7 @@ import time
 
 import pytest
 
-from tiny_gui.core.event_loop import _DRAIN_BUDGET_S, EventLoop, TaskPriority
+from lyncui.core.event_loop import _DRAIN_BUDGET_S, EventLoop, TaskPriority
 
 
 class _RecordingLoop:

@@ -2,10 +2,10 @@
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Row, TabItem, Tabs, Text, Window
-from tiny_gui.ui.display.icons import Search
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Row, TabItem, Tabs, Text, Window
+from lyncui.ui.display.icons import Search
 
 
 def _items():
@@ -170,7 +170,7 @@ class TestTabsType:
 
     def test_editable_card_add_button_sets_hand_cursor(self):
         """P3：``+`` 按钮旧实现写死 ``self.cursor = "hand"`` 死属性，悬停无手型。"""
-        from tiny_gui.platform.window import CursorType
+        from lyncui.platform.window import CursorType
 
         tabs = Tabs(items=_items(), type="editable-card")
         _, runner = _mount(tabs)
@@ -206,7 +206,7 @@ class TestTabsPositions:
         try:
             title = tabs._tab_titles[0]
             # antd `verticalItemPadding: 8px 24px`：竖向标签左内边距 24
-            from tiny_gui.ui._metrics import tabs_metrics
+            from lyncui.ui._metrics import tabs_metrics
 
             assert title.offset_x == tabs_metrics(tabs.size)["vertical_pad_x"]
             content = tabs.items[0].children
@@ -307,7 +307,7 @@ class TestTabsVerticalIndicator:
             assert y == pytest.approx(title[1])
             assert height == pytest.approx(title[3])
             # 标题在标签栏内左右各缩 vertical_pad_x
-            from tiny_gui.ui._metrics import tabs_metrics
+            from lyncui.ui._metrics import tabs_metrics
 
             assert title[0] == pytest.approx(boundary + tabs_metrics(tabs.size)["vertical_pad_x"])
             content = tabs.items[0].children

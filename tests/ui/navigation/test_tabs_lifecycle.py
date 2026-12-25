@@ -1,7 +1,7 @@
 """Tabs 运行期标题重建的生命周期一致性"""
 
-from tiny_gui.ui import Tabs, Text
-from tiny_gui.ui.navigation.tabs import TabItem
+from lyncui.ui import Tabs, Text
+from lyncui.ui.navigation.tabs import TabItem
 
 
 def test_title_rebuild_swaps_lifecycle():

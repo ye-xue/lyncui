@@ -4,7 +4,7 @@
 展示不同优先级的任务如何按顺序执行
 """
 
-from tiny_gui.core import EventLoop, TaskPriority
+from lyncui.core import EventLoop, TaskPriority
 
 
 def main():

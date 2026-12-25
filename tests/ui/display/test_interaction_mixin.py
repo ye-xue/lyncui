@@ -10,18 +10,18 @@
 """
 
 
-from tiny_gui.ui.display.virtual_table.interaction import (
+from lyncui.ui.display.virtual_table.interaction import (
     VirtualTableEditMixin,
     VirtualTableEventsMixin,
     VirtualTableSelectionMixin,
 )
-from tiny_gui.ui.display.virtual_table.interaction.edit_mixin import (
+from lyncui.ui.display.virtual_table.interaction.edit_mixin import (
     VirtualTableEditMixin as EditDirect,
 )
-from tiny_gui.ui.display.virtual_table.interaction.events_mixin import (
+from lyncui.ui.display.virtual_table.interaction.events_mixin import (
     VirtualTableEventsMixin as EventsDirect,
 )
-from tiny_gui.ui.display.virtual_table.interaction.selection_mixin import (
+from lyncui.ui.display.virtual_table.interaction.selection_mixin import (
     VirtualTableSelectionMixin as SelectionDirect,
 )
 
@@ -39,9 +39,9 @@ class TestModuleImport:
         assert VirtualTableEventsMixin is EventsDirect
 
     def test_module_paths(self):
-        assert VirtualTableSelectionMixin.__module__ == "tiny_gui.ui.display.virtual_table.interaction.selection_mixin"
-        assert VirtualTableEditMixin.__module__ == "tiny_gui.ui.display.virtual_table.interaction.edit_mixin"
-        assert VirtualTableEventsMixin.__module__ == "tiny_gui.ui.display.virtual_table.interaction.events_mixin"
+        assert VirtualTableSelectionMixin.__module__ == "lyncui.ui.display.virtual_table.interaction.selection_mixin"
+        assert VirtualTableEditMixin.__module__ == "lyncui.ui.display.virtual_table.interaction.edit_mixin"
+        assert VirtualTableEventsMixin.__module__ == "lyncui.ui.display.virtual_table.interaction.events_mixin"
 
 
 class TestMixinClassStructure:

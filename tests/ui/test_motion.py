@@ -4,12 +4,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame, Curves
-from tiny_gui.core.graphics import Color
-from tiny_gui.platform import hints
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import Text
-from tiny_gui.ui.motion import (
+from lyncui.core.animation import AnimationFrame, Curves
+from lyncui.core.graphics import Color
+from lyncui.platform import hints
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import Text
+from lyncui.ui.motion import (
     MotionTier,
     MotionValue,
     dispose_motion_values,
@@ -113,7 +113,7 @@ class TestMotionTier:
         assert motion_tier() is MotionTier.FULL
 
     def test_system_reduced_motion(self):
-        from tiny_gui.platform.headless import HeadlessSystem
+        from lyncui.platform.headless import HeadlessSystem
 
         system = HeadlessSystem()
         system.theme.set_reduced_motion(True)
@@ -125,7 +125,7 @@ class TestMotionTier:
             reset_motion_state()
 
     def test_theme_beats_system(self):
-        from tiny_gui.platform.headless import HeadlessSystem
+        from lyncui.platform.headless import HeadlessSystem
 
         system = HeadlessSystem()
         system.theme.set_reduced_motion(True)
@@ -246,8 +246,8 @@ class TestMotionTokens:
 class TestRuntimeSwitch:
     def test_switch_off_finishes_active_controllers(self):
         """运行时切到 off/reduced：活跃动画立即终值落位 + 触发 on_end。"""
-        from tiny_gui.core import set_current_app
-        from tiny_gui.core.animation import AnimationController, AnimationManager
+        from lyncui.core import set_current_app
+        from lyncui.core.animation import AnimationController, AnimationManager
 
         class _FakeWindow:
             def __init__(self):

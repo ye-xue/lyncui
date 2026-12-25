@@ -9,8 +9,8 @@
   add_child（挂载传播）；disabled 拦截快捷键；Actions 可沿事件路径解析
 """
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     Actions,
     BoxConstraints,
     Button,
@@ -18,7 +18,7 @@ from tiny_gui.ui import (
     DescriptionsItem,
     Shortcuts,
 )
-from tiny_gui.ui.core import Component
+from lyncui.ui.core import Component
 
 
 class _RecordingContext:

@@ -11,10 +11,10 @@
 
 import pytest
 
-from tiny_gui.ui import Container, Window
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
-from tiny_gui.ui.overlay._motion import VISIBLE_POSE
-from tiny_gui.ui.overlay.anchored_panel import AnchoredPanel
+from lyncui.ui import Container, Window
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.ui.overlay._motion import VISIBLE_POSE
+from lyncui.ui.overlay.anchored_panel import AnchoredPanel
 
 FRAME = 1.0 / 60.0
 

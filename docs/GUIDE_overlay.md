@@ -44,8 +44,8 @@ Window
 ### 1. 声明式 Modal（内容依赖页面 state）
 
 ```python
-from tiny_gui.ui import Button, Modal, Text
-from tiny_gui.core import create_signal
+from lyncui.ui import Button, Modal, Text
+from lyncui.core import create_signal
 
 open_signal, set_open = create_signal(False)
 
@@ -71,7 +71,7 @@ modal = Modal(
 ### 2. 任意子树的 `Overlay`
 
 ```python
-from tiny_gui.ui import Column, Container, Overlay, Text
+from lyncui.ui import Column, Container, Overlay, Text
 
 Overlay(
     layer="popover",
@@ -215,7 +215,7 @@ window.drawer.open(child=Panel(), placement="right", size="large")   # 抽屉（
 自身子树内绘制/命中）或**自定义层集合**时，直接使用 `OverlayHost` 组件：
 
 ```python
-from tiny_gui.ui import Overlay, OverlayHost
+from lyncui.ui import Overlay, OverlayHost
 
 host = OverlayHost(layers=["notification", "message", "modal", "tooltip"])
 page.add_child(host)
@@ -372,7 +372,7 @@ OverlayPlacement(
 ### FloatingWindow（窗口内非模态浮窗）
 
 ```python
-from tiny_gui.ui import Button, FloatingWindow, Input, Text
+from lyncui.ui import Button, FloatingWindow, Input, Text
 
 inspector = FloatingWindow(
     title="检查器",

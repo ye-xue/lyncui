@@ -14,10 +14,10 @@
 
 import pytest
 
-from tiny_gui.platform import shutdown_system
-from tiny_gui.platform.headless import HeadlessSystem
-from tiny_gui.ui import Spin, Window
-from tiny_gui.ui.motion import (
+from lyncui.platform import shutdown_system
+from lyncui.platform.headless import HeadlessSystem
+from lyncui.ui import Spin, Window
+from lyncui.ui.motion import (
     MotionTier,
     motion_tier,
     reset_motion_state,

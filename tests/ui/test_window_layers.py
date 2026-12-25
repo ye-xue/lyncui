@@ -18,15 +18,14 @@ from datetime import time
 
 import pytest
 
-from tests.ui._layered import BASE_LAYER, LayeredHeadlessRenderer, make_layered_window
-from tiny_gui.core.events import (
+from lyncui.core.events import (
     EventType,
     MouseEvent,
     MouseInputEvent,
     WindowEvent,
     WindowInputEvent,
 )
-from tiny_gui.ui import (
+from lyncui.ui import (
     Button,
     Column,
     Container,
@@ -47,8 +46,9 @@ from tiny_gui.ui import (
     Transform,
     Window,
 )
-from tiny_gui.ui.enums import ScrollbarMode
-from tiny_gui.ui.overlay import OverlayHost
+from lyncui.ui.enums import ScrollbarMode
+from lyncui.ui.overlay import OverlayHost
+from tests.ui._layered import BASE_LAYER, LayeredHeadlessRenderer, make_layered_window
 
 
 # 分层渲染测试桩为共享基建（§5）：见 tests/ui/_layered.py
@@ -1149,7 +1149,7 @@ class TestEntryLevelLayoutRoot:
         assert set(renderer.frames[-1]) == {BASE_LAYER, overlay}
 
     def test_theme_switch_still_uses_full_layout(self, headless_runner):
-        from tiny_gui.theme import theme_manager
+        from lyncui.theme import theme_manager
 
         win, runner, renderer, _base = _make_layered_window(headless_runner)
         runner.pump_frame()

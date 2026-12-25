@@ -9,10 +9,10 @@ from typing import Dict, Optional, Tuple
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme import SeedTokens, Theme, generate_palette, theme_manager
-from tiny_gui.ui import Alert, BoxConstraints, Button, Select, Tag
-from tiny_gui.ui._metrics import (
+from lyncui.core import Color
+from lyncui.theme import SeedTokens, Theme, generate_palette, theme_manager
+from lyncui.ui import Alert, BoxConstraints, Button, Select, Tag
+from lyncui.ui._metrics import (
     alert_metrics,
     avatar_metrics,
     checkbox_metrics,
@@ -29,8 +29,8 @@ from tiny_gui.ui._metrics import (
     tag_metrics,
     text_metrics,
 )
-from tiny_gui.ui.display.icons import CheckCircle, CloseCircle, ExclamationCircle, InfoCircle
-from tiny_gui.ui.enums import AlertType, ButtonType, ComponentSize, ComponentType
+from lyncui.ui.display.icons import CheckCircle, CloseCircle, ExclamationCircle, InfoCircle
+from lyncui.ui.enums import AlertType, ButtonType, ComponentSize, ComponentType
 
 SMALL = ComponentSize.SMALL
 DEFAULT = ComponentSize.MEDIUM
@@ -747,7 +747,7 @@ def test_selection_surface_parity(theme_name):
 
 
 def test_select_option_bg_parity(theme_name):
-    from tiny_gui.ui.form.select import _SelectOverlay
+    from lyncui.ui.form.select import _SelectOverlay
 
     theme = theme_manager.current_theme
     select = Select(options=[{"label": 'a', "value": 'a'}, {"label": 'b', "value": 'b'}], value="a")

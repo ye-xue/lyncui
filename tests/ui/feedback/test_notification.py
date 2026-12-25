@@ -9,16 +9,16 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame, Curves
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.core.reactive import create_signal
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Notification, Window
-from tiny_gui.ui._metrics import notification_metrics
-from tiny_gui.ui.enums import NotificationPosition
-from tiny_gui.ui.feedback._notice_motion import NOTICE_MOTION_OFFSET
-from tiny_gui.ui.feedback.notification import NotificationItem
+from lyncui.core.animation import AnimationFrame, Curves
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.core.reactive import create_signal
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Notification, Window
+from lyncui.ui._metrics import notification_metrics
+from lyncui.ui.enums import NotificationPosition
+from lyncui.ui.feedback._notice_motion import NOTICE_MOTION_OFFSET
+from lyncui.ui.feedback.notification import NotificationItem
 
 _CONSTRAINTS = BoxConstraints(0, 800, 0, 600)
 
@@ -38,7 +38,7 @@ def _mouse(view, x, y, event_type=EventType.MOUSE_MOVE):
 
 
 def _close_point(view, item):
-    from tiny_gui.ui._metrics import notification_metrics
+    from lyncui.ui._metrics import notification_metrics
 
     metrics = notification_metrics()
     g = view._layouts[item]
@@ -182,7 +182,7 @@ class TestNotificationView:
         assert n.items == []
 
     def test_close_pressed_active_bg_then_release_closes(self, mounted_notice):
-        from tiny_gui.ui._metrics import resolve_component_tokens
+        from lyncui.ui._metrics import resolve_component_tokens
 
         n, _win, runner, _pending = mounted_notice()
         item = NotificationItem(title="标题")
@@ -359,7 +359,7 @@ class TestNotificationPositioning:
             assert y + h >= ry + rh
 
     def test_mouse_move_close_hit_uses_drawn_rect(self):
-        from tiny_gui.ui._metrics import notification_metrics
+        from lyncui.ui._metrics import notification_metrics
 
         n = self._layout(Notification())
         root = _MockRoot()

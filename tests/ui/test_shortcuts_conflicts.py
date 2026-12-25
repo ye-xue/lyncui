@@ -14,9 +14,9 @@ import logging
 
 import pytest
 
-from tiny_gui.core.events import EventType, KeyEvent, KeyInputEvent
-from tiny_gui.ui import Column
-from tiny_gui.ui.shortcuts import (
+from lyncui.core.events import EventType, KeyEvent, KeyInputEvent
+from lyncui.ui import Column
+from lyncui.ui.shortcuts import (
     Actions,
     Shortcut,
     ShortcutBinding,
@@ -40,7 +40,7 @@ def _warnings(caplog):
     return [
         record.getMessage()
         for record in caplog.records
-        if record.levelno == logging.WARNING and record.name == "tiny_gui"
+        if record.levelno == logging.WARNING and record.name == "lyncui"
     ]
 
 
@@ -148,7 +148,7 @@ def test_sibling_scopes_are_not_conflicts():
 
 
 def test_registration_warns_for_same_scope_conflict(caplog):
-    with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+    with caplog.at_level(logging.WARNING, logger="lyncui"):
         Shortcuts(
             shortcuts=[
                 (Shortcut(key="ctrl+s"), "save"),
@@ -161,7 +161,7 @@ def test_registration_warns_for_same_scope_conflict(caplog):
 
 
 def test_registration_warns_for_nested_scope_conflict(caplog):
-    with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+    with caplog.at_level(logging.WARNING, logger="lyncui"):
         inner = Shortcuts(key="inner", shortcuts={CTRL_O: "open_inner"})
         Shortcuts(key="outer", shortcuts={CTRL_O: "open_outer"}, child=inner)
     messages = _warnings(caplog)
@@ -169,7 +169,7 @@ def test_registration_warns_for_nested_scope_conflict(caplog):
 
 
 def test_no_warning_without_conflicts(caplog):
-    with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+    with caplog.at_level(logging.WARNING, logger="lyncui"):
         Shortcuts(
             shortcuts={CTRL_S: "save"},
             child=Shortcuts(shortcuts={CTRL_O: "open"}),
@@ -179,7 +179,7 @@ def test_no_warning_without_conflicts(caplog):
 
 def test_runtime_update_diagnoses_conflict_without_raising(caplog):
     shortcuts = Shortcuts(shortcuts={CTRL_S: "save"})
-    with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+    with caplog.at_level(logging.WARNING, logger="lyncui"):
         # 运行期更新为同 key 多绑定：只 warning，不抛错
         shortcuts.shortcuts = [
             (Shortcut(key="ctrl+s"), "save"),

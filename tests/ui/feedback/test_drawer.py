@@ -1,7 +1,7 @@
 from unittest.mock import MagicMock
 
-from tiny_gui.ui import BoxConstraints, Drawer
-from tiny_gui.ui.enums import DrawerPlacement
+from lyncui.ui import BoxConstraints, Drawer
+from lyncui.ui.enums import DrawerPlacement
 
 
 class _MockRoot:
@@ -118,8 +118,8 @@ class TestDrawerSizeAndHeader:
 
     def test_antd_header_body_and_close_metrics(self):
         """antd：header 56、body 四边 24、close 24 盒 + gap 8。"""
-        from tiny_gui.ui import Text
-        from tiny_gui.ui._metrics import drawer_metrics
+        from lyncui.ui import Text
+        from lyncui.ui._metrics import drawer_metrics
 
         metrics = drawer_metrics()
         assert metrics["header_height"] == 56
@@ -137,7 +137,7 @@ class TestDrawerSizeAndHeader:
 class TestDrawerCloseButtonAndSlots:
     @staticmethod
     def _mount(headless_runner, drawer, width=600, height=400):
-        from tiny_gui.ui import Window
+        from lyncui.ui import Window
 
         win = Window(title="drawer", width=width, height=height, child=drawer)
         runner = headless_runner(win)
@@ -157,8 +157,8 @@ class TestDrawerCloseButtonAndSlots:
 
     def test_close_button_pressed_active_then_release_hides(self, headless_runner):
         """antd 关闭件：按下进入 active 底（fill），释放同命中才关闭。"""
-        from tiny_gui.core.events import EventType
-        from tiny_gui.ui._metrics import resolve_component_tokens
+        from lyncui.core.events import EventType
+        from lyncui.ui._metrics import resolve_component_tokens
 
         d = Drawer(title="设置", open=True)
         _win, runner = self._mount(headless_runner, d)
@@ -190,7 +190,7 @@ class TestDrawerCloseButtonAndSlots:
             runner.teardown()
 
     def test_close_button_release_outside_cancels(self, headless_runner):
-        from tiny_gui.core.events import EventType
+        from lyncui.core.events import EventType
 
         d = Drawer(title="设置", open=True)
         _win, runner = self._mount(headless_runner, d)
@@ -209,7 +209,7 @@ class TestDrawerCloseButtonAndSlots:
             runner.teardown()
 
     def test_extra_and_footer_rendered(self, headless_runner):
-        from tiny_gui.ui import Text
+        from lyncui.ui import Text
 
         d = Drawer(
             title="设置",
@@ -230,8 +230,8 @@ class TestDrawerCloseButtonAndSlots:
             runner.teardown()
 
     def test_footer_reduces_content_height(self, headless_runner):
-        from tiny_gui.ui import Text
-        from tiny_gui.ui._metrics import drawer_metrics
+        from lyncui.ui import Text
+        from lyncui.ui._metrics import drawer_metrics
 
         body = Text("BODY")
         d = Drawer(child=body, footer=Text("FOOTER"), open=True)

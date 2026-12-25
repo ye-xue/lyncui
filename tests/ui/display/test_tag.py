@@ -1,7 +1,7 @@
-from tiny_gui.core import Color
-from tiny_gui.theme import generate_palette, theme_manager
-from tiny_gui.ui import BoxConstraints, Tag
-from tiny_gui.ui.enums import ButtonColor, TagVariant
+from lyncui.core import Color
+from lyncui.theme import generate_palette, theme_manager
+from lyncui.ui import BoxConstraints, Tag
+from lyncui.ui.enums import ButtonColor, TagVariant
 
 from ._spy_context import SpyContext
 
@@ -155,7 +155,7 @@ class TestTagVariants:
 
 class TestTagRender:
     def test_closable_hover_render_no_crash(self, headless_runner):
-        from tiny_gui.ui import Window
+        from lyncui.ui import Window
 
         t = Tag(text="可关闭", closable=True)
         win = Window(title="T", width=200, height=80, child=t)
@@ -169,7 +169,7 @@ class TestTagRender:
         assert runner.pump_frame() is not None
 
     def test_solid_tag_render_no_crash(self, headless_runner):
-        from tiny_gui.ui import Window
+        from lyncui.ui import Window
 
         win = Window(title="T", width=200, height=80, child=Tag(text="实底", color="primary", variant="solid"))
         runner = headless_runner(win)

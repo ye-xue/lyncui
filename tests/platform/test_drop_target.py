@@ -10,7 +10,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows-specifi
 
 
 def _module():
-    from tiny_gui.platform.windows import drop_target
+    from lyncui.platform.windows import drop_target
 
     return drop_target
 

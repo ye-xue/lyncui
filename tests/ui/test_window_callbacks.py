@@ -10,7 +10,7 @@
 
 from typing import List
 
-from tiny_gui.core.events import (
+from lyncui.core.events import (
     DpiChangedEvent,
     DpiChangedInputEvent,
     DropFilesEvent,
@@ -22,7 +22,7 @@ from tiny_gui.core.events import (
     WindowEvent,
     WindowInputEvent,
 )
-from tiny_gui.ui import Window
+from lyncui.ui import Window
 
 # ==================== 测试用具体事件类 ====================
 

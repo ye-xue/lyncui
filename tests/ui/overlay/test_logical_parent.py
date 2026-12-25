@@ -11,9 +11,9 @@ ADR 0004 §5 不变量 1/2/6：每个组件有 ``logical_parent``（声明关系
 事件与 context 跨采用；声明者卸载级联销毁且不重复 unmount。
 """
 
-from tiny_gui.core import create_context, use_context
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import BoxConstraints, Column, Component, OverlayComponent, Padding, Provider, Text, Window
+from lyncui.core import create_context, use_context
+from lyncui.core.events import EventType
+from lyncui.ui import BoxConstraints, Column, Component, OverlayComponent, Padding, Provider, Text, Window
 
 CTX = create_context("default")
 

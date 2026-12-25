@@ -12,8 +12,8 @@
 
 import pytest
 
-from tiny_gui.ui import BoxConstraints, Column, Container, Message, OverlayComponent, Text, Window
-from tiny_gui.ui.overlay import OverlayHost
+from lyncui.ui import BoxConstraints, Column, Container, Message, OverlayComponent, Text, Window
+from lyncui.ui.overlay import OverlayHost
 
 
 class _Panel(OverlayComponent):

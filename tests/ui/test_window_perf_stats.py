@@ -7,8 +7,8 @@
 - 未启用时无任何统计实例（零开销路径）
 """
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Column, Text, Window
+from lyncui.core.events import EventType
+from lyncui.ui import Column, Text, Window
 
 
 class TestEnablePerfStats:

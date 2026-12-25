@@ -1,6 +1,6 @@
 # 事件处理流程
 
-Tiny GUI 采用 **Web 标准三阶段事件流**，与 DOM `addEventListener` 行为一致，提供捕获、目标、冒泡三个阶段的事件传播机制。
+LyncUI 采用 **Web 标准三阶段事件流**，与 DOM `addEventListener` 行为一致，提供捕获、目标、冒泡三个阶段的事件传播机制。
 
 ## 事件流三阶段
 
@@ -64,7 +64,7 @@ def handler(event):
 与 Web `addEventListener` 行为一致。默认注册的回调在**目标阶段和冒泡阶段**都会被调用；设置 `capture=True` 时，回调只在**捕获阶段**被调用。
 
 ```python
-from tiny_gui.core.events import EventType
+from lyncui.core.events import EventType
 
 button = Button(text="点击我")
 
@@ -103,9 +103,9 @@ container.off(EventType.MOUSE_DOWN, capture=True)
 Spin 组件在 spinning 时通过重写 `find_component_at`（hit-testing 层面）拦截子组件交互，与 CSS `pointer-events`、Flutter `AbsorbPointer` 做法一致：
 
 ```python
-from tiny_gui.ui import Button
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.window import CursorType
+from lyncui.ui import Button
+from lyncui.core.events import EventType
+from lyncui.platform.window import CursorType
 
 class Spin(Component):
     def __init__(self, child=None, spinning=False, **kwargs):
@@ -139,8 +139,8 @@ class Spin(Component):
 ### 示例2：事件委托 — 父容器监听子组件点击
 
 ```python
-from tiny_gui.ui import Column, Button
-from tiny_gui.core.events import EventType
+from lyncui.ui import Column, Button
+from lyncui.core.events import EventType
 
 toolbar = Column(children=[
     Button(text="新建", on_click=lambda e=None: None),
@@ -158,7 +158,7 @@ Window 是传播边界，`window.on(...)` 不会被派发；全局快捷键使�
 （注册 `KEY_DOWN` 拦截，聚焦组件存在时沿冒泡链命中，无聚焦组件时由树遍历命中）：
 
 ```python
-from tiny_gui.ui import Actions, Shortcut, Shortcuts
+from lyncui.ui import Actions, Shortcut, Shortcuts
 
 Shortcuts(
     shortcuts={Shortcut(key="ctrl+s"): "save"},
@@ -168,7 +168,7 @@ Shortcuts(
 
 ## 与 Web DOM 事件模型对比
 
-| 概念 | Web DOM | Tiny GUI |
+| 概念 | Web DOM | LyncUI |
 |------|---------|----------|
 | 注册监听 | `addEventListener(type, fn)` | `on(type, fn)` |
 | 注册捕获监听 | `addEventListener(type, fn, { capture: true })` | `on(type, fn, capture=True)` |
@@ -228,7 +228,7 @@ Shortcuts(
 需要原生鼠标事件时显式注册（三阶段事件流不受影响）：
 
 ```python
-from tiny_gui.core.events import EventType
+from lyncui.core.events import EventType
 
 menu.on(EventType.MOUSE_CLICK, lambda event: print(event.target, event.local_x, event.local_y))
 ```
@@ -322,11 +322,11 @@ modal.show()                  # parent = modal 层，logical_parent = page
 
 ## 相关文件
 
-- `src/tiny_gui/ui/core.py` — Component 基类，`on()` API 定义
-- `src/tiny_gui/ui/window/event_dispatcher.py` — 三阶段事件流与悬停追踪（`EventDispatcher`）
-- `src/tiny_gui/ui/window/click_synthesizer.py` — CLICK / DOUBLE_CLICK / TRIPLE_CLICK 合成（`ClickSynthesizer`）
-- `src/tiny_gui/ui/window/window.py` — Window 事件分发入口（`handle_event` / `_route_event`，分发委托给 EventDispatcher）
-- `src/tiny_gui/core/events.py` — Event 基类，`event_phase` / `stop_propagation` / `prevent_default` 定义
-- `src/tiny_gui/ui/navigation/menu.py` — Menu 项激活与 `info` 载荷（`_select_key` / `_item_info`），
+- `src/lyncui/ui/core.py` — Component 基类，`on()` API 定义
+- `src/lyncui/ui/window/event_dispatcher.py` — 三阶段事件流与悬停追踪（`EventDispatcher`）
+- `src/lyncui/ui/window/click_synthesizer.py` — CLICK / DOUBLE_CLICK / TRIPLE_CLICK 合成（`ClickSynthesizer`）
+- `src/lyncui/ui/window/window.py` — Window 事件分发入口（`handle_event` / `_route_event`，分发委托给 EventDispatcher）
+- `src/lyncui/core/events.py` — Event 基类，`event_phase` / `stop_propagation` / `prevent_default` 定义
+- `src/lyncui/ui/navigation/menu.py` — Menu 项激活与 `info` 载荷（`_select_key` / `_item_info`），
   以及跳过基类 `on_click` 便捷注册的钩子（`_auto_register_convenience_callbacks`）
-- `src/tiny_gui/ui/overlay/host.py` — 宿主命中 / barrier / 条目插入序 / 外点关闭
+- `src/lyncui/ui/overlay/host.py` — 宿主命中 / barrier / 条目插入序 / 外点关闭

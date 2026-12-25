@@ -1,5 +1,5 @@
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Switch
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Switch
 
 from ..display._spy_context import SpyContext
 

@@ -13,9 +13,9 @@
 
 import pytest
 
-from tiny_gui import Component, create_signal
-from tiny_gui.ui import BoxConstraints, Show, Text, Window
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui import Component, create_signal
+from lyncui.ui import BoxConstraints, Show, Text, Window
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 FRAME = 1.0 / 60.0
 
@@ -381,7 +381,7 @@ class TestShowTransitionLayoutContract:
 
     def test_column_sibling_follows_after_exit(self, headless_runner):
         """退出期间兄弟节点不让位；收尾后一次性重排（Show 布局从子尺寸收缩为 0）。"""
-        from tiny_gui.ui import Column
+        from lyncui.ui import Column
 
         flag, set_flag = create_signal(True)
         probe = _Probe(width=50, height=30)

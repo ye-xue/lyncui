@@ -1,12 +1,12 @@
 """统一右键菜单（window.context_menu）行为测试。"""
 
-from tiny_gui.core.events import EventType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Button, Column, ContextMenu, Window
-from tiny_gui.ui._metrics import menu_metrics
-from tiny_gui.ui.navigation._menu_items import POPUP_GAP
-from tiny_gui.ui.navigation._menu_panel import _AUTO_CLOSE_DELAY_MS
-from tiny_gui.ui.navigation.menu import MenuItem
+from lyncui.core.events import EventType
+from lyncui.theme import theme_manager
+from lyncui.ui import Button, Column, ContextMenu, Window
+from lyncui.ui._metrics import menu_metrics
+from lyncui.ui.navigation._menu_items import POPUP_GAP
+from lyncui.ui.navigation._menu_panel import _AUTO_CLOSE_DELAY_MS
+from lyncui.ui.navigation.menu import MenuItem
 
 ITEMS = [
     MenuItem("copy", "复制"),
@@ -281,7 +281,7 @@ class TestContextMenuInteraction:
 
     def test_keyboard_without_focus_when_take_focus_false(self, headless_runner):
         """未聚焦的文本组件打开菜单时，键盘导航仍走宿主树遍历路径。"""
-        from tiny_gui.ui import Text
+        from lyncui.ui import Text
 
         selected = []
         window = Window(title="T", width=400, height=300, child=Text(text="未聚焦文本"))

@@ -18,7 +18,7 @@ GridView 网格布局组件独立测试
 
 import pytest
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     BoxConstraints,
     Column,
     Component,

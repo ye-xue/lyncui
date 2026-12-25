@@ -2,9 +2,9 @@
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme.manager import ThemeManager
-from tiny_gui.theme.theme import SeedTokens, Theme
+from lyncui.core import Color
+from lyncui.theme.manager import ThemeManager
+from lyncui.theme.theme import SeedTokens, Theme
 
 
 class TestSeedTokens:
@@ -222,7 +222,7 @@ class TestFontFamilySeed:
     """font_family 种子 → Font 默认族（架构审查：seed 此前无消费者）"""
 
     def test_css_stack_resolution(self):
-        from tiny_gui.theme.theme import resolve_primary_font_family
+        from lyncui.theme.theme import resolve_primary_font_family
 
         assert (
             resolve_primary_font_family(
@@ -236,8 +236,8 @@ class TestFontFamilySeed:
         assert resolve_primary_font_family("") == "Microsoft YaHei"
 
     def test_single_family_seed_flows_to_font_default(self):
-        from tiny_gui.core import Font
-        from tiny_gui.theme import theme_manager
+        from lyncui.core import Font
+        from lyncui.theme import theme_manager
 
         tm = ThemeManager()
         tm.register(Theme(SeedTokens(name="mono", font_family="Consolas")))

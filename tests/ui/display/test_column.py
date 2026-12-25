@@ -2,9 +2,9 @@
 
 import pytest
 
-from tiny_gui.ui.display.virtual_table import TableColumn
-from tiny_gui.ui.display.virtual_table.column import TableColumn as TableColumnDirect
-from tiny_gui.ui.enums import (
+from lyncui.ui.display.virtual_table import TableColumn
+from lyncui.ui.display.virtual_table.column import TableColumn as TableColumnDirect
+from lyncui.ui.enums import (
     TableCellType,
     TableColumnAlign,
     TableColumnWidthMode,
@@ -16,7 +16,7 @@ class TestColumnImport:
         assert TableColumn is TableColumnDirect
 
     def test_class_location(self):
-        assert TableColumn.__module__ == "tiny_gui.ui.display.virtual_table.column"
+        assert TableColumn.__module__ == "lyncui.ui.display.virtual_table.column"
 
     def test_class_name(self):
         assert TableColumn.__name__ == "TableColumn"
@@ -119,7 +119,7 @@ class TestRenderValue:
         assert col.format_value(9.5, {"price": 9.5}, 0) == "$9.50"
 
     def test_render_component_returns_empty_text(self):
-        from tiny_gui.ui.display.text import Text
+        from lyncui.ui.display.text import Text
 
         col = TableColumn(data_index="x", title="X", render=lambda v, row, idx: Text(text=str(v)))
         assert col.format_value("x", {"x": "x"}, 0) == ""

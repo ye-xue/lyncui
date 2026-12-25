@@ -8,7 +8,7 @@ Calendar / TimePanel 公开组件演示
 
 from datetime import date, time
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     Calendar,
     Column,
     ListView,

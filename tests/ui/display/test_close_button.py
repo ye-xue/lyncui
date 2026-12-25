@@ -2,14 +2,14 @@
 
 import pytest
 
+from lyncui.core import Color
+from lyncui.core.events import EventType
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, CloseButton, Container, Window
+from lyncui.ui._focus_ring import FOCUS_RING_SPREAD
+from lyncui.ui._hit_area import HIT_MIN_SIZE
+from lyncui.ui._metrics import icon_metrics
 from tests.ui._focus_ring_helpers import ring_calls, ring_visual_rect
-from tiny_gui.core import Color
-from tiny_gui.core.events import EventType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, CloseButton, Container, Window
-from tiny_gui.ui._focus_ring import FOCUS_RING_SPREAD
-from tiny_gui.ui._hit_area import HIT_MIN_SIZE
-from tiny_gui.ui._metrics import icon_metrics
 
 
 def _mount(headless_runner, button, width=200, height=100):

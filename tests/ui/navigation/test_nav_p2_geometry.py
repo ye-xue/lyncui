@@ -16,15 +16,15 @@
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.platform.window import CursorType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Breadcrumb, Container, Steps, Tabs, Text, Window
-from tiny_gui.ui._hit_area import HIT_MIN_SIZE
-from tiny_gui.ui._metrics import breadcrumb_metrics, steps_metrics
-from tiny_gui.ui.navigation.breadcrumb import BreadcrumbItem
-from tiny_gui.ui.navigation.steps import StepItem
-from tiny_gui.ui.navigation.tabs import TabItem
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.platform.window import CursorType
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Breadcrumb, Container, Steps, Tabs, Text, Window
+from lyncui.ui._hit_area import HIT_MIN_SIZE
+from lyncui.ui._metrics import breadcrumb_metrics, steps_metrics
+from lyncui.ui.navigation.breadcrumb import BreadcrumbItem
+from lyncui.ui.navigation.steps import StepItem
+from lyncui.ui.navigation.tabs import TabItem
 
 # ==================== 通用辅助 ====================
 

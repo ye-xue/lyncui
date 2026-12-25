@@ -20,8 +20,8 @@ Part 3 — TweenSequence 多段补间
   - ColorTween 多段颜色过渡
 """
 
-from tiny_gui.core import Color
-from tiny_gui.core.animation import (
+from lyncui.core import Color
+from lyncui.core.animation import (
     AnimationController,
     ColorTween,
     CurvedAnimation,
@@ -32,8 +32,8 @@ from tiny_gui.core.animation import (
     Tween,
     TweenSequence,
 )
-from tiny_gui.ui import Button, Column, Container, Positioned, Row, SizedBox, Stack, Text, Window
-from tiny_gui.ui.effects import ClipRect, Transform
+from lyncui.ui import Button, Column, Container, Positioned, Row, SizedBox, Stack, Text, Window
+from lyncui.ui.effects import ClipRect, Transform
 
 
 def _hex_color(value) -> Color:

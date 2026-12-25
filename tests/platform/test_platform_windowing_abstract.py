@@ -11,8 +11,8 @@ ISystem / IWindow 的抽象方法存在性由各自模块的测试覆盖。
 import inspect
 from dataclasses import fields as dataclass_fields
 
-from tiny_gui.core import Rect
-from tiny_gui.platform import MonitorInfo, WindowState
+from lyncui.core import Rect
+from lyncui.platform import MonitorInfo, WindowState
 
 # ==================== MonitorInfo 数据类 ====================
 

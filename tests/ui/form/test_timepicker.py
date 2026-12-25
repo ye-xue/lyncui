@@ -4,9 +4,9 @@ from datetime import time as dt_time
 
 import pytest
 
-from tiny_gui import create_signal
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import BoxConstraints, TimePicker, Window
+from lyncui import create_signal
+from lyncui.core.events import EventType
+from lyncui.ui import BoxConstraints, TimePicker, Window
 
 
 class TestTimePicker:
@@ -343,7 +343,7 @@ class TestTimePickerPanel:
         assert picker.value == "08:00:30"
 
     def test_panel_flips_above_when_near_window_bottom(self, headless_runner):
-        from tiny_gui.ui import Column, SizedBox
+        from lyncui.ui import Column, SizedBox
 
         picker = TimePicker(value="08:00:30")
         window = Window(

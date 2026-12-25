@@ -1,8 +1,8 @@
 """测试 Visible 可见性控制组件（从 test_control_flow.py 拆出）"""
 
-from tiny_gui import create_signal
-from tiny_gui.ui import Text
-from tiny_gui.ui.effects import Visible
+from lyncui import create_signal
+from lyncui.ui import Text
+from lyncui.ui.effects import Visible
 
 
 def test_visible_with_boolean():

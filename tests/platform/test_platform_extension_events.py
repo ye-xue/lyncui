@@ -15,7 +15,7 @@
 
 import pytest
 
-from tiny_gui.core.events import (
+from lyncui.core.events import (
     DpiChangedEvent,
     DpiChangedInputEvent,
     DragEvent,

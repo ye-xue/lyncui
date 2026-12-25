@@ -12,7 +12,7 @@
 
 import pytest
 
-from tiny_gui.core.text_utils import (
+from lyncui.core.text_utils import (
     EMOJI_CAPABLE_FONTS,
     expand_cluster_widths,
     find_emoji_font,

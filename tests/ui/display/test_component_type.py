@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-from tiny_gui.ui.enums import ComponentType, MessageType, ModalType, NotificationType
+from lyncui.ui.enums import ComponentType, MessageType, ModalType, NotificationType
 
 
 def test_component_type_values():

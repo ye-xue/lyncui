@@ -9,7 +9,7 @@ class BuildPy(build_py):
 
     def run(self):
         super().run()
-        dst = os.path.join(self.build_lib, "tiny_gui", "README.md")
+        dst = os.path.join(self.build_lib, "lyncui", "README.md")
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         self.copy_file("README.md", dst)
 

@@ -6,9 +6,9 @@
 
 import pytest
 
-from tiny_gui import Component, create_signal
-from tiny_gui.ui.control_flow import Show
-from tiny_gui.ui.display.text import Text
+from lyncui import Component, create_signal
+from lyncui.ui.control_flow import Show
+from lyncui.ui.display.text import Text
 
 
 class _Probe(Component):

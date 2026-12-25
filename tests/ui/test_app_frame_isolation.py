@@ -6,10 +6,10 @@
 - 关闭 B 清理 B 的动画，A 的动画与帧循环不受影响
 """
 
-from tiny_gui.core.animation import AnimationController
-from tiny_gui.core.events import EventType, WindowEvent, WindowInputEvent
-from tiny_gui.platform.headless import HeadlessMessageLoop, HeadlessRenderer, HeadlessRunner
-from tiny_gui.ui import App, Text
+from lyncui.core.animation import AnimationController
+from lyncui.core.events import EventType, WindowEvent, WindowInputEvent
+from lyncui.platform.headless import HeadlessMessageLoop, HeadlessRenderer, HeadlessRunner
+from lyncui.ui import App, Text
 
 
 def _make_window(app, title):

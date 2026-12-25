@@ -2,11 +2,11 @@
 
 import pytest
 
-from tiny_gui.core.events import EventType, KeyEvent, KeyInputEvent
-from tiny_gui.ui import BoxConstraints, Padding, TreeSelect, Window
-from tiny_gui.ui._metrics import tree_select_metrics
-from tiny_gui.ui.display.tree import TreeNode
-from tiny_gui.ui.enums import ValidateStatus
+from lyncui.core.events import EventType, KeyEvent, KeyInputEvent
+from lyncui.ui import BoxConstraints, Padding, TreeSelect, Window
+from lyncui.ui._metrics import tree_select_metrics
+from lyncui.ui.display.tree import TreeNode
+from lyncui.ui.enums import ValidateStatus
 
 DATA = [
     TreeNode(

@@ -14,8 +14,8 @@ import inspect
 
 import pytest
 
-from tiny_gui.ui import Container, Window
-from tiny_gui.ui.overlay import OverlayHandle
+from lyncui.ui import Container, Window
+from lyncui.ui.overlay import OverlayHandle
 
 
 def _make_window(headless_runner, content=None):
@@ -88,7 +88,7 @@ class TestHandleLifecycle:
         handle.dispose()
 
     def test_reopen_keeps_placement(self, headless_runner):
-        from tiny_gui.ui.overlay import OverlayPlacement
+        from lyncui.ui.overlay import OverlayPlacement
 
         win, runner = _make_window(headless_runner)
         anchor = Container(width=40, height=20)
@@ -149,7 +149,7 @@ class TestHandleOrdering:
 
 class TestCrossHost:
     def test_nested_host_declared_component_cannot_be_adopted_by_window(self, headless_runner):
-        from tiny_gui.ui.overlay import OverlayHost
+        from lyncui.ui.overlay import OverlayHost
 
         win, runner = _make_window(headless_runner)
         inner_host = OverlayHost()

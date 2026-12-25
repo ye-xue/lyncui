@@ -9,8 +9,8 @@
 - 隐藏但未释放的层不参与布局 / 命中 / 视觉组。
 """
 
+from lyncui.ui import BoxConstraints, Column, Container, Modal, OverlayComponent, Text, Window
 from tests.ui._layered import BASE_LAYER, LayeredHeadlessRenderer
-from tiny_gui.ui import BoxConstraints, Column, Container, Modal, OverlayComponent, Text, Window
 
 
 class _Panel(OverlayComponent):
@@ -77,7 +77,7 @@ class TestCloseReopen:
         assert panel.unmount_count == 0
 
     def test_close_preserves_metadata(self, headless_runner):
-        from tiny_gui.ui.overlay import OverlayPlacement
+        from lyncui.ui.overlay import OverlayPlacement
 
         win, runner = _make_window(headless_runner)
         anchor = Container(width=40, height=20)

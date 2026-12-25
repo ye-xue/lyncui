@@ -13,7 +13,7 @@
 - 键盘事件只派发给当前焦点组件；Tab 在分发前被 Window 拦截为焦点遍历。
 """
 
-from tiny_gui import (
+from lyncui import (
     Button,
     Column,
     Container,
@@ -25,8 +25,8 @@ from tiny_gui import (
     create_memo,
     create_signal,
 )
-from tiny_gui.core.events import EventType
-from tiny_gui.theme import theme_manager
+from lyncui.core.events import EventType
+from lyncui.theme import theme_manager
 
 
 def _key_summary(key) -> str:

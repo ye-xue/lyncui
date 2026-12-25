@@ -7,7 +7,7 @@ Divider 分割线组件完整功能演示（对齐 Ant Design 6）
       线型 solid·dashed·dotted / 垂直分割线 / 线宽。
 """
 
-from tiny_gui.ui import Column, Divider, ListView, Row, SizedBox, Text, Window
+from lyncui.ui import Column, Divider, ListView, Row, SizedBox, Text, Window
 
 
 def _section_title(text):

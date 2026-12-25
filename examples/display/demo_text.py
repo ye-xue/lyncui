@@ -5,7 +5,7 @@ Text 组件完整功能演示
 展示所有文本类型、尺寸和交互效果
 """
 
-from tiny_gui.ui import Column, ComponentSize, Divider, ListView, Row, SizedBox, Text, Window
+from lyncui.ui import Column, ComponentSize, Divider, ListView, Row, SizedBox, Text, Window
 
 
 def create_demo_window():

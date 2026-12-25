@@ -4,7 +4,7 @@
 三阶段相位流转 / post-frame 回调执行与清空。
 """
 
-from tiny_gui.core.scheduler import SchedulerBinding, SchedulerPhase
+from lyncui.core.scheduler import SchedulerBinding, SchedulerPhase
 
 
 def test_transient_duplicate_registration_runs_once():

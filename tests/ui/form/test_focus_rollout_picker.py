@@ -16,11 +16,11 @@
 
 import pytest
 
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import DatePicker, Select, TimePicker, Window
+from lyncui.ui._focus_ring import FOCUS_RING_ALPHA, FOCUS_RING_SPREAD
 from tests.ui._focus_ring_helpers import ring_calls, ring_visual_rect
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import DatePicker, Select, TimePicker, Window
-from tiny_gui.ui._focus_ring import FOCUS_RING_ALPHA, FOCUS_RING_SPREAD
 
 _OPTIONS = [
     {"label": "apple", "value": "apple"},

@@ -13,7 +13,7 @@ from tests._baseline_permissions import require_full_permissions  # noqa: E402
 # 非 Windows 平台默认使用 headless 后端：后端解析虽是惰性的，但测试会构造
 # Window（默认创建平台渲染器），需要可用的后端；headless 在任意平台可用。
 if sys.platform != "win32":
-    os.environ.setdefault("TINY_GUI_BACKEND", "headless")
+    os.environ.setdefault("LYNCUI_BACKEND", "headless")
 
 
 def pytest_addoption(parser):
@@ -33,10 +33,10 @@ def pytest_configure(config):
 
 def pytest_collection_modifyitems(config, items):
     """``windows_gui`` 标记默认跳过；CI 只跑 headless 测试。"""
-    if config.getoption("--windows-gui") or os.environ.get("TINY_GUI_REAL_WINDOW_TESTS") == "1":
+    if config.getoption("--windows-gui") or os.environ.get("LYNCUI_REAL_WINDOW_TESTS") == "1":
         return
     skip_marker = pytest.mark.skip(
-        reason="真实 Windows 后端测试需交互式桌面：--windows-gui 或 TINY_GUI_REAL_WINDOW_TESTS=1 启用"
+        reason="真实 Windows 后端测试需交互式桌面：--windows-gui 或 LYNCUI_REAL_WINDOW_TESTS=1 启用"
     )
     for item in items:
         if "windows_gui" in item.keywords:
@@ -65,7 +65,7 @@ def _reset_global_state():
     - 后端 system 单例（托盘/隐藏窗口/COM 套间）及其进程级资源；
     - Direct2D 文本测量缓存（DPI/字体配置变化后防止跨测试命中旧值）。
     """
-    from tiny_gui.core import get_current_app, set_active_window, set_current_app
+    from lyncui.core import get_current_app, set_active_window, set_current_app
 
     def _reset_runtime_context():
         app = get_current_app()
@@ -83,7 +83,7 @@ def _reset_global_state():
 
     # 释放测试期间创建的 system 单例（cleanup 幂等；未解析后端时零开销）
     try:
-        from tiny_gui import platform as platform_module
+        from lyncui import platform as platform_module
 
         if getattr(platform_module, "_system_instance", None) is not None:
             platform_module.shutdown_system()
@@ -94,7 +94,7 @@ def _reset_global_state():
     # ``platform.get_system()`` 单例释放而失效，必须每用例重查，否则真实 Windows
     # 「关闭动画」偏好会跨用例泄漏、让后续动画断言（Modal 淡入标脏等）失效。
     try:
-        from tiny_gui.ui.motion import reset_motion_state
+        from lyncui.ui.motion import reset_motion_state
 
         reset_motion_state()
     except Exception:
@@ -103,7 +103,7 @@ def _reset_global_state():
     # Direct2D 测量缓存是进程级 LruCache；测试间清理保证测量断言独立
     if sys.platform == "win32":
         try:
-            from tiny_gui.platform.windows import d2d_com
+            from lyncui.platform.windows import d2d_com
 
             d2d_com._measure_cache.clear()
         except Exception:
@@ -113,7 +113,7 @@ def _reset_global_state():
 # ==================== 无头（Headless）测试后端 fixtures ====================
 #
 # 提供 ``headless_runner`` 与 ``headless_window`` 两个 pytest fixture，方便测试代码
-# 在无 GUI 环境下驱动 ``Window`` 渲染与事件。底层使用 ``tiny_gui.platform.headless``
+# 在无 GUI 环境下驱动 ``Window`` 渲染与事件。底层使用 ``lyncui.platform.headless``
 # 子包（纯 Python 桩实现，不依赖 Direct2D / Win32 / X11）。
 #
 # 用法::
@@ -141,7 +141,7 @@ def headless_runner():
             ctx = runner.pump_frame()
             ...
     """
-    from tiny_gui.platform.headless import HeadlessRunner
+    from lyncui.platform.headless import HeadlessRunner
 
     holder = {}
 
@@ -165,8 +165,8 @@ def headless_window():
     yield ``(win, runner)`` 元组，窗口尺寸 400x300，无子组件（测试可在 pump_frame 前
     通过 ``win.add_child(...)`` 动态添加）。测试结束自动 teardown。
     """
-    from tiny_gui.platform.headless import HeadlessRunner
-    from tiny_gui.ui import Window
+    from lyncui.platform.headless import HeadlessRunner
+    from lyncui.ui import Window
 
     win = Window(title="Test", width=400, height=300)
     runner = HeadlessRunner(win)

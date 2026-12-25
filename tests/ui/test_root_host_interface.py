@@ -9,9 +9,9 @@
 
 from pathlib import Path
 
-from tiny_gui.core.events import EventType, WindowEvent, WindowInputEvent
-from tiny_gui.platform import IRootHost
-from tiny_gui.ui import Window
+from lyncui.core.events import EventType, WindowEvent, WindowInputEvent
+from lyncui.platform import IRootHost
+from lyncui.ui import Window
 
 
 class _FakePlatformWindow:
@@ -108,7 +108,7 @@ class TestPlatformSourceDoesNotTouchPrivateProtocol:
     _FORBIDDEN = ["_on_paint", "_frame_scheduled", "_on_timer", "handle_mouse_leave", "handle_capture_lost"]
 
     def test_platform_windows_source_clean(self):
-        import tiny_gui.platform.windows as windows_pkg
+        import lyncui.platform.windows as windows_pkg
 
         windows_dir = Path(windows_pkg.__file__).parent
         for path in windows_dir.glob("*.py"):
@@ -182,7 +182,7 @@ class TestAttachPlatform:
 
 class TestHeadlessUsesPublicApi:
     def test_runner_setup_and_teardown_via_public_api(self):
-        from tiny_gui.platform.headless import HeadlessRunner
+        from lyncui.platform.headless import HeadlessRunner
 
         win = Window(title="Headless", width=200, height=150)
         original_renderer = win.renderer
@@ -197,7 +197,7 @@ class TestHeadlessUsesPublicApi:
         assert win.renderer is original_renderer
 
     def test_pump_frame_uses_public_paint_entry(self, headless_runner):
-        from tiny_gui.ui import Text
+        from lyncui.ui import Text
 
         win = Window(title="Headless", width=200, height=150, child=Text(text="hello"))
         runner = headless_runner(win)

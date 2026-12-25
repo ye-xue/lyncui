@@ -2,8 +2,8 @@
 
 import pytest
 
-from tiny_gui.ui import BoxConstraints, Component, Container, Padding
-from tiny_gui.ui.layouts._insets import deflate_constraints, inflate_size, normalize_insets
+from lyncui.ui import BoxConstraints, Component, Container, Padding
+from lyncui.ui.layouts._insets import deflate_constraints, inflate_size, normalize_insets
 
 
 class _FixedChild(Component):

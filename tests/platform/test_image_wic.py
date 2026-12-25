@@ -14,11 +14,11 @@ import sys
 
 import pytest
 
+from lyncui.platform.headless.renderer import _parse_image_size
 from tests._image_data import make_bmp, make_png
-from tiny_gui.platform.headless.renderer import _parse_image_size
 
 if sys.platform == "win32":
-    from tiny_gui.platform.windows import d2d_renderer as d2d
+    from lyncui.platform.windows import d2d_renderer as d2d
 else:
     d2d = None
 
@@ -34,7 +34,7 @@ _JPEG_1X1 = base64.b64decode(
 
 @pytest.fixture(scope="module")
 def renderer():
-    from tiny_gui.platform.windows.d2d_renderer import DIRECT2D_AVAILABLE, D2DRenderer
+    from lyncui.platform.windows.d2d_renderer import DIRECT2D_AVAILABLE, D2DRenderer
 
     if not DIRECT2D_AVAILABLE:
         pytest.skip("Direct2D 不可用")

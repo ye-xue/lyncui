@@ -1,8 +1,8 @@
 """测试控制流组件在切换时是否正确清理子组件"""
 
-from tiny_gui import Component, create_memo, create_signal
-from tiny_gui.ui.control_flow import For, Match, Show, Switch
-from tiny_gui.ui.display.text import Text
+from lyncui import Component, create_memo, create_signal
+from lyncui.ui.control_flow import For, Match, Show, Switch
+from lyncui.ui.display.text import Text
 
 
 class _TestComponent(Component):

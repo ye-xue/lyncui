@@ -17,20 +17,20 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import BoxConstraints, Container, Text
-from tiny_gui.ui._metrics import loading_metrics, overlay_metrics
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
-from tiny_gui.ui.overlay.anchored_panel import AnchoredPanel
-from tiny_gui.ui.overlay.component import (
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import BoxConstraints, Container, Text
+from lyncui.ui._metrics import loading_metrics, overlay_metrics
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.ui.overlay.anchored_panel import AnchoredPanel
+from lyncui.ui.overlay.component import (
     COMMAND_DESTROY_BUFFER_MS,
     COMMAND_DESTROY_DELAY_MS,
     _AnimatedOverlayBase,
     command_destroy_delay_ms,
     schedule_overlay_destroy,
 )
-from tiny_gui.ui.overlay.placement import OverlaySide
-from tiny_gui.ui.services.loading import _LoadingView
+from lyncui.ui.overlay.placement import OverlaySide
+from lyncui.ui.services.loading import _LoadingView
 
 _seq = itertools.count()
 

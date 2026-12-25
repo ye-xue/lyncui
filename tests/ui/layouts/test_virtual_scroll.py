@@ -2,14 +2,14 @@
 测试虚拟滚动功能：Table
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     BoxConstraints,
     Component,
     ScrollbarMode,
     ScrollPhysics,
     Table,
 )
-from tiny_gui.ui.display.virtual_table import TableColumn
+from lyncui.ui.display.virtual_table import TableColumn
 
 
 class _FixedChild(Component):
@@ -172,7 +172,7 @@ class TestVirtualScrollContainerBase:
 
     def test_inheritance_chain(self):
         """Table 应继承 _VirtualScrollContainer。"""
-        from tiny_gui.ui.layouts._virtual_scroll_container import _VirtualScrollContainer
+        from lyncui.ui.layouts._virtual_scroll_container import _VirtualScrollContainer
 
         assert issubclass(Table, _VirtualScrollContainer)
 

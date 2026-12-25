@@ -10,9 +10,9 @@ import weakref
 
 import pytest
 
-from tiny_gui import create_effect, create_memo, create_signal
-from tiny_gui.ui import Text
-from tiny_gui.ui.control_flow import For, Show
+from lyncui import create_effect, create_memo, create_signal
+from lyncui.ui import Text
+from lyncui.ui.control_flow import For, Show
 
 
 class _Probe:
@@ -125,7 +125,7 @@ def test_on_mount_memo_survives_unmount_remount():
 
 def test_disposed_memo_read_raises_instead_of_freezing():
     """已 dispose 的 memo 直接读取时报错（不静默返回冻结值）"""
-    from tiny_gui.core.reactive import create_owner, owner_scope
+    from lyncui.core.reactive import create_owner, owner_scope
 
     counter, _set_counter = create_signal(0)
     owner = create_owner()

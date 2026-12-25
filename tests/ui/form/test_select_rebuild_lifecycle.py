@@ -1,6 +1,6 @@
 """Select 运行期重建（trigger / 下拉面板）的生命周期一致性"""
 
-from tiny_gui.ui import Select, Window
+from lyncui.ui import Select, Window
 
 
 def _opts(*labels):

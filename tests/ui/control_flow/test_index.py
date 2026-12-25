@@ -6,10 +6,10 @@
 
 import pytest
 
-from tiny_gui import create_signal
-from tiny_gui.ui import BoxConstraints, Column, Row
-from tiny_gui.ui.control_flow import Index
-from tiny_gui.ui.display.text import Text
+from lyncui import create_signal
+from lyncui.ui import BoxConstraints, Column, Row
+from lyncui.ui.control_flow import Index
+from lyncui.ui.display.text import Text
 
 
 def test_index_initial_render_with_item_binding():
@@ -90,7 +90,7 @@ def test_index_each_callable_warns(caplog):
     def fake_setter(value):
         pass
 
-    with caplog.at_level(logging.WARNING, logger="tiny_gui"):
+    with caplog.at_level(logging.WARNING, logger="lyncui"):
         Index(each=fake_setter, builder=lambda item: Text(text="x"))
 
     assert any("Index" in r.message and "callable" in r.message for r in caplog.records)

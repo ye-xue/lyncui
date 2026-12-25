@@ -5,7 +5,7 @@ Descriptions 描述列表组件完整功能演示
 展示基础用法、带边框、纵向布局、跨列、响应式列数与自定义内容
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     Button,
     Column,
     Descriptions,

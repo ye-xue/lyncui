@@ -7,8 +7,8 @@
 - 切换前焦点不在 RouterView 页面内（无焦点 / 焦点在页面外）：既有行为不变。
 """
 
-from tiny_gui import Router
-from tiny_gui.ui import Button, Column, RouterView, Text, Window
+from lyncui import Router
+from lyncui.ui import Button, Column, RouterView, Text, Window
 
 
 class _HomePage(Column):

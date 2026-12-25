@@ -14,16 +14,16 @@
 
 import pytest
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import Scrollbar, Splitter
-from tiny_gui.ui._metrics import (
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import Scrollbar, Splitter
+from lyncui.ui._metrics import (
     _SCHEMA_KEYS,
     COMPONENT_METRICS_SCHEMA,
     METRICS_SCHEMAS,
     scrollbar_metrics,
     splitter_metrics,
 )
-from tiny_gui.ui.enums import ComponentSize
+from lyncui.ui.enums import ComponentSize
 
 _COMPACT_THEME_NAME = "_p3_compact_lowlevel"
 

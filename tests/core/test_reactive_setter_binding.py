@@ -4,12 +4,12 @@
 支持运行时动态切换绑定。
 """
 
-from tiny_gui import create_memo, create_signal
-from tiny_gui.core import Color
-from tiny_gui.ui.display.button import Button
-from tiny_gui.ui.display.progress import Progress
-from tiny_gui.ui.display.text import Text
-from tiny_gui.ui.form.slider import Slider
+from lyncui import create_memo, create_signal
+from lyncui.core import Color
+from lyncui.ui.display.button import Button
+from lyncui.ui.display.progress import Progress
+from lyncui.ui.display.text import Text
+from lyncui.ui.form.slider import Slider
 
 
 class TestAutoSetterBinding:
@@ -359,7 +359,7 @@ class TestNewPropSetters:
 
     def test_badge_color_signal(self):
         """Badge.color 支持 Signal"""
-        from tiny_gui.ui.display.badge import Badge
+        from lyncui.ui.display.badge import Badge
 
         color_signal, set_color = create_signal(Color.from_hex("#409EFF"))
         badge = Badge(color=color_signal, count=5)
@@ -369,7 +369,7 @@ class TestNewPropSetters:
 
     def test_badge_font_size_signal(self):
         """Badge.font_size 支持 Signal"""
-        from tiny_gui.ui.display.badge import Badge
+        from lyncui.ui.display.badge import Badge
 
         size_signal, set_size = create_signal(12)
         badge = Badge(font_size=size_signal, count=5)
@@ -379,7 +379,7 @@ class TestNewPropSetters:
 
     def test_input_padding_x_signal(self):
         """Input.padding_x 支持 Signal"""
-        from tiny_gui.ui.form.input import Input
+        from lyncui.ui.form.input import Input
 
         pad_signal, set_pad = create_signal(10)
         inp = Input(padding_x=pad_signal)
@@ -389,7 +389,7 @@ class TestNewPropSetters:
 
     def test_input_font_size_signal(self):
         """Input.font_size 支持 Signal"""
-        from tiny_gui.ui.form.input import Input
+        from lyncui.ui.form.input import Input
 
         size_signal, set_size = create_signal(14)
         inp = Input(font_size=size_signal)
@@ -399,7 +399,7 @@ class TestNewPropSetters:
 
     def test_button_variant_signal(self):
         """Button.variant 支持 Signal"""
-        from tiny_gui.ui.enums import ButtonVariant
+        from lyncui.ui.enums import ButtonVariant
 
         variant_signal, set_variant = create_signal("outlined")
         btn = Button(variant=variant_signal)
@@ -409,7 +409,7 @@ class TestNewPropSetters:
 
     def test_positioned_top_signal(self):
         """Positioned.top 支持 Signal"""
-        from tiny_gui.ui.layouts.stack import Positioned
+        from lyncui.ui.layouts.stack import Positioned
 
         top_signal, set_top = create_signal(20)
         pos = Positioned(top=top_signal)
@@ -419,7 +419,7 @@ class TestNewPropSetters:
 
     def test_icon_color_signal(self):
         """Icon.color 支持 Signal"""
-        from tiny_gui.ui.display.icon import Icon
+        from lyncui.ui.display.icon import Icon
 
         color_signal, set_color = create_signal(Color.from_hex("#409EFF"))
         icon = Icon(color=color_signal)
@@ -429,7 +429,7 @@ class TestNewPropSetters:
 
     def test_loading_overlay_opacity_signal(self):
         """Loading.overlay_opacity 支持 Signal"""
-        from tiny_gui.ui.feedback.loading import Spin
+        from lyncui.ui.feedback.loading import Spin
 
         opacity_signal, set_opacity = create_signal(0.3)
         loading = Spin(overlay_opacity=opacity_signal)
@@ -439,7 +439,7 @@ class TestNewPropSetters:
 
     def test_avatar_color_signal(self):
         """Avatar.color 支持 Signal"""
-        from tiny_gui.ui.display.avatar import Avatar
+        from lyncui.ui.display.avatar import Avatar
 
         color_signal, set_color = create_signal(Color.from_hex("#409EFF"))
         avatar = Avatar(text="A", color=color_signal)
@@ -449,7 +449,7 @@ class TestNewPropSetters:
 
     def test_tooltip_bg_color_signal(self):
         """Tooltip.bg_color 支持 Signal"""
-        from tiny_gui.ui.feedback.tooltip import Tooltip
+        from lyncui.ui.feedback.tooltip import Tooltip
 
         color_signal, set_color = create_signal(Color.from_hex("#303133"))
         tooltip = Tooltip(title="tip", color=color_signal)

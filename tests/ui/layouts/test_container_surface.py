@@ -14,9 +14,9 @@
 
 import pytest
 
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import BoxConstraints, Container
-from tiny_gui.ui.feedback._shadow import _LAYERS, shadow_group_bounds
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import BoxConstraints, Container
+from lyncui.ui.feedback._shadow import _LAYERS, shadow_group_bounds
 
 from ..display._spy_context import SpyContext
 

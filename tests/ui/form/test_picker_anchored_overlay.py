@@ -2,8 +2,8 @@
 
 import time
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Container, Padding, TimePicker, Window
+from lyncui.core.events import EventType
+from lyncui.ui import Container, Padding, TimePicker, Window
 
 
 def _wait_until(runner, predicate, timeout: float = 2.0) -> bool:

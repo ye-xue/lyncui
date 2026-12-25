@@ -12,9 +12,9 @@
 
 import pytest
 
-from tiny_gui import App, Column, Text, Window
-from tiny_gui.core import get_active_window
-from tiny_gui.platform.headless import HeadlessAppRunner, HeadlessMessageLoop, HeadlessRunner
+from lyncui import App, Column, Text, Window
+from lyncui.core import get_active_window
+from lyncui.platform.headless import HeadlessAppRunner, HeadlessMessageLoop, HeadlessRunner
 
 
 def _make_app(quit_on_last=True):
@@ -63,7 +63,7 @@ def test_two_windows_share_loop_and_close_one_keeps_other():
 
 def test_cross_window_overlay_adopt_rejected():
     """A 窗已采用的浮层不得被 B 窗宿主 adopt（§24 跨窗口 reparent 守卫）"""
-    from tiny_gui.ui import Container
+    from lyncui.ui import Container
 
     app = _make_app()
     win_a, runner_a = _attach_window(app, "A")
@@ -251,7 +251,7 @@ def test_headless_app_runner_smoke():
 
 
 def test_attach_window_rejects_pending_tasks_on_foreign_loop():
-    from tiny_gui.core import EventLoop
+    from lyncui.core import EventLoop
 
     app = _make_app()
     win = app.create_window(open=False, title="foreign", width=100, height=100)
@@ -266,7 +266,7 @@ def test_attach_window_rejects_pending_tasks_on_foreign_loop():
 
 
 def test_create_window_opens_and_closes_without_process_loop(monkeypatch):
-    import tiny_gui.ui.window.window as window_mod
+    import lyncui.ui.window.window as window_mod
     class FakePlatformWindow:
         _next_handle = 9000
 
@@ -534,7 +534,7 @@ class _PositionRecordingPlatformWindow:
 
 
 def test_create_window_cascades_positions_and_honors_explicit_xy(monkeypatch):
-    import tiny_gui.ui.window.window as window_mod
+    import lyncui.ui.window.window as window_mod
 
     _PositionRecordingPlatformWindow.instances = []
     monkeypatch.setattr(

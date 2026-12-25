@@ -8,7 +8,7 @@
 - 本 demo 同时作为 ``tests/example_smoke`` 的窗口冒烟用例。
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     Button,
     Checkbox,
     Column,

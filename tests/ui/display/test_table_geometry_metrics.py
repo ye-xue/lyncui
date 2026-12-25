@@ -18,11 +18,11 @@ from typing import Any, Dict, Iterator, List, Optional
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import BoxConstraints, ComponentSize, Table, TableColumn, Text
-from tiny_gui.ui._metrics import _SCHEMA_KEYS, table_metrics
-from tiny_gui.ui.enums import TableCellType
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import BoxConstraints, ComponentSize, Table, TableColumn, Text
+from lyncui.ui._metrics import _SCHEMA_KEYS, table_metrics
+from lyncui.ui.enums import TableCellType
 
 from ._spy_context import SpyContext
 

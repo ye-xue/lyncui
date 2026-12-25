@@ -2,10 +2,10 @@
 
 import pytest
 
-from tiny_gui.core import Font
-from tiny_gui.core.events import EventType
-from tiny_gui.core.text_utils import estimate_text_width
-from tiny_gui.ui import Container, Padding, Tooltip, Window
+from lyncui.core import Font
+from lyncui.core.events import EventType
+from lyncui.core.text_utils import estimate_text_width
+from lyncui.ui import Container, Padding, Tooltip, Window
 
 
 def _make(headless_runner, tooltip, *, width=400, height=300, x=0, y=0):

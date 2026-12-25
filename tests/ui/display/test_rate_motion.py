@@ -12,11 +12,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Rate
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.core import Color
+from lyncui.core.animation import AnimationFrame
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Rate
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 
 from ._spy_context import SpyContext
 
@@ -235,7 +235,7 @@ class TestPaintBoundsAndLifecycle:
 
     @pytest.mark.parametrize("percent, expected_scale", [(200, 2.0), (110, 1.1), (80, 1.0), (0, 1.0)])
     def test_paint_bounds_match_drawn_hover_scale(self, percent, expected_scale):
-        from tiny_gui.theme import SeedTokens, Theme
+        from lyncui.theme import SeedTokens, Theme
 
         original = theme_manager.current_theme.name
         name = f"_rate_bounds_{next(_seq)}"
@@ -282,8 +282,8 @@ class TestPaintBoundsAndLifecycle:
             theme_manager.set_theme(original)
 
     def test_200_percent_advancing_frames_only_repaint_and_never_resize(self):
-        from tiny_gui.core.animation import AnimationFrame
-        from tiny_gui.theme import SeedTokens, Theme
+        from lyncui.core.animation import AnimationFrame
+        from lyncui.theme import SeedTokens, Theme
 
         original = theme_manager.current_theme.name
         name = f"_rate_frames_{next(_seq)}"
@@ -318,7 +318,7 @@ class TestPaintBoundsAndLifecycle:
             theme_manager.set_theme(original)
 
     def test_rate_star_size_and_hover_scale_overrides_reach_layout_and_draw(self):
-        from tiny_gui.theme import SeedTokens, Theme
+        from lyncui.theme import SeedTokens, Theme
 
         original = theme_manager.current_theme.name
         name = f"_rate_layout_{next(_seq)}"

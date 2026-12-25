@@ -1,6 +1,6 @@
 """测试 EventLoop 生命周期 & 非优先级功能"""
 
-from tiny_gui.core.event_loop import (
+from lyncui.core.event_loop import (
     EventLoop,
     PriorityTask,
     TaskPriority,

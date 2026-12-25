@@ -6,7 +6,7 @@
 
 from typing import Any, Dict, List, Optional, Tuple
 
-from tiny_gui.platform.rendering import ImageDrawResult
+from lyncui.platform.rendering import ImageDrawResult
 
 
 class SpyContext:

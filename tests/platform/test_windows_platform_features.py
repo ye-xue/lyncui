@@ -25,7 +25,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_windows_system_facade_exposes_hotkeys():
-    from tiny_gui.platform.windows.system import WindowsSystem
+    from lyncui.platform.windows.system import WindowsSystem
 
     s = WindowsSystem()
     assert s.hotkeys is not None
@@ -36,7 +36,7 @@ def test_windows_system_facade_exposes_hotkeys():
 
 
 def test_windows_system_facade_exposes_theme():
-    from tiny_gui.platform.windows.system import WindowsSystem
+    from lyncui.platform.windows.system import WindowsSystem
 
     s = WindowsSystem()
     assert s.theme is not None
@@ -45,7 +45,7 @@ def test_windows_system_facade_exposes_theme():
 
 
 def test_windows_system_facade_exposes_clipboard():
-    from tiny_gui.platform.windows.system import WindowsSystem
+    from lyncui.platform.windows.system import WindowsSystem
 
     s = WindowsSystem()
     assert s.clipboard is not None
@@ -54,7 +54,7 @@ def test_windows_system_facade_exposes_clipboard():
 
 
 def test_windows_system_facade_cleanup_does_not_raise():
-    from tiny_gui.platform.windows.system import WindowsSystem
+    from lyncui.platform.windows.system import WindowsSystem
 
     s = WindowsSystem()
     # cleanup 应清理 tray + hotkeys，不应抛异常
@@ -66,7 +66,7 @@ def test_windows_system_facade_cleanup_does_not_raise():
 
 @pytest.fixture
 def clipboard():
-    from tiny_gui.platform.windows.system import WindowsSystem
+    from lyncui.platform.windows.system import WindowsSystem
 
     s = WindowsSystem()
     yield s.clipboard
@@ -115,7 +115,7 @@ def test_clipboard_get_text_internal_does_not_close_clipboard(clipboard):
     紧接着应仍能成功 GetClipboardData（说明剪贴板仍打开）。
     """
 
-    from tiny_gui.platform.windows.system import user32
+    from lyncui.platform.windows.system import user32
 
     clipboard.set_text("internal test")
     assert user32.OpenClipboard(None)
@@ -133,7 +133,7 @@ def test_clipboard_get_text_internal_does_not_close_clipboard(clipboard):
 
 
 def test_hotkey_register_and_unregister():
-    from tiny_gui.platform.windows.system import WindowsSystem
+    from lyncui.platform.windows.system import WindowsSystem
 
     s = WindowsSystem()
     hk = s.hotkeys
@@ -154,7 +154,7 @@ def test_hotkey_register_and_unregister():
 
 def test_hotkey_double_register_same_id_fails():
     """同一 hotkey_id 二次注册应失败"""
-    from tiny_gui.platform.windows.system import WindowsSystem
+    from lyncui.platform.windows.system import WindowsSystem
 
     s = WindowsSystem()
     hk = s.hotkeys
@@ -170,7 +170,7 @@ def test_hotkey_double_register_same_id_fails():
 
 
 def test_hotkey_unregister_nonexistent_returns_false():
-    from tiny_gui.platform.windows.system import WindowsSystem
+    from lyncui.platform.windows.system import WindowsSystem
 
     s = WindowsSystem()
     assert s.hotkeys.unregister(999) is False
@@ -178,7 +178,7 @@ def test_hotkey_unregister_nonexistent_returns_false():
 
 
 def test_hotkey_cleanup_unregisters_all():
-    from tiny_gui.platform.windows.system import WindowsSystem
+    from lyncui.platform.windows.system import WindowsSystem
 
     s = WindowsSystem()
     hk = s.hotkeys
@@ -199,7 +199,7 @@ def test_hotkey_cleanup_unregisters_all():
 
 
 def test_theme_is_dark_mode_returns_bool():
-    from tiny_gui.platform.windows.system import WindowsSystemTheme
+    from lyncui.platform.windows.system import WindowsSystemTheme
 
     t = WindowsSystemTheme()
     assert isinstance(t.is_dark_mode(), bool)
@@ -211,7 +211,7 @@ def test_theme_get_accent_color_returns_color_or_none():
     修复方式：优先从注册表 HKCU\\Software\\Microsoft\\Windows\\DWM\\ColorizationColor
     读取（最稳定），dwmapi 调用作为兜底。
     """
-    from tiny_gui.platform.windows.system import WindowsSystemTheme
+    from lyncui.platform.windows.system import WindowsSystemTheme
 
     t = WindowsSystemTheme()
     c = t.get_accent_color()
@@ -228,7 +228,7 @@ def test_theme_accent_color_matches_registry():
     """get_accent_color 返回的 RGB 应与注册表值一致"""
     import winreg
 
-    from tiny_gui.platform.windows.system import WindowsSystemTheme
+    from lyncui.platform.windows.system import WindowsSystemTheme
 
     t = WindowsSystemTheme()
     color = t.get_accent_color()
@@ -247,7 +247,7 @@ def test_theme_accent_color_matches_registry():
 
 
 def test_theme_get_theme_info():
-    from tiny_gui.platform.windows.system import WindowsSystemTheme
+    from lyncui.platform.windows.system import WindowsSystemTheme
 
     t = WindowsSystemTheme()
     info = t.get_theme_info()
@@ -257,7 +257,7 @@ def test_theme_get_theme_info():
 
 
 def test_theme_set_callback_accepts_callable_and_none():
-    from tiny_gui.platform.windows.system import WindowsSystemTheme
+    from lyncui.platform.windows.system import WindowsSystemTheme
 
     t = WindowsSystemTheme()
     t.set_theme_change_callback(lambda evt, info: None)
@@ -268,7 +268,7 @@ def test_theme_set_callback_accepts_callable_and_none():
 
 
 def test_get_monitors_returns_non_empty_list():
-    from tiny_gui.platform.windows.window_manager import WindowsWindowManager
+    from lyncui.platform.windows.window_manager import WindowsWindowManager
 
     w = WindowsWindowManager()
     monitors = w.get_monitors()
@@ -277,8 +277,8 @@ def test_get_monitors_returns_non_empty_list():
 
 
 def test_get_monitors_returns_monitor_info_objects():
-    from tiny_gui.platform.window import MonitorInfo
-    from tiny_gui.platform.windows.window_manager import WindowsWindowManager
+    from lyncui.platform.window import MonitorInfo
+    from lyncui.platform.windows.window_manager import WindowsWindowManager
 
     w = WindowsWindowManager()
     monitors = w.get_monitors()
@@ -294,7 +294,7 @@ def test_get_monitors_returns_monitor_info_objects():
 
 def test_get_monitors_has_primary_monitor():
     """至少一个显示器应标记为主显示器"""
-    from tiny_gui.platform.windows.window_manager import WindowsWindowManager
+    from lyncui.platform.windows.window_manager import WindowsWindowManager
 
     w = WindowsWindowManager()
     monitors = w.get_monitors()
@@ -303,7 +303,7 @@ def test_get_monitors_has_primary_monitor():
 
 
 def test_get_monitor_info_with_valid_id():
-    from tiny_gui.platform.windows.window_manager import WindowsWindowManager
+    from lyncui.platform.windows.window_manager import WindowsWindowManager
 
     w = WindowsWindowManager()
     monitors = w.get_monitors()
@@ -317,7 +317,7 @@ def test_get_monitor_info_with_valid_id():
 
 
 def test_get_monitor_info_with_invalid_id_returns_none():
-    from tiny_gui.platform.windows.window_manager import WindowsWindowManager
+    from lyncui.platform.windows.window_manager import WindowsWindowManager
 
     w = WindowsWindowManager()
     # 0xdeadbeef 几乎肯定不是有效 HMONITOR
@@ -329,14 +329,14 @@ def test_get_monitor_info_with_invalid_id_returns_none():
 
 def test_dwmapi_module_level_singleton_available():
     """模块级 dwmapi 探测标志应非 None（桌面版 Windows 始终可用）"""
-    from tiny_gui.platform.windows import system as mod
+    from lyncui.platform.windows import system as mod
 
     assert mod.dwmapi is not None
 
 
 def test_read_accent_color_from_registry_returns_uint():
     """静态方法 _read_accent_color_from_registry 应返回 0xFFFFFFFF 范围内的整数"""
-    from tiny_gui.platform.windows.system import WindowsSystemTheme
+    from lyncui.platform.windows.system import WindowsSystemTheme
 
     val = WindowsSystemTheme._read_accent_color_from_registry()
     assert val is not None

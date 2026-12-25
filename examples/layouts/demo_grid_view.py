@@ -12,8 +12,8 @@ GridView 网格布局完整演示
 6. 实际应用 - 卡片网格
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.ui import (
     Column,
     Container,
     GridView,

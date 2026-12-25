@@ -7,11 +7,11 @@
 
 import pytest
 
-from tiny_gui.ui import Drawer, Text, Window
-from tiny_gui.ui.enums import DrawerPlacement
-from tiny_gui.ui.overlay import OverlayHandle
-from tiny_gui.ui.overlay.component import COMMAND_DESTROY_DELAY_MS
-from tiny_gui.ui.services.drawer import DrawerService
+from lyncui.ui import Drawer, Text, Window
+from lyncui.ui.enums import DrawerPlacement
+from lyncui.ui.overlay import OverlayHandle
+from lyncui.ui.overlay.component import COMMAND_DESTROY_DELAY_MS
+from lyncui.ui.services.drawer import DrawerService
 
 
 def _make_window(headless_runner, content=None):

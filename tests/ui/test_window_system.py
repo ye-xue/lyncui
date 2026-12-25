@@ -11,13 +11,13 @@ from unittest import mock
 
 import pytest
 
-from tiny_gui.ui import Window
+from lyncui.ui import Window
 
 
 @pytest.fixture
 def reset_system_singleton():
     """清理全局 system 单例，避免跨测试污染"""
-    from tiny_gui.platform import shutdown_system
+    from lyncui.platform import shutdown_system
 
     shutdown_system()
     yield
@@ -30,7 +30,7 @@ def reset_system_singleton():
 class TestWindowSystemProperty:
     def test_system_lazy_init_returns_singleton(self, reset_system_singleton):
         """首次访问 system 属性应调用 get_system() 并缓存"""
-        from tiny_gui.platform import get_system
+        from lyncui.platform import get_system
 
         win = Window(title="T", width=100, height=100)
         assert win._system is None  # 初始未初始化
@@ -47,7 +47,7 @@ class TestWindowSystemProperty:
         assert s1 is s2
 
     def test_system_is_isystem_instance(self, reset_system_singleton):
-        from tiny_gui.platform import ISystem
+        from lyncui.platform import ISystem
 
         win = Window(title="T", width=100, height=100)
         assert isinstance(win.system, ISystem)
@@ -60,7 +60,7 @@ class TestWindowBindTray:
     def test_bind_tray_sets_tray_bound_flag(self, reset_system_singleton):
         win = Window(title="MyApp", width=100, height=100)
         with mock.patch.object(win, "_system") as system_mock, \
-             mock.patch("tiny_gui.platform.get_system", return_value=system_mock):
+             mock.patch("lyncui.platform.get_system", return_value=system_mock):
             system_mock.tray = mock.MagicMock()
             win.bind_tray()
 
@@ -69,7 +69,7 @@ class TestWindowBindTray:
 
     def test_bind_tray_calls_tray_init_and_show(self, reset_system_singleton):
         win = Window(title="MyApp", width=100, height=100)
-        with mock.patch("tiny_gui.platform.get_system") as get_sys:
+        with mock.patch("lyncui.platform.get_system") as get_sys:
             system_mock = get_sys.return_value
             system_mock.tray = mock.MagicMock()
             win.bind_tray()
@@ -79,7 +79,7 @@ class TestWindowBindTray:
 
     def test_bind_tray_default_tooltip_from_title(self, reset_system_singleton):
         win = Window(title="MyAppTitle", width=100, height=100)
-        with mock.patch("tiny_gui.platform.get_system") as get_sys:
+        with mock.patch("lyncui.platform.get_system") as get_sys:
             system_mock = get_sys.return_value
             system_mock.tray = mock.MagicMock()
             win.bind_tray()  # 不传 tooltip
@@ -89,7 +89,7 @@ class TestWindowBindTray:
 
     def test_bind_tray_explicit_tooltip(self, reset_system_singleton):
         win = Window(title="MyApp", width=100, height=100)
-        with mock.patch("tiny_gui.platform.get_system") as get_sys:
+        with mock.patch("lyncui.platform.get_system") as get_sys:
             system_mock = get_sys.return_value
             system_mock.tray = mock.MagicMock()
             win.bind_tray(tooltip="自定义提示")
@@ -100,7 +100,7 @@ class TestWindowBindTray:
     def test_bind_tray_default_menu_items(self, reset_system_singleton):
         """未传 menu_items 时应生成默认菜单（显示主窗口 / 分隔符 / 退出）"""
         win = Window(title="MyApp", width=100, height=100)
-        with mock.patch("tiny_gui.platform.get_system") as get_sys:
+        with mock.patch("lyncui.platform.get_system") as get_sys:
             system_mock = get_sys.return_value
             system_mock.tray = mock.MagicMock()
             win.bind_tray()
@@ -117,7 +117,7 @@ class TestWindowBindTray:
     def test_bind_tray_default_double_click_callback(self, reset_system_singleton):
         """未传 on_double_click 时默认为 show_from_tray"""
         win = Window(title="MyApp", width=100, height=100)
-        with mock.patch("tiny_gui.platform.get_system") as get_sys:
+        with mock.patch("lyncui.platform.get_system") as get_sys:
             system_mock = get_sys.return_value
             system_mock.tray = mock.MagicMock()
             win.bind_tray()
@@ -131,7 +131,7 @@ class TestWindowBindTray:
         def cb():
             return None
 
-        with mock.patch("tiny_gui.platform.get_system") as get_sys:
+        with mock.patch("lyncui.platform.get_system") as get_sys:
             system_mock = get_sys.return_value
             system_mock.tray = mock.MagicMock()
             win.bind_tray(on_double_click=cb)
@@ -141,7 +141,7 @@ class TestWindowBindTray:
 
     def test_bind_tray_sets_start_minimized(self, reset_system_singleton):
         win = Window(title="MyApp", width=100, height=100)
-        with mock.patch("tiny_gui.platform.get_system") as get_sys:
+        with mock.patch("lyncui.platform.get_system") as get_sys:
             system_mock = get_sys.return_value
             system_mock.tray = mock.MagicMock()
             win.bind_tray(start_minimized=True)
@@ -150,7 +150,7 @@ class TestWindowBindTray:
 
     def test_bind_tray_passes_icon(self, reset_system_singleton):
         win = Window(title="MyApp", width=100, height=100)
-        with mock.patch("tiny_gui.platform.get_system") as get_sys:
+        with mock.patch("lyncui.platform.get_system") as get_sys:
             system_mock = get_sys.return_value
             system_mock.tray = mock.MagicMock()
             win.bind_tray(icon="/path/to/icon.ico")

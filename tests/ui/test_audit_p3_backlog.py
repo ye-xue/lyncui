@@ -8,7 +8,7 @@
 
 import pytest
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     Actions,
     BoxConstraints,
     Button,
@@ -18,7 +18,7 @@ from tiny_gui.ui import (
     Shortcut,
     Shortcuts,
 )
-from tiny_gui.ui._metrics import descriptions_metrics
+from lyncui.ui._metrics import descriptions_metrics
 
 
 class TestDescriptionsPreferredSize:

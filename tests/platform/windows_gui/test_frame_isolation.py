@@ -8,8 +8,8 @@
 
 import pytest
 
-from tiny_gui import App, Text
-from tiny_gui.core.animation import AnimationController
+from lyncui import App, Text
+from lyncui.core.animation import AnimationController
 
 pytestmark = pytest.mark.windows_gui
 
@@ -23,8 +23,8 @@ def _start_animation(win):
 
 def test_two_real_windows_frames_and_minimize_are_isolated():
     app = App(quit_on_last_window_closed=False)
-    win_a = app.create_window(title="tiny_gui frames A", width=220, height=140, child=Text("A"))
-    win_b = app.create_window(title="tiny_gui frames B", width=220, height=140, child=Text("B"))
+    win_a = app.create_window(title="lyncui frames A", width=220, height=140, child=Text("A"))
+    win_b = app.create_window(title="lyncui frames B", width=220, height=140, child=Text("B"))
     ctrl_a = _start_animation(win_a)
     ctrl_b = _start_animation(win_b)
     ticks = {"a": 0, "b": 0}

@@ -11,7 +11,7 @@ Center 居中布局组件独立测试
 
 import pytest
 
-from tiny_gui.ui import Align, Alignment, BoxConstraints, Center, Component
+from lyncui.ui import Align, Alignment, BoxConstraints, Center, Component
 
 
 class _FixedChild(Component):

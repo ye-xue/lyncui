@@ -4,7 +4,7 @@
 （或点击「退出应用」）时 App 退出并释放进程级资源。
 """
 
-from tiny_gui import App, Button, Column, Row, Text, create_memo, create_signal
+from lyncui import App, Button, Column, Row, Text, create_memo, create_signal
 
 
 def create_multi_window_app() -> App:

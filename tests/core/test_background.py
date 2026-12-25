@@ -8,8 +8,8 @@ import threading
 
 import pytest
 
-from tiny_gui.core import EventLoop, TaskPriority, set_active_window
-from tiny_gui.core.background import BackgroundTask, run_in_background
+from lyncui.core import EventLoop, TaskPriority, set_active_window
+from lyncui.core.background import BackgroundTask, run_in_background
 
 
 def _join(task: BackgroundTask, timeout: float = 2.0) -> None:

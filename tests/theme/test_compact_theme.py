@@ -2,10 +2,10 @@
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import BoxConstraints, Tag
-from tiny_gui.ui._metrics import (
+from lyncui.core import Color
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import BoxConstraints, Tag
+from lyncui.ui._metrics import (
     alert_metrics,
     cascader_metrics,
     control_metrics,
@@ -23,7 +23,7 @@ from tiny_gui.ui._metrics import (
     tree_metrics,
     tree_select_metrics,
 )
-from tiny_gui.ui.enums import ComponentSize
+from lyncui.ui.enums import ComponentSize
 
 
 @pytest.fixture

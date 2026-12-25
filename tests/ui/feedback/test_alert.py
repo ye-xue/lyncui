@@ -1,5 +1,5 @@
-from tiny_gui.ui import Alert, BoxConstraints
-from tiny_gui.ui.enums import AlertType
+from lyncui.ui import Alert, BoxConstraints
+from lyncui.ui.enums import AlertType
 
 
 class TestAlert:

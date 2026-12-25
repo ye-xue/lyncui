@@ -2,7 +2,7 @@
 
 把「组件不得直接读 Map / 不得硬编码 spacing」变成可执行规则：
 
-- 组件目录（``src/tiny_gui/ui``）不得出现 EP ramp 读取
+- 组件目录（``src/lyncui/ui``）不得出现 EP ramp 读取
   （``_light3/5/7/8/9``、``_dark2``、``getattr(theme, f"..._light")``）；
 - 选中面不得使用 ``primary_light9``，统一 ``primary_bg``；
 - T5–T7 已迁移组件（Button / Tag / Alert）不得硬编码非零 padding/spacing；
@@ -20,7 +20,7 @@ import ast
 import re
 from pathlib import Path
 
-_UI_ROOT = Path(__file__).resolve().parents[2] / "src" / "tiny_gui" / "ui"
+_UI_ROOT = Path(__file__).resolve().parents[2] / "src" / "lyncui" / "ui"
 _EXCLUDED = {"_semantic_colors.py", "_component_tokens.py", "_metrics.py"}
 
 _RAMP_PATTERNS = (
@@ -206,7 +206,7 @@ def test_no_hardcoded_font_size_literals():
 
 def test_no_dead_metrics_keys():
     """``_SCHEMA_KEYS`` 的每个 key 必须被至少一个组件源码读取（防 B0 死 key）。"""
-    from tiny_gui.ui._metrics import _SCHEMA_KEYS
+    from lyncui.ui._metrics import _SCHEMA_KEYS
 
     sources = [path.read_text(encoding="utf-8") for path in _component_sources()]
     dead = []

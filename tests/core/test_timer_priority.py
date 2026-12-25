@@ -6,7 +6,7 @@
 
 import threading
 
-from tiny_gui.core import EventLoop, TaskPriority, TimerManager
+from lyncui.core import EventLoop, TaskPriority, TimerManager
 
 
 def test_timer_with_priority():

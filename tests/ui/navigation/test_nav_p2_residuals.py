@@ -17,11 +17,11 @@ Steps：
 渲染断言统一用 ``HeadlessGraphicsContext``（直接 layout + paint，不依赖真实窗口）。
 """
 
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Pagination, Steps
-from tiny_gui.ui.navigation.steps import StepItem
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Pagination, Steps
+from lyncui.ui.navigation.steps import StepItem
 
 
 def _paint(component, width=700, height=140):

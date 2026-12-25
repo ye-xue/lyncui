@@ -15,7 +15,7 @@ class _Owner:
 
 
 def test_show_confirm_uses_owner_and_not_topmost(monkeypatch):
-    from tiny_gui.platform.windows import system as sys_mod
+    from lyncui.platform.windows import system as sys_mod
 
     calls = []
     monkeypatch.setattr(
@@ -34,7 +34,7 @@ def test_show_confirm_uses_owner_and_not_topmost(monkeypatch):
 
 
 def test_show_confirm_without_owner_uses_zero(monkeypatch):
-    from tiny_gui.platform.windows import system as sys_mod
+    from lyncui.platform.windows import system as sys_mod
 
     calls = []
     monkeypatch.setattr(

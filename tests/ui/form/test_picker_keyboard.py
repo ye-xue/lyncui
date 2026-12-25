@@ -20,11 +20,11 @@ from datetime import time as dt_time
 
 import pytest
 
+from lyncui.core.events import EventType
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.ui import DatePicker, TimePicker, Window
+from lyncui.ui.form.datepicker import _KeyboardCalendar
 from tests.ui._focus_ring_helpers import ring_calls, ring_visual_rect
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.ui import DatePicker, TimePicker, Window
-from tiny_gui.ui.form.datepicker import _KeyboardCalendar
 
 _LEFT, _UP, _RIGHT, _DOWN, _ENTER, _ESCAPE = 37, 38, 39, 40, 13, 27
 

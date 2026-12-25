@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core.animation import AnimationFrame
-from tiny_gui.ui import (
+from lyncui.core.animation import AnimationFrame
+from lyncui.ui import (
     BoxConstraints,
     Skeleton,
     SkeletonAvatar,
@@ -18,8 +18,8 @@ from tiny_gui.ui import (
     SkeletonTitleConfig,
     Text,
 )
-from tiny_gui.ui._metrics import skeleton_metrics
-from tiny_gui.ui.enums import AvatarShape, ButtonShape, ComponentSize
+from lyncui.ui._metrics import skeleton_metrics
+from lyncui.ui.enums import AvatarShape, ButtonShape, ComponentSize
 
 
 class _MockRoot:

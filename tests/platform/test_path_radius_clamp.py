@@ -17,9 +17,9 @@ import sys
 
 import pytest
 
-from tiny_gui.core import Rect
-from tiny_gui.platform.headless import HeadlessGraphicsContext, HeadlessPath
-from tiny_gui.platform.headless.context import clamp_rect_radius as headless_clamp
+from lyncui.core import Rect
+from lyncui.platform.headless import HeadlessGraphicsContext, HeadlessPath
+from lyncui.platform.headless.context import clamp_rect_radius as headless_clamp
 
 
 def _recorded_radius(rect: Rect, radius: float):
@@ -74,7 +74,7 @@ class TestD2DPathClamp:
     def d2d_path_module(self):
         # 仅在 win32 且 D2D 绑定可导入时可测；导入失败按环境不可用跳过
         try:
-            from tiny_gui.platform.windows import d2d_path
+            from lyncui.platform.windows import d2d_path
         except Exception as exc:  # pragma: no cover - 环境不可用分支
             pytest.skip(f"D2D 绑定不可导入：{exc}")
         return d2d_path
@@ -98,7 +98,7 @@ class TestD2DPathClamp:
 
     def test_add_rect_oversized_radius_builds_without_error(self, d2d_path_module):
         """COM 工厂可用时：超界半径真实走 D2DPath.add_rect 不再几何异常。"""
-        from tiny_gui.platform.windows import d2d_renderer as d2d
+        from lyncui.platform.windows import d2d_renderer as d2d
 
         if not d2d.initialize_direct2d():
             pytest.skip("Direct2D / DirectWrite 不可用")

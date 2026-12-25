@@ -1,9 +1,9 @@
 """小型状态补齐：Badge.status / Spin.tip·delay / Switch.loading / Alert.banner·action /
 Tag CheckableTag / Progress.status / Collapse.expand_icon。"""
 
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     Alert,
     Badge,
     Button,
@@ -16,7 +16,7 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.enums import BadgeStatus, ProgressStatus
+from lyncui.ui.enums import BadgeStatus, ProgressStatus
 
 
 def _mount(root, width=520, height=320):
@@ -137,7 +137,7 @@ class TestProgressStatus:
         assert error.effective_color == theme_manager.current_theme.error
 
     def test_custom_stroke_wins(self):
-        from tiny_gui.core import Color
+        from lyncui.core import Color
 
         custom = Color.from_hex("#123456")
         progress = Progress(percent=50, status="success", stroke_color=custom)

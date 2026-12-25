@@ -7,8 +7,8 @@
 - ``Overlay.of`` 在嵌套宿主中返回最近宿主。
 """
 
-from tiny_gui.core import create_context, use_context
-from tiny_gui.ui import (
+from lyncui.core import create_context, use_context
+from lyncui.ui import (
     BoxConstraints,
     Column,
     Component,
@@ -17,7 +17,7 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui.overlay import OverlayHost
+from lyncui.ui.overlay import OverlayHost
 
 CTX = create_context("default")
 
@@ -97,7 +97,7 @@ class TestDeclarativeOverlay:
         assert win.find_component_at(10, 30) is child
 
     def test_context_is_preserved(self, headless_runner):
-        from tiny_gui.ui import Provider
+        from lyncui.ui import Provider
 
         probe = _ContextProbe()
         page = Column(children=[Text("page"), Overlay(layer="tooltip", child=probe)])

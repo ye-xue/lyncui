@@ -11,11 +11,11 @@ from typing import Any
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Chart, Window
-from tiny_gui.ui._metrics import chart_metrics, resolve_component_tokens
-from tiny_gui.ui._semantic_colors import make_variants
+from lyncui.core import Color
+from lyncui.theme import theme_manager
+from lyncui.ui import Chart, Window
+from lyncui.ui._metrics import chart_metrics, resolve_component_tokens
+from lyncui.ui._semantic_colors import make_variants
 
 # ==================== 统一数字格式化 ====================
 
@@ -232,7 +232,7 @@ class TestHoverTint:
 
     def test_dark_theme_hover_is_theme_token(self, headless_runner):
         """暗色主题下 hover 同样取暗色 palette 的 X_hover 档位（不 +30 过曝）。"""
-        from tiny_gui.theme import theme_manager as tm
+        from lyncui.theme import theme_manager as tm
 
         original = tm.current_theme.name
         try:

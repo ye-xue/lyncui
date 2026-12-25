@@ -13,8 +13,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from tiny_gui.core.events import EventType, MouseInputEvent
-from tiny_gui.ui import Button, Chart, Empty, Window
+from lyncui.core.events import EventType, MouseInputEvent
+from lyncui.ui import Button, Chart, Empty, Window
 
 
 def _mount(headless_runner, chart, width=400, height=300):

@@ -6,9 +6,9 @@
 
 import pytest
 
-from tiny_gui.platform.headless import HeadlessGraphicsContext, HeadlessRunner
-from tiny_gui.ui import TabItem, Tabs, Text, Window
-from tiny_gui.ui._metrics import tabs_metrics
+from lyncui.platform.headless import HeadlessGraphicsContext, HeadlessRunner
+from lyncui.ui import TabItem, Tabs, Text, Window
+from lyncui.ui._metrics import tabs_metrics
 
 _LONG_LABELS = [
     "这是一个很长很长的标签",

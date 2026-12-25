@@ -6,8 +6,8 @@
 
 from types import SimpleNamespace
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui.window.click_synthesizer import ClickSynthesizer
+from lyncui.core.events import EventType
+from lyncui.ui.window.click_synthesizer import ClickSynthesizer
 
 
 class _Target:

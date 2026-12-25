@@ -4,14 +4,14 @@ import time
 
 import pytest
 
+from lyncui import Window
+from lyncui.core.events import EventType
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import Button, Dropdown, MenuItem, Text
+from lyncui.ui._metrics import dropdown_metrics, menu_metrics
+from lyncui.ui.navigation._menu_panel import MenuPanel
 from tests.ui._focus_ring_helpers import ring_calls
-from tiny_gui import Window
-from tiny_gui.core.events import EventType
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import Button, Dropdown, MenuItem, Text
-from tiny_gui.ui._metrics import dropdown_metrics, menu_metrics
-from tiny_gui.ui.navigation._menu_panel import MenuPanel
 
 
 def _settle(win, runner, frames=20):
@@ -247,8 +247,8 @@ def test_pointer_hover_does_not_move_keyboard_focus_ring():
 
 
 def test_dropdown_tokens_are_enabled_by_default_and_overridden_independently():
-    from tiny_gui.core import Color
-    from tiny_gui.ui._metrics import resolve_component_tokens
+    from lyncui.core import Color
+    from lyncui.ui._metrics import resolve_component_tokens
 
     original = theme_manager.current_theme.name
     try:

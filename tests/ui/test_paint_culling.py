@@ -11,8 +11,8 @@
 
 import pytest
 
-from tiny_gui.ui import Badge, BoxConstraints, Column, Container, SizedBox, Text, Transform, Window
-from tiny_gui.ui.effects import Shadow
+from lyncui.ui import Badge, BoxConstraints, Column, Container, SizedBox, Text, Transform, Window
+from lyncui.ui.effects import Shadow
 
 
 class TestLeafCulling:
@@ -144,7 +144,7 @@ class TestPaintBounds:
 
     def test_badge_dot_covers_overflow_above_top_right(self):
         """圆点角标圆心在布局右上角，上半部分画到布局矩形外：边界必须覆盖。"""
-        from tiny_gui.platform.headless import HeadlessGraphicsContext
+        from lyncui.platform.headless import HeadlessGraphicsContext
 
         badge = Badge(count=0, dot=True)
         badge.layout(BoxConstraints.tight(24.0, 24.0))
@@ -172,7 +172,7 @@ class TestBadgePaintBoundsGaps:
         return x0 <= rx and y0 <= ry and x0 + w >= rx + rw and y0 + h >= ry + rh
 
     def test_includes_child_paint_bounds(self):
-        from tiny_gui.ui import Button
+        from lyncui.ui import Button
 
         button = Button(text="OK", type="primary")
         badge = Badge(count=5, child=button)
@@ -194,7 +194,7 @@ class TestBadgePaintBoundsGaps:
         assert y0 <= child.offset_y - 5
 
     def test_status_mode_also_includes_child_overflow(self):
-        from tiny_gui.ui import Button
+        from lyncui.ui import Button
 
         button = Button(text="OK", type="primary")
         badge = Badge(status="success", child=button)
@@ -202,7 +202,7 @@ class TestBadgePaintBoundsGaps:
         assert badge.paint_bounds()[0] <= -2.0
 
     def test_count_bounds_cover_rendered_ellipse(self):
-        from tiny_gui.platform.headless import HeadlessGraphicsContext
+        from lyncui.platform.headless import HeadlessGraphicsContext
 
         badge = Badge(count=5)
         badge.layout(BoxConstraints.tight(24.0, 24.0))
@@ -212,9 +212,9 @@ class TestBadgePaintBoundsGaps:
         assert self._covers(badge.paint_bounds(), (ellipse.x, ellipse.y, ellipse.width, ellipse.height))
 
     def test_leave_zoom_keeps_old_bounds_until_zero(self):
+        from lyncui.core.animation import AnimationFrame
+        from lyncui.ui.motion import reset_motion_state
         from tests.ui.display.test_badge_motion import _make_badge, _render_spy
-        from tiny_gui.core.animation import AnimationFrame
-        from tiny_gui.ui.motion import reset_motion_state
 
         reset_motion_state()
         try:
@@ -238,9 +238,9 @@ class TestBadgePaintBoundsGaps:
             reset_motion_state()
 
     def test_leave_zoom_keeps_old_dot_bounds(self):
+        from lyncui.core.animation import AnimationFrame
+        from lyncui.ui.motion import reset_motion_state
         from tests.ui.display.test_badge_motion import _make_badge, _render_spy
-        from tiny_gui.core.animation import AnimationFrame
-        from tiny_gui.ui.motion import reset_motion_state
 
         reset_motion_state()
         try:
@@ -272,7 +272,7 @@ class TestLayoutClipContentPolicy:
 
     @staticmethod
     def _containers():
-        from tiny_gui.ui import (
+        from lyncui.ui import (
             Align,
             Button,
             Center,
@@ -301,7 +301,7 @@ class TestLayoutClipContentPolicy:
         ]
 
     def test_default_is_no_clip_for_all_layout_containers(self):
-        from tiny_gui.platform.headless import HeadlessGraphicsContext
+        from lyncui.platform.headless import HeadlessGraphicsContext
 
         for container in self._containers():
             container.layout(BoxConstraints(max_width=240, max_height=120))
@@ -313,7 +313,7 @@ class TestLayoutClipContentPolicy:
             )
 
     def test_clip_content_true_clips_children_and_pairs_restore(self):
-        from tiny_gui.platform.headless import HeadlessGraphicsContext
+        from lyncui.platform.headless import HeadlessGraphicsContext
 
         for container in self._containers():
             container.clip_content = True
@@ -331,7 +331,7 @@ class TestLayoutClipContentPolicy:
             assert ctx.clip_stack_depth == 0, f"{type(container).__name__} 裁剪栈未成对恢复"
 
     def test_paint_bounds_expand_only_when_not_clipping(self):
-        from tiny_gui.ui import Button, Stack
+        from lyncui.ui import Button, Stack
 
         badge = Badge(count=5, child=Button(text="OK", type="primary"))
         stack = Stack(children=[badge])
@@ -346,7 +346,7 @@ class TestLayoutClipContentPolicy:
     def test_runtime_toggle_requests_repaint_without_layout(self):
         from unittest.mock import MagicMock
 
-        from tiny_gui.ui import Stack
+        from lyncui.ui import Stack
 
         stack = Stack(children=[Text("x")])
         stack.request_repaint = MagicMock()
@@ -360,7 +360,7 @@ class TestLayoutClipContentPolicy:
         assert stack.clip_content is False
 
     def test_old_stack_clip_behavior_constructor_still_supported(self):
-        from tiny_gui.ui import Stack
+        from lyncui.ui import Stack
 
         assert Stack(children=[Text("x")]).clip_content is False
         assert Stack(children=[Text("x")], clip_behavior=True).clip_content is True
@@ -375,7 +375,7 @@ class TestCardContentClipping:
     """Card 采用与布局容器同一策略：默认不裁内容外溢，显式 ``clip_content=True`` 才裁。"""
 
     def test_card_default_does_not_clip_body(self, headless_runner):
-        from tiny_gui.ui import Button, Card, Window
+        from lyncui.ui import Button, Card, Window
 
         content = Button(text="提交", type="primary")
         card = Card(title="t", child=content)
@@ -388,7 +388,7 @@ class TestCardContentClipping:
         assert ctx.clip_stack_depth == 0
 
     def test_card_clip_content_true_clips_body_and_restores_stack(self, headless_runner):
-        from tiny_gui.ui import Button, Card, Window
+        from lyncui.ui import Button, Card, Window
 
         content = Button(text="提交", type="primary")
         card = Card(title="t", child=content, clip_content=True)
@@ -403,7 +403,7 @@ class TestCardContentClipping:
         assert ctx.clip_stack_depth == 0
 
     def test_card_runtime_clip_content_toggle(self, headless_runner):
-        from tiny_gui.ui import Button, Card, Window
+        from lyncui.ui import Button, Card, Window
 
         card = Card(title="t", child=Button(text="提交", type="primary"))
         win = Window(title="t", width=360, height=220, child=card)
@@ -417,7 +417,7 @@ class TestCardContentClipping:
         assert not any(c["method"] == "clip_rect" for c in ctx.calls)
 
     def test_card_paint_bounds_cover_unclipped_child_overflow(self):
-        from tiny_gui.ui import Button, Card
+        from lyncui.ui import Button, Card
 
         badge = Badge(count=5, child=Button(text="OK", type="primary"))
         card = Card(child=badge, padding=0)
@@ -432,7 +432,7 @@ class TestCardContentClipping:
         assert card.paint_bounds() == (0.0, 0.0, card.width, card.height)
 
     def test_plain_row_in_window_does_not_clip_badge(self, headless_runner):
-        from tiny_gui.ui import Button, Row, Window
+        from lyncui.ui import Button, Row, Window
 
         badge = Badge(count=5, child=Button(text="Hi", type="primary"))
         win = Window(title="t", width=300, height=160, child=Row(children=[badge]))

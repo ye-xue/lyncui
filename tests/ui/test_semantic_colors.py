@@ -4,16 +4,16 @@
 （与 Theme._derive() 的亮/暗色混合策略一致）。
 """
 
-from tiny_gui.core import Color
-from tiny_gui.theme import generate_palette, theme_manager
-from tiny_gui.ui import Alert, Button, Tag, Text
-from tiny_gui.ui._semantic_colors import (
+from lyncui.core import Color
+from lyncui.theme import generate_palette, theme_manager
+from lyncui.ui import Alert, Button, Tag, Text
+from lyncui.ui._semantic_colors import (
     make_variants,
     resolve_color,
     resolve_type_color,
     type_token,
 )
-from tiny_gui.ui.enums import ComponentType
+from lyncui.ui.enums import ComponentType
 
 
 class TestTypeToken:

@@ -6,9 +6,9 @@
 - 无需 ``add_child(dialog)`` 即可 show。
 """
 
-from tiny_gui.core import create_signal
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Column, Container, Modal, Text, Window
+from lyncui.core import create_signal
+from lyncui.core.events import EventType
+from lyncui.ui import Column, Container, Modal, Text, Window
 
 
 def _make_window(headless_runner, content=None):

@@ -2,7 +2,7 @@
 
 ## 概述
 
-为 Tiny GUI 框架添加了鼠标光标自动切换功能，当用户将鼠标悬停在不同类型的组件上时，系统会自动显示相应的光标形状，提升用户体验。
+为 LyncUI 框架添加了鼠标光标自动切换功能，当用户将鼠标悬停在不同类型的组件上时，系统会自动显示相应的光标形状，提升用户体验。
 
 ## 功能特性
 
@@ -125,7 +125,7 @@ def _handle_mouse_leave(self, event):
 ### 基础用法
 
 ```python
-from tiny_gui.ui import Button, Input, Window, Column
+from lyncui.ui import Button, Input, Window, Column
 
 # 按钮自动显示手型光标（启用）或禁止光标（禁用）
 btn = Button(
@@ -150,7 +150,7 @@ window.run()
 ### 手动设置光标
 
 ```python
-from tiny_gui.platform.window import CursorType
+from lyncui.platform.window import CursorType
 
 class CustomComponent(Component):
     def _handle_mouse_enter(self, event):
@@ -219,12 +219,12 @@ python examples/platform/demo_window.py
 
 ## 相关文件
 
-- `src/tiny_gui/platform/window.py` - CursorType 枚举定义与抽象接口
-- `src/tiny_gui/platform/windows/window_manager.py` - Windows 实现
-- `src/tiny_gui/platform/windows/drop_target.py` - 禁用文件拖放的 OLE 拒绝目标（禁止光标）
-- `src/tiny_gui/ui/core.py` - Component 基类辅助方法
-- `src/tiny_gui/ui/display/button.py` - Button 组件集成
-- `src/tiny_gui/ui/form/input.py` - Input 组件集成
+- `src/lyncui/platform/window.py` - CursorType 枚举定义与抽象接口
+- `src/lyncui/platform/windows/window_manager.py` - Windows 实现
+- `src/lyncui/platform/windows/drop_target.py` - 禁用文件拖放的 OLE 拒绝目标（禁止光标）
+- `src/lyncui/ui/core.py` - Component 基类辅助方法
+- `src/lyncui/ui/display/button.py` - Button 组件集成
+- `src/lyncui/ui/form/input.py` - Input 组件集成
 
 ## 未来扩展
 

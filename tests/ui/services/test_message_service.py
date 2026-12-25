@@ -9,9 +9,9 @@
 
 import pytest
 
-from tiny_gui.core import Router
-from tiny_gui.ui import Column, RouterView, Text, Window
-from tiny_gui.ui.enums import MessageType
+from lyncui.core import Router
+from lyncui.ui import Column, RouterView, Text, Window
+from lyncui.ui.enums import MessageType
 
 
 def _make_window(headless_runner, content=None):

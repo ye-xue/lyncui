@@ -23,7 +23,7 @@ pytestmark = pytest.mark.skipif(
 
 def _make_context():
     """跳过 ``__init__`` 的最小上下文：只具备 clip_path 需要的两个字段。"""
-    from tiny_gui.platform.windows.d2d_context import D2DGraphicsContext
+    from lyncui.platform.windows.d2d_context import D2DGraphicsContext
 
     ctx = object.__new__(D2DGraphicsContext)
     ctx.render_target = object()  # 仅用于 ``if not self.render_target`` 守卫
@@ -40,7 +40,7 @@ def _make_path():
     """
     from ctypes import c_void_p
 
-    from tiny_gui.platform.windows.d2d_path import D2DPath
+    from lyncui.platform.windows.d2d_path import D2DPath
 
     path = object.__new__(D2DPath)
     path._sink = None
@@ -51,7 +51,7 @@ def _make_path():
 
 class TestClipPathLayerOptions:
     def test_clip_path_pushes_layer_initialized_for_cleartype(self, monkeypatch):
-        from tiny_gui.platform.windows import d2d_com, d2d_context
+        from lyncui.platform.windows import d2d_com, d2d_context
 
         pushed = []
 
@@ -71,7 +71,7 @@ class TestClipPathLayerOptions:
 
     def test_layer_option_constant_value(self):
         """D2D 枚举值锁死：1 = INITIALIZE_FOR_CLEARTYPE（误改成 2 会静默失效）。"""
-        from tiny_gui.platform.windows import d2d_com
+        from lyncui.platform.windows import d2d_com
 
         assert d2d_com.D2D1_LAYER_OPTIONS_INITIALIZE_FOR_CLEARTYPE == 1
         assert d2d_com.D2D1_LAYER_OPTIONS_NONE == 0

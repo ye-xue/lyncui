@@ -5,7 +5,7 @@ Pagination 分页器组件完整功能演示
 展示页码导航、上一页/下一页、每页条数等效果
 """
 
-from tiny_gui.ui import Column, ComponentSize, ListView, Pagination, Row, SizedBox, Text, Window
+from lyncui.ui import Column, ComponentSize, ListView, Pagination, Row, SizedBox, Text, Window
 
 
 def create_demo_window():

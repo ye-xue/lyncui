@@ -8,11 +8,11 @@
 - 箭头 / 勾选命中区外扩到 ≥24（视觉不变）且布局尺寸不变。
 """
 
+from lyncui.core.events import EventType, MouseEvent, MouseInputEvent
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import BoxConstraints, Tree, TreeNode, Window
+from lyncui.ui._focus_ring import FOCUS_RING_SPREAD
 from tests.ui._focus_ring_helpers import ring_calls, ring_visual_rect
-from tiny_gui.core.events import EventType, MouseEvent, MouseInputEvent
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import BoxConstraints, Tree, TreeNode, Window
-from tiny_gui.ui._focus_ring import FOCUS_RING_SPREAD
 
 _KEY_CODES = {
     "ArrowLeft": 37,

@@ -1,5 +1,5 @@
 """
-响应式系统完整演示 —— 一个文件看懂 tiny_gui 响应式（SolidJS 风格）
+响应式系统完整演示 —— 一个文件看懂 lyncui 响应式（SolidJS 风格）
 
 Part 1  基础原语   create_signal / create_memo / create_effect
 Part 2  组件绑定   getter 传入组件自动订阅 / bind() 显式绑定 / unmount 自动清理
@@ -14,7 +14,7 @@ Part 5  窗口实战   计数器：signal → memo → UI 一条链
 
 import sys
 
-from tiny_gui.core import (
+from lyncui.core import (
     batch,
     bind,
     create_effect,
@@ -24,7 +24,7 @@ from tiny_gui.core import (
     on,
     untrack,
 )
-from tiny_gui.ui import Button, Column, Text, Window
+from lyncui.ui import Button, Column, Text, Window
 
 # ═══════════════════════════════════════════════════════════
 #  Part 1: 基础原语
@@ -421,7 +421,7 @@ def demo_window():
 def main(run_window: bool = True):
     print()
     print("=" * 60)
-    print("tiny_gui 响应式系统演示 —— 一个文件看懂响应式")
+    print("lyncui 响应式系统演示 —— 一个文件看懂响应式")
     print("=" * 60)
     print()
 

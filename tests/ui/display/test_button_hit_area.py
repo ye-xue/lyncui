@@ -6,8 +6,8 @@
 
 import pytest
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Button
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Button
 
 _BOUNDS = BoxConstraints(0, 500, 0, 500)
 

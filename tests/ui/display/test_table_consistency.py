@@ -9,10 +9,10 @@
 
 from typing import List, Tuple
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import SizedBox, Window
-from tiny_gui.ui.display.virtual_table import Table, TableColumn
-from tiny_gui.ui.enums import TableCellType
+from lyncui.theme import theme_manager
+from lyncui.ui import SizedBox, Window
+from lyncui.ui.display.virtual_table import Table, TableColumn
+from lyncui.ui.enums import TableCellType
 
 
 def _mount(headless_runner, table: Table, width: int = 400, height: int = 300):

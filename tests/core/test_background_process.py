@@ -17,8 +17,8 @@ import time
 
 import pytest
 
-from tiny_gui.core import EventLoop
-from tiny_gui.core.background import BackgroundTask, ProcessTaskHandle, run_in_background
+from lyncui.core import EventLoop
+from lyncui.core.background import BackgroundTask, ProcessTaskHandle, run_in_background
 
 from . import background_process_helpers as helpers
 

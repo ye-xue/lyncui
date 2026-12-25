@@ -1,8 +1,8 @@
 """Button loading 态测试。"""
 
-from tiny_gui import create_signal
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import BoxConstraints, Button, Row, Window
+from lyncui import create_signal
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import BoxConstraints, Button, Row, Window
 
 
 def _mount(button, width=320, height=120):

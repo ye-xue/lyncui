@@ -8,11 +8,11 @@
 
 import pytest
 
-from tiny_gui.ui import Column, Modal, Text, Window
-from tiny_gui.ui.enums import ButtonColor, ModalType
-from tiny_gui.ui.overlay import OverlayHandle
-from tiny_gui.ui.overlay.component import COMMAND_DESTROY_DELAY_MS, destroy_component_from_window
-from tiny_gui.ui.services.dialog import ModalService
+from lyncui.ui import Column, Modal, Text, Window
+from lyncui.ui.enums import ButtonColor, ModalType
+from lyncui.ui.overlay import OverlayHandle
+from lyncui.ui.overlay.component import COMMAND_DESTROY_DELAY_MS, destroy_component_from_window
+from lyncui.ui.services.dialog import ModalService
 
 
 def _make_window(headless_runner, content=None):

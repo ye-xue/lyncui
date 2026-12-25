@@ -15,8 +15,8 @@ Row 水平布局组件独立测试
 11. 边界条件
 """
 
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Column,
     Component,
@@ -32,7 +32,7 @@ from tiny_gui.ui import (
     Spacer,
     Text,
 )
-from tiny_gui.ui.enums import DividerOrientation
+from lyncui.ui.enums import DividerOrientation
 
 
 class _FixedChild(Component):

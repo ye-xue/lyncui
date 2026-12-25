@@ -5,7 +5,7 @@ TimePicker 时间选择器组件完整功能演示
 展示时间列选择、12 小时制、步长、不同尺寸等效果
 """
 
-from tiny_gui.ui import Column, ComponentSize, ListView, Row, SizedBox, Text, TimePicker, Window
+from lyncui.ui import Column, ComponentSize, ListView, Row, SizedBox, Text, TimePicker, Window
 
 
 def create_demo_window():

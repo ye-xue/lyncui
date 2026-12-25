@@ -1,5 +1,5 @@
-from tiny_gui.ui import BoxConstraints, Timeline
-from tiny_gui.ui.display.timeline import TimelineItem
+from lyncui.ui import BoxConstraints, Timeline
+from lyncui.ui.display.timeline import TimelineItem
 
 
 class TestTimelineItem:

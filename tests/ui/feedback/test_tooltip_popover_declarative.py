@@ -5,8 +5,8 @@
 - 锚点跟随 / 翻转夹取 / 外点关闭 / 箭头方向行为不回退。
 """
 
-from tiny_gui.core.events import EventType
-from tiny_gui.ui import Popover, Text, Tooltip, Window
+from lyncui.core.events import EventType
+from lyncui.ui import Popover, Text, Tooltip, Window
 
 
 def _make_window(headless_runner):

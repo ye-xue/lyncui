@@ -14,10 +14,10 @@
 
 import pytest
 
-from tiny_gui.core.events import EventType
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Button, Fullscreen, Text, Window
-from tiny_gui.ui._metrics import resolve_component_tokens
+from lyncui.core.events import EventType
+from lyncui.theme import theme_manager
+from lyncui.ui import Button, Fullscreen, Text, Window
+from lyncui.ui._metrics import resolve_component_tokens
 
 _ENTER, _ESCAPE = 13, 27
 

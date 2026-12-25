@@ -14,12 +14,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from lyncui.platform.headless.context import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import Upload, UploadFile, Window
+from lyncui.ui._metrics import upload_metrics
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
 from tests.ui._layered import BASE_LAYER, make_layered_window
-from tiny_gui.platform.headless.context import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import Upload, UploadFile, Window
-from tiny_gui.ui._metrics import upload_metrics
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
 
 
 @pytest.fixture(autouse=True)

@@ -12,7 +12,7 @@ Spacer 弹性间距组件独立测试
 8. 边界条件
 """
 
-from tiny_gui.ui import (
+from lyncui.ui import (
     BoxConstraints,
     Column,
     Component,

@@ -18,11 +18,11 @@ from typing import Any, Iterator, List
 
 import pytest
 
-from tiny_gui.core import Color, create_signal
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui.core import BoxConstraints, Component
-from tiny_gui.ui.effects import Background, Border, Shadow
-from tiny_gui.ui.effects.shadow import _ROUNDED_SHADOW_LAYERS
+from lyncui.core import Color, create_signal
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui.core import BoxConstraints, Component
+from lyncui.ui.effects import Background, Border, Shadow
+from lyncui.ui.effects.shadow import _ROUNDED_SHADOW_LAYERS
 
 _THEME_SEQ = itertools.count()
 

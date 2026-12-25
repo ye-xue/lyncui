@@ -12,17 +12,17 @@
 
 import pytest
 
-from tiny_gui.core import Font
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import BoxConstraints, Chart, Progress, Spin, Timeline, TimelineItem, Window
-from tiny_gui.ui._metrics import (
+from lyncui.core import Font
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import BoxConstraints, Chart, Progress, Spin, Timeline, TimelineItem, Window
+from lyncui.ui._metrics import (
     chart_metrics,
     loading_metrics,
     perf_overlay_metrics,
     resolve_component_tokens,
 )
-from tiny_gui.ui.services.loading import _LoadingView
+from lyncui.ui.services.loading import _LoadingView
 
 
 def _text_calls(ctx, text: str):
@@ -57,7 +57,7 @@ def test_timeline_timestamp_font_is_sm():
 
 
 def test_table_edit_error_and_image_placeholder_fonts_are_sm():
-    from tiny_gui.ui import Table, TableColumn
+    from lyncui.ui import Table, TableColumn
 
     table = Table(
         columns=[TableColumn("name", "Name", width=120)],
@@ -115,7 +115,7 @@ def test_loading_service_spinner_uses_size_scale():
 
 
 def test_perf_overlay_labels_are_sm_and_no_sample_details_show_dashes():
-    from tiny_gui.ui import PerformanceOverlay
+    from lyncui.ui import PerformanceOverlay
 
     overlay = PerformanceOverlay()
     overlay.layout(BoxConstraints(0, 232, 0, 400))
@@ -136,7 +136,7 @@ def test_perf_overlay_labels_are_sm_and_no_sample_details_show_dashes():
 
 
 def test_perf_overlay_compact_shrinks_close_size():
-    from tiny_gui.theme import SeedTokens, Theme
+    from lyncui.theme import SeedTokens, Theme
 
     original = theme_manager.current_theme
     theme = Theme(SeedTokens(name="_p2_perf_compact", compact=True))
@@ -157,7 +157,7 @@ def test_font_tabular_numeric_feature():
     assert tabular.tabular is True
     assert hash(plain) != hash(tabular)
     # OpenType 'tnum' = 't' | 'n'<<8 | 'u'<<16 | 'm'<<24
-    from tiny_gui.platform.windows.d2d_com import DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES
+    from lyncui.platform.windows.d2d_com import DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES
 
     assert DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES == 0x6D756E74
 
@@ -176,7 +176,7 @@ def test_chart_draws_axis_labels_at_axis_token(headless_runner):
 
 
 def test_table_and_console_numeric_text_use_tabular_fonts():
-    from tiny_gui.ui import Console, Table, TableColumn
+    from lyncui.ui import Console, Table, TableColumn
 
     table = Table(
         columns=[TableColumn("n", "N", width=120)],
@@ -185,6 +185,6 @@ def test_table_and_console_numeric_text_use_tabular_fonts():
     assert table._get_body_font().tabular is True
 
     console = Console()
-    from tiny_gui.ui.feedback.console import ConsoleLine
+    from lyncui.ui.feedback.console import ConsoleLine
 
     assert console._line_font(ConsoleLine(text="12:00:01 1234")).tabular is True

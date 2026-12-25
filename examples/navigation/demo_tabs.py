@@ -5,8 +5,8 @@ Tabs 选项卡组件完整功能演示
 展示多个标签页切换、禁用标签、自定义大小等效果
 """
 
-from tiny_gui.ui import Button, Column, ComponentSize, Container, ListView, Row, SizedBox, TabItem, Tabs, Text, Window
-from tiny_gui.ui.display.icons import Search, Setting
+from lyncui.ui import Button, Column, ComponentSize, Container, ListView, Row, SizedBox, TabItem, Tabs, Text, Window
+from lyncui.ui.display.icons import Search, Setting
 
 
 def create_demo_window():

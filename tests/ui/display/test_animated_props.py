@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.core.animation import (
+from lyncui.core import Color
+from lyncui.core.animation import (
     Animation,
     AnimationController,
     AnimationFrame,
@@ -15,8 +15,8 @@ from tiny_gui.core.animation import (
     EaseInCurve,
     Tween,
 )
-from tiny_gui.ui.core import BoxConstraints, Component
-from tiny_gui.ui.display.animated_props import AnimatedProps
+from lyncui.ui.core import BoxConstraints, Component
+from lyncui.ui.display.animated_props import AnimatedProps
 
 
 class _MockRoot:
@@ -249,7 +249,7 @@ class TestFrameDriven:
         anim._controller.on_animation_frame(AnimationFrame(timestamp=0, delta_time=0.25))
         # 默认曲线已由构造期 EaseOutCurve 快照迁移到 motion token
         # （motion_curve("default") = 当前主题 easing_default）。
-        from tiny_gui.ui.motion import motion_curve
+        from lyncui.ui.motion import motion_curve
 
         expected = Tween(1.0, 0.0).lerp(motion_curve("default").transform(0.5))
         assert child.opacity == pytest.approx(expected)
@@ -294,7 +294,7 @@ class TestFrameDriven:
 
 class TestAlignment:
     def test_alignment_tween_interpolates(self):
-        from tiny_gui.ui.layouts.align import Align, Alignment
+        from lyncui.ui.layouts.align import Align, Alignment
 
         child = Align(alignment=Alignment(0.0, 0.0))
         anim = AnimatedProps(
@@ -305,7 +305,7 @@ class TestAlignment:
         assert child.alignment == Alignment(0.5, 0.5)
 
     def test_alignment_targets_compare(self):
-        from tiny_gui.ui.layouts.align import Align, Alignment
+        from lyncui.ui.layouts.align import Align, Alignment
 
         child = Align(alignment=Alignment(0.0, 0.0))
         anim = AnimatedProps(
@@ -383,7 +383,7 @@ class TestLayout:
         assert child.height == 150
 
     def test_layout_passes_constraints_through_to_fill_child(self):
-        from tiny_gui.ui.layouts.align import Align, Alignment
+        from lyncui.ui.layouts.align import Align, Alignment
 
         box = _MockChild(pref_w=20, pref_h=10)
         align = Align(alignment=Alignment.TOP_LEFT, child=box)

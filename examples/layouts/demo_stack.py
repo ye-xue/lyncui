@@ -10,9 +10,9 @@ Stack + Positioned 堆叠布局示例
 4. 裁剪行为 - clip_behavior 控制溢出裁剪
 """
 
-from tiny_gui.core import Color
-from tiny_gui.ui import Button, Column, Container, ListView, Positioned, Row, SizedBox, Stack, Text, Window
-from tiny_gui.ui.enums import StackFit
+from lyncui.core import Color
+from lyncui.ui import Button, Column, Container, ListView, Positioned, Row, SizedBox, Stack, Text, Window
+from lyncui.ui.enums import StackFit
 
 
 def create_demo_window():

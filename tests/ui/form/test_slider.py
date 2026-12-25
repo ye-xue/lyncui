@@ -1,4 +1,4 @@
-from tiny_gui.ui import BoxConstraints, Slider
+from lyncui.ui import BoxConstraints, Slider
 
 
 class TestSlider:

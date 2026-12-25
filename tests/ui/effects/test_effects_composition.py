@@ -8,8 +8,8 @@
 这些场景是单组件测试（test_compositing.py）未覆盖的跨组件组合行为。
 """
 
-from tiny_gui.ui.core import BoxConstraints, Component
-from tiny_gui.ui.effects import ClipRect, Opacity, Transform
+from lyncui.ui.core import BoxConstraints, Component
+from lyncui.ui.effects import ClipRect, Opacity, Transform
 
 
 class _MockChild(Component):
@@ -226,7 +226,7 @@ class TestEffectsCompositionLayout:
         回归：曾按子组件首选尺寸收缩自身再下传 max，Align 没有可移动余量，
         对齐动画不可见。
         """
-        from tiny_gui.ui.layouts.align import Align, Alignment
+        from lyncui.ui.layouts.align import Align, Alignment
 
         box = _MockChild(20, 10)
         align = Align(alignment=Alignment.TOP_LEFT, child=box)

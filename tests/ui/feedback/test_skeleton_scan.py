@@ -12,17 +12,17 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tests.ui._layered import BASE_LAYER, make_layered_window
-from tiny_gui.core.animation import AnimationFrame, Curves
-from tiny_gui.platform.headless import HeadlessGraphicsContext
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui import (
+from lyncui.core.animation import AnimationFrame, Curves
+from lyncui.platform.headless import HeadlessGraphicsContext
+from lyncui.theme import theme_manager
+from lyncui.ui import (
     BoxConstraints,
     Skeleton,
     SkeletonButton,
     Window,
 )
-from tiny_gui.ui.motion import reset_motion_state, set_motion_tier
+from lyncui.ui.motion import reset_motion_state, set_motion_tier
+from tests.ui._layered import BASE_LAYER, make_layered_window
 
 _SCAN_DURATION = 1.4
 

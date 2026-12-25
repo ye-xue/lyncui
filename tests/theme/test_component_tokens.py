@@ -9,10 +9,10 @@ from dataclasses import fields
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.theme import SeedTokens, Theme, generate_palette, theme_manager
-from tiny_gui.ui import Alert, Button, Tag
-from tiny_gui.ui._component_tokens import (
+from lyncui.core import Color
+from lyncui.theme import SeedTokens, Theme, generate_palette, theme_manager
+from lyncui.ui import Alert, Button, Tag
+from lyncui.ui._component_tokens import (
     COLOR_SCHEMAS,
     AlertColors,
     ButtonColors,
@@ -24,8 +24,8 @@ from tiny_gui.ui._component_tokens import (
     tag_close_hover_bg,
     tag_colors,
 )
-from tiny_gui.ui._semantic_colors import make_variants
-from tiny_gui.ui.enums import AlertType, ComponentType
+from lyncui.ui._semantic_colors import make_variants
+from lyncui.ui.enums import AlertType, ComponentType
 
 CUSTOM = Color.from_hex("#123456")
 TYPES = (
@@ -263,7 +263,7 @@ def test_color_schemas_cover_component_fields():
     assert set(COLOR_SCHEMAS["Tag"]) == {f.name for f in fields(TagColors)}
     assert set(COLOR_SCHEMAS["Alert"]) == {f.name for f in fields(AlertColors)}
     assert set(COLOR_SCHEMAS["Result"]) == {f.name for f in fields(ResultColors)}
-    from tiny_gui.ui._component_tokens import CardColors, InputColors, SelectColors, TableColors
+    from lyncui.ui._component_tokens import CardColors, InputColors, SelectColors, TableColors
 
     assert set(COLOR_SCHEMAS["Input"]) == {f.name for f in fields(InputColors)}
     assert set(COLOR_SCHEMAS["Card"]) == {f.name for f in fields(CardColors)}

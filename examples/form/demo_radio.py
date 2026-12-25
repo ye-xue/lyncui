@@ -5,7 +5,7 @@ Radio 单选按钮组件完整功能演示
 展示 RadioGroup 互斥选择、禁用、自定义颜色等效果
 """
 
-from tiny_gui.ui import Column, ComponentSize, ListView, Radio, RadioButton, RadioGroup, SizedBox, Text, Window
+from lyncui.ui import Column, ComponentSize, ListView, Radio, RadioButton, RadioGroup, SizedBox, Text, Window
 
 
 def create_demo_window():

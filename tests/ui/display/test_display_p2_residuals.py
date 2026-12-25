@@ -13,11 +13,11 @@
 
 import pytest
 
-from tiny_gui.core import Color
-from tiny_gui.platform.rendering import ImageDrawResult
-from tiny_gui.platform.window import CursorType
-from tiny_gui.theme import SeedTokens, Theme, theme_manager
-from tiny_gui.ui import (
+from lyncui.core import Color
+from lyncui.platform.rendering import ImageDrawResult
+from lyncui.platform.window import CursorType
+from lyncui.theme import SeedTokens, Theme, theme_manager
+from lyncui.ui import (
     Avatar,
     Badge,
     BoxConstraints,
@@ -29,11 +29,11 @@ from tiny_gui.ui import (
     Text,
     Window,
 )
-from tiny_gui.ui._metrics import empty_metrics
-from tiny_gui.ui.display.empty import _EmptyGraphic
-from tiny_gui.ui.enums import BadgeStatus
-from tiny_gui.ui.feedback.skeleton import Skeleton
-from tiny_gui.ui.motion import motion_duration, reset_motion_state, set_motion_tier
+from lyncui.ui._metrics import empty_metrics
+from lyncui.ui.display.empty import _EmptyGraphic
+from lyncui.ui.enums import BadgeStatus
+from lyncui.ui.feedback.skeleton import Skeleton
+from lyncui.ui.motion import motion_duration, reset_motion_state, set_motion_tier
 
 from ._spy_context import SpyContext
 
@@ -459,7 +459,7 @@ class TestCardAffordance:
 class TestCardPreferredSizeMetrics:
     def test_default_preferred_size_comes_from_metrics(self):
         """Card 回退首选尺寸 300×200 迁到 ``card_metrics()``（不再写死在组件里）。"""
-        from tiny_gui.ui._metrics import card_metrics
+        from lyncui.ui._metrics import card_metrics
 
         metrics = card_metrics()
         assert Card(title="标题").get_preferred_size() == (
@@ -468,7 +468,7 @@ class TestCardPreferredSizeMetrics:
         )
 
     def test_card_metrics_are_on_4px_grid(self):
-        from tiny_gui.ui._metrics import card_metrics
+        from lyncui.ui._metrics import card_metrics
 
         metrics = card_metrics()
         assert metrics["preferred_width"] % 4 == 0
@@ -478,8 +478,8 @@ class TestCardPreferredSizeMetrics:
 class TestBadgeTextEstimate:
     def test_status_preferred_width_uses_shared_estimator(self):
         """status 文案宽度走 ``estimate_text_width`` + metrics 比例（原 0.7 硬编码）。"""
-        from tiny_gui.core.text_utils import estimate_text_width
-        from tiny_gui.ui._metrics import badge_metrics
+        from lyncui.core.text_utils import estimate_text_width
+        from lyncui.ui._metrics import badge_metrics
 
         badge = Badge(status=BadgeStatus.SUCCESS)
         theme = theme_manager.current_theme

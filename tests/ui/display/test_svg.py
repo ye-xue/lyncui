@@ -1,8 +1,8 @@
 """测试 Svg SVG 渲染组件"""
 
-from tiny_gui.core import Color
-from tiny_gui.theme import theme_manager
-from tiny_gui.ui.display.svg import Svg
+from lyncui.core import Color
+from lyncui.theme import theme_manager
+from lyncui.ui.display.svg import Svg
 
 
 def _svg(d, **attrs):
@@ -624,7 +624,7 @@ class TestSvgLayout:
     """测试 layout 方法"""
 
     def test_layout_unconstrained(self):
-        from tiny_gui.ui.core import BoxConstraints
+        from lyncui.ui.core import BoxConstraints
 
         w = Svg(svg='<svg viewBox="0 0 100 50"><path d="M0 0z"/></svg>')
         bc = BoxConstraints(0, 1000, 0, 1000)
@@ -636,7 +636,7 @@ class TestSvgLayout:
         assert w.height == 500.0
 
     def test_layout_with_max_constraint_preserves_aspect_ratio(self):
-        from tiny_gui.ui.core import BoxConstraints
+        from lyncui.ui.core import BoxConstraints
 
         w = Svg(svg='<svg viewBox="0 0 100 50"><path d="M0 0z"/></svg>')
         bc = BoxConstraints(0, 48, 0, 48)
@@ -646,7 +646,7 @@ class TestSvgLayout:
         assert size == (48.0, 24.0)
 
     def test_layout_with_min_constraint(self):
-        from tiny_gui.ui.core import BoxConstraints
+        from lyncui.ui.core import BoxConstraints
 
         w = Svg(svg='<svg viewBox="0 0 24 24"><path d="M0 0z"/></svg>')
         bc = BoxConstraints(100, 200, 100, 200)
@@ -657,7 +657,7 @@ class TestSvgLayout:
         assert size == (200.0, 200.0)
 
     def test_layout_exact_constraint(self):
-        from tiny_gui.ui.core import BoxConstraints
+        from lyncui.ui.core import BoxConstraints
 
         w = Svg(svg='<svg viewBox="0 0 24 24"><path d="M0 0z"/></svg>')
         bc = BoxConstraints(48, 48, 48, 48)
@@ -667,7 +667,7 @@ class TestSvgLayout:
         assert size == (48.0, 48.0)
 
     def test_layout_rectangular_viewbox_tall_constraint(self):
-        from tiny_gui.ui.core import BoxConstraints
+        from lyncui.ui.core import BoxConstraints
 
         # viewBox 100x50 (2:1)，约束 60x60
         w = Svg(svg='<svg viewBox="0 0 100 50"><path d="M0 0z"/></svg>')
@@ -678,7 +678,7 @@ class TestSvgLayout:
         assert size == (60.0, 30.0)
 
     def test_layout_square_viewbox_no_distortion(self):
-        from tiny_gui.ui.core import BoxConstraints
+        from lyncui.ui.core import BoxConstraints
 
         # 正方形 viewBox 24x24，约束 48x96
         w = Svg(svg='<svg viewBox="0 0 24 24"><path d="M0 0z"/></svg>')
@@ -708,7 +708,7 @@ class TestSvgColorProperty:
         assert w.color == Color.from_hex("#00ff00")
 
     def test_resolve_color_none_uses_default(self):
-        from tiny_gui.core import Color
+        from lyncui.core import Color
 
         w = Svg(svg=_svg("M12 2z"))
         default = Color.from_tuple((0.5, 0.5, 0.5))
@@ -716,7 +716,7 @@ class TestSvgColorProperty:
         assert result == default
 
     def test_resolve_color_none_string(self):
-        from tiny_gui.core import Color
+        from lyncui.core import Color
 
         w = Svg(svg=_svg("M12 2z"))
         default = Color.from_tuple((0.5, 0.5, 0.5))
@@ -724,7 +724,7 @@ class TestSvgColorProperty:
         assert result is None
 
     def test_resolve_color_valid_hex(self):
-        from tiny_gui.core import Color
+        from lyncui.core import Color
 
         w = Svg(svg=_svg("M12 2z"))
         default = Color.from_tuple((0.5, 0.5, 0.5))
@@ -733,7 +733,7 @@ class TestSvgColorProperty:
         assert result is not default
 
     def test_resolve_color_invalid_returns_default(self):
-        from tiny_gui.core import Color
+        from lyncui.core import Color
 
         w = Svg(svg=_svg("M12 2z"))
         default = Color.from_tuple((0.5, 0.5, 0.5))
@@ -1119,7 +1119,7 @@ class TestSvgResolveColor:
     def test_none_uses_default(self):
         """未设置颜色时应使用默认颜色"""
         w = Svg(svg=_svg("M12 2z"))
-        from tiny_gui.ui.display.svg import Color
+        from lyncui.ui.display.svg import Color
 
         default = Color(0, 0, 0)
         result = w._resolve_color(None, default)
@@ -1134,7 +1134,7 @@ class TestSvgResolveColor:
     def test_invalid_color_uses_default(self):
         """无效颜色字符串应回退到默认颜色"""
         w = Svg(svg=_svg("M12 2z"))
-        from tiny_gui.ui.display.svg import Color
+        from lyncui.ui.display.svg import Color
 
         default = Color(0, 0, 0)
         result = w._resolve_color("not-a-color", default)

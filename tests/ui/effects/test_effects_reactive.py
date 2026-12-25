@@ -8,9 +8,9 @@ Opacity/Disabled 等）支持 Signal / Memo getter 参数化响应：
 - 渲染读取最新值
 """
 
-from tiny_gui.core import Color, create_memo, create_signal
-from tiny_gui.ui.core import BoxConstraints, Component
-from tiny_gui.ui.effects import Background, Border, Disabled, Opacity, Shadow, Transform
+from lyncui.core import Color, create_memo, create_signal
+from lyncui.ui.core import BoxConstraints, Component
+from lyncui.ui.effects import Background, Border, Disabled, Opacity, Shadow, Transform
 
 
 class _MockChild(Component):

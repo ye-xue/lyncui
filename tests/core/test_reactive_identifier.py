@@ -3,8 +3,8 @@
 验证 Signal 和 Memo getter 是否被正确识别为响应式（is_reactive）
 """
 
-from tiny_gui import create_memo, create_signal
-from tiny_gui.core import is_reactive
+from lyncui import create_memo, create_signal
+from lyncui.core import is_reactive
 
 
 def test_signal_identifier():

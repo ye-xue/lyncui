@@ -1,8 +1,8 @@
 """Slider range / marks / show_value 测试。"""
 
+from lyncui.platform.headless import HeadlessRunner
+from lyncui.ui import Slider, Window
 from tests.ui._layered import BASE_LAYER, LayeredHeadlessRenderer
-from tiny_gui.platform.headless import HeadlessRunner
-from tiny_gui.ui import Slider, Window
 
 
 def _mount(slider, width=400, height=160):

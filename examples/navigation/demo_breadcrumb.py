@@ -5,7 +5,7 @@ Breadcrumb 面包屑导航组件完整功能演示
 展示基础路径、自定义分隔符、点击导航等效果
 """
 
-from tiny_gui.ui import Breadcrumb, BreadcrumbItem, Column, ListView, SizedBox, Text, Window
+from lyncui.ui import Breadcrumb, BreadcrumbItem, Column, ListView, SizedBox, Text, Window
 
 
 def create_demo_window():
